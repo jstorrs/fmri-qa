@@ -4,9 +4,9 @@ This is the naming half of an import, apart from the filesystem. Given the
 names in a staging directory and the sidecars read from it, `plan_names` says
 what every file is called once filed; `fmriqa.convert.naming` holds the QA rule
 itself. `session` does the reading and the moving. A page that has only a list
-of filenames and sidecar bytes (a browser running dcm2niix as WASM) decodes each
-sidecar as UTF-8, parses it with `sidecar_or_none`, and calls `plan_names` to get
-the names `import_dicom` would give. This module imports nothing that touches a
+of filenames and sidecar bytes (a browser running dcm2niix as WASM) passes each
+sidecar's bytes to `sidecar_or_none`, and calls `plan_names` to get the names
+`import_dicom` would give. This module imports nothing that touches a
 file or starts a process, and `tests/test_filing_isolation.py` holds it to that.
 """
 
@@ -37,15 +37,16 @@ class Filed:
     name: str
 
 
-def sidecar_or_none(text: str) -> Sidecar | None:
-    """Parse a BIDS sidecar's text; None if it is not a JSON object.
+def sidecar_or_none(raw: bytes) -> Sidecar | None:
+    """Decode and parse a BIDS sidecar's bytes; None if it is not a JSON object.
 
-    Truncated or invalid JSON, and valid JSON that is not an object (a list, a
-    number), all give None: the series then keeps its dcm2niix name rather than
-    failing the import. Decoding the bytes to `text` is the caller's.
+    `json.loads` detects the encoding: UTF-8 (with or without a byte-order
+    mark), UTF-16 or UTF-32. Undecodable bytes, truncated or invalid JSON, and
+    valid JSON that is not an object (a list, a number), all give None: the
+    series then keeps its dcm2niix name rather than failing the import.
     """
     try:
-        parsed = json.loads(text)
+        parsed = json.loads(raw)
     except ValueError:
         return None
     return parsed if isinstance(parsed, dict) else None

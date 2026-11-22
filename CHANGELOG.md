@@ -766,6 +766,19 @@ versioning when the first stable public interface is released.
 
 ### Fixed
 
+- **A non-ASCII `SeriesDescription` now gives the same QA name on a native
+  import as on the page.** Native import read the sidecar as text in the
+  locale's encoding. On Windows (cp1252), a UTF-8 sidecar containing a byte
+  cp1252 leaves undefined (Cyrillic `с`, `Á`) failed to decode, so the series
+  lost its QA name while the page named it; one that did decode came back with
+  a garbled `ImportedSeries.description`. One parser now decodes and parses the
+  sidecar from its bytes: `fmriqa_io.convert.filing.sidecar_or_none` takes
+  `bytes`, not `str`, and both callers hand it the raw file. Native import and
+  the page now both accept a sidecar with a byte-order mark, or in UTF-16 or
+  UTF-32, as `load_scan` always has. A sidecar in a single-byte encoding
+  (latin-1, cp1252), which a Windows native import used to read, now keeps its
+  dcm2niix name, as on the page. Names for UTF-8 sidecars without a byte-order
+  mark are unchanged on the page and on Linux and macOS.
 - **The panel now reports a callback error that follows an earlier one it had
   recovered from.** After the first internal error the panel stayed in its
   recovering state even once it was idle again, so every later error, a broken

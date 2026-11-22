@@ -697,3 +697,16 @@ def test_a_destination_that_cannot_be_made_is_a_conversion_error_not_a_crash(
         import_dicom(tmp_path, blocked, binary=binary)
 
     assert excinfo.value.stage == "destination"
+
+
+def test_a_sidecar_with_a_byte_order_mark_and_non_ascii_text_gets_its_qa_name(
+    tmp_path, fake_dcm2niix
+) -> None:
+    sidecar = {**FULL_SIDECAR, "SeriesDescription": "QA_EPI_ISO \u0441"}
+    raw = b"\xef\xbb\xbf" + json.dumps(sidecar, ensure_ascii=False).encode()
+    binary = fake_dcm2niix({"2_QA": None}, companions={"2_QA.json": raw})
+
+    result = import_dicom(tmp_path, tmp_path / "nifti", binary=binary)
+
+    assert result.series[0].path.name == "20260909_143012_s002_QA_EPI_ISO.nii.gz"
+    assert result.series[0].description == "QA_EPI_ISO \u0441"

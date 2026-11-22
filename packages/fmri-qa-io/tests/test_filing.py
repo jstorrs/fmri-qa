@@ -126,20 +126,29 @@ def test_an_unknown_style_is_refused_by_name() -> None:
 
 
 @pytest.mark.parametrize(
-    ("text", "expected"),
+    ("raw", "expected"),
     [
-        ('{"SeriesNumber": 2}', {"SeriesNumber": 2}),
-        ("{}", {}),
-        ("[]", None),
-        ("2", None),
-        ('{"SeriesNumber": ', None),
-        ("", None),
+        (b'{"SeriesNumber": 2}', {"SeriesNumber": 2}),
+        (b"{}", {}),
+        (b"[]", None),
+        (b"2", None),
+        (b'{"SeriesNumber": ', None),
+        (b"", None),
+        (b"\xef\xbb\xbf{}", {}),
+        (
+            '{"SeriesDescription": "Kopf ä"}'.encode(),
+            {"SeriesDescription": "Kopf ä"},
+        ),
+        (b"\xff\xfe{", None),
+        ('{"a": 1}'.encode("utf-16"), {"a": 1}),
+        ('{"a": 1}'.encode("utf-32"), {"a": 1}),
+        (b'{"SeriesDescription": "Kopf \xe4"}', None),
     ],
 )
 def test_a_sidecar_is_a_json_object_or_none(
-    text: str, expected: Sidecar | None
+    raw: bytes, expected: Sidecar | None
 ) -> None:
-    assert sidecar_or_none(text) == expected, text
+    assert sidecar_or_none(raw) == expected, raw
 
 
 def test_nothing_in_nothing_out() -> None:

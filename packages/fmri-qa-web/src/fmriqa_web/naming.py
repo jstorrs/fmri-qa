@@ -2,7 +2,6 @@
 
 from collections.abc import Mapping
 
-from fmriqa.types import Sidecar
 from fmriqa_io.convert import filing
 from fmriqa_io.paths import NIFTI_SUFFIXES, nifti_stem
 
@@ -16,7 +15,7 @@ def name_outputs(files: Mapping[str, bytes]) -> dict[str, str]:
 
     `files` holds every output the browser got, bare filenames to bytes. Only
     the bytes of `<stem>.json`, for a NIfTI `<stem>.nii[.gz]` also present, are
-    read; pass empty bytes for anything else. A sidecar that is not UTF-8 or
+    read; pass empty bytes for anything else. A sidecar that is undecodable or
     not a JSON object counts as none, so its series keeps the dcm2niix name.
     A file belonging to no NIfTI is left out of the result: leave it alone.
 
@@ -29,7 +28,10 @@ def name_outputs(files: Mapping[str, bytes]) -> dict[str, str]:
         If a filename is not bare (see `filing.plan_names`).
     """
     stems = {nifti_stem(name) for name in files if name.endswith(NIFTI_SUFFIXES)}
-    sidecars = {stem: _sidecar(files.get(f"{stem}.json")) for stem in sorted(stems)}
+    sidecars = {
+        stem: filing.sidecar_or_none(files.get(f"{stem}.json", b""))
+        for stem in sorted(stems)
+    }
     filed = filing.plan_names(list(files), sidecars, "qa")
 
     # Stricter than `import_dicom`, which only refuses a destination that
@@ -41,13 +43,3 @@ def name_outputs(files: Mapping[str, bytes]) -> dict[str, str]:
     if collisions := {n: tuple(s) for n, s in sources.items() if len(s) > 1}:
         raise NameCollisionError(collisions)
     return {old: placed.name for old, placed in filed.items()}
-
-
-def _sidecar(data: bytes | None) -> Sidecar | None:
-    if data is None:
-        return None
-    try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
-    return filing.sidecar_or_none(text)

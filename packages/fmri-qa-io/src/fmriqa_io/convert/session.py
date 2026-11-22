@@ -91,10 +91,10 @@ def _read_sidecar(path: Path) -> Sidecar | None:
     """
     beside = sidecar_path(path)
     try:
-        text = beside.read_text()
-    except (OSError, ValueError):  # ValueError: undecodable text
+        raw = beside.read_bytes()
+    except OSError:
         return None
-    return filing.sidecar_or_none(text)
+    return filing.sidecar_or_none(raw)
 
 
 def import_dicom(

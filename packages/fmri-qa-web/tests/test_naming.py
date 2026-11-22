@@ -29,7 +29,14 @@ def test_a_sidecar_gives_the_qa_name_to_every_file_of_the_series() -> None:
     }
 
 
-def test_a_sidecar_that_is_not_utf8_keeps_the_dcm2niix_name() -> None:
+def test_a_sidecar_with_a_byte_order_mark_gives_the_qa_name() -> None:
+    files = {f"{RAW}.nii.gz": b"", f"{RAW}.json": b"\xef\xbb\xbf" + SIDECAR}
+
+    qa = "20260909_143012_s002_QA_EPI_ISO"
+    assert name_outputs(files)[f"{RAW}.nii.gz"] == f"{qa}.nii.gz"
+
+
+def test_an_undecodable_sidecar_keeps_the_dcm2niix_name() -> None:
     files = {"a.nii.gz": b"", "a.json": b"\xff\xfe{"}
 
     assert name_outputs(files) == {"a.nii.gz": "a.nii.gz", "a.json": "a.json"}
