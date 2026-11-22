@@ -92,8 +92,9 @@ is lossy there and the document is not, which is the right trade for a
 convenience copy.
 
 `read` never consults the attributes. The JSON document stays the single source
-of truth for `load_analysis`. The attributes are derived from the document's
-text, so the two can only disagree if the document does. `Conventions` is
+of truth for `load_analysis`. The attributes and the document's text are both
+derived from one parsed document, so an attribute says what the document says,
+except where it is the lossy escape described above. `Conventions` is
 claimed because the masks follow CF's flag convention and the labeled units are
 CF's. The dotted variable names deviate from CF (letters, digits and
 underscores), so that a reader who learns `images.sfnr` from `ncdisp` can find
@@ -129,6 +130,7 @@ refusal happens before a file is touched, and `write` performs one write. `read`
 is the inverse of both.
 """
 
+import json
 import warnings
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -326,11 +328,12 @@ class _Values:
     spelling CF (and so xarray and `ncdisp`) reads as the axis itself. A file
     that does not carry `source` gets no coordinate for this axis, not an
     invented one.
+
+    The coordinate's long name and units are `source`'s own `_LAYOUT` entry,
+    so the axis and the array it repeats cannot describe the values apart.
     """
 
     source: str
-    long_name: str
-    units: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,10 +370,8 @@ _COORDINATES: dict[str, _Index | _Values | _Labels] = {
             "index plus provenance.n_trimmed, the warm-up volumes the run dropped."
         ),
     ),
-    "frequency": _Values(
-        "curves.spectrum_hz", "residual spectrum frequency, DC dropped", "Hz"
-    ),
-    "roi_width": _Values("curves.weisskoff.roi_sizes", "ROI width sampled, in voxels"),
+    "frequency": _Values("curves.spectrum_hz"),
+    "roi_width": _Values("curves.weisskoff.roi_sizes"),
     "row": _Index("image row, in array index order"),
     "col": _Index("image column, in array index order"),
     "psf_lag": _Index("sample along the empirical point-spread profile"),
@@ -428,13 +429,13 @@ class _NetcdfContent:
     attributes: dict[str, _AttributeValue]
 
 
-def encode(
-    text: str, stored: dict[str, Any], arrays: Mapping[str, Member]
-) -> _NetcdfContent:
+def encode(stored: dict[str, Any], arrays: Mapping[str, Member]) -> _NetcdfContent:
     """Lay out an analysis file's document and arrays as a netCDF-4 file.
 
-    `text` is the document's JSON, stored verbatim, and `stored` is that same
-    text parsed back: the caller round-trips once and hands over both.
+    `stored` is the document as the file publishes it, in plain JSON values:
+    what `json.loads(json.dumps(document))` gives. The text written to the
+    `document` attribute is `json.dumps(stored)`, so it and the attributes
+    derived from `stored` are read off one value.
 
     Raises
     ------
@@ -459,7 +460,7 @@ def encode(
         dimensions=dimensions,
         variables=variables,
         coordinates=_coordinates(dimensions, arrays, stored),
-        attributes=_global_attributes(text, stored),
+        attributes=_global_attributes(stored),
     )
 
 
@@ -506,13 +507,14 @@ def _coordinate(
 def _value_coordinate(
     axis: str, declared: _Values, arrays: Mapping[str, Member]
 ) -> _Variable | None:
-    """Build an axis from the values of the curve that already measures it."""
+    """Build an axis from the values, long name and units of the curve it repeats."""
     source = arrays.get(declared.source)
     if source is None:
         return None
-    attributes: dict[str, _AttributeValue] = {"long_name": declared.long_name}
-    if declared.units is not None:
-        attributes["units"] = declared.units
+    layout = _LAYOUT[declared.source]
+    attributes: dict[str, _AttributeValue] = {"long_name": layout.long_name}
+    if layout.units is not None:
+        attributes["units"] = layout.units
     return _Variable(np.asarray(source), (axis,), attributes)
 
 
@@ -550,7 +552,7 @@ def _index_coordinate(axis: str, length: int, declared: _Index) -> _Variable:
     return _Variable(np.arange(length, dtype=np.int32), (axis,), attributes)
 
 
-def _global_attributes(text: str, stored: dict[str, Any]) -> dict[str, _AttributeValue]:
+def _global_attributes(stored: dict[str, Any]) -> dict[str, _AttributeValue]:
     """Build the whole file's attributes: the JSON document, plus what it says.
 
     The document is the analysis file's own record, unchanged from the `.npz` layout
@@ -563,12 +565,12 @@ def _global_attributes(text: str, stored: dict[str, Any]) -> dict[str, _Attribut
     spelling. It is derived from `provenance.core_version`, which is a separate
     attribute carrying the bare version.
     """
-    # Every attribute but the document is read out of `stored`, the parsed
-    # text, not the in-memory document, so they are the same values the
-    # document publishes. The in-memory document still holds numpy scalars and
-    # tuples where the file holds plain numbers and JSON lists, and a second
+    # Every attribute, the document's text included, is read out of `stored`,
+    # the parsed form, not the in-memory document, so they are the same values
+    # the document publishes. The in-memory document still holds numpy scalars
+    # and tuples where the file holds plain numbers and JSON lists, and a second
     # encoding of those would be a second chance to disagree with the first.
-    # The text itself uses `json.dumps`'s default `ensure_ascii=True`, and that
+    # The text uses `json.dumps`'s default `ensure_ascii=True`, and that
     # matters. A netCDF text attribute is bytes, and a consumer takes it as
     # characters without being told an encoding (MATLAB's `ncreadatt` and R's
     # `ncatt_get` both do). Escaping every non-ASCII character to `\uXXXX`
@@ -589,7 +591,7 @@ def _global_attributes(text: str, stored: dict[str, Any]) -> dict[str, _Attribut
         **_section_attributes("provenance", stored),
         **_section_attributes("curves", stored),
         **_section_attributes("images", stored),
-        _DOCUMENT: text,
+        _DOCUMENT: json.dumps(stored),
     }
 
 

@@ -100,11 +100,11 @@ def save_analysis(analysis: QAAnalysis, path: str | Path) -> Path:
         # Round-trip through JSON once, because that is what the reader will
         # see. The in-memory document still holds numpy scalars where the file
         # will hold plain numbers, and the type check is written against the
-        # file. The file publishes the same parsed form as attributes.
-        text = json.dumps(document)
-        stored = json.loads(text)
+        # file. The file publishes this parsed form, as its document text and
+        # as attributes.
+        stored = json.loads(json.dumps(document))
         validate_document(stored)
-        content = netcdf.encode(text, stored, arrays)
+        content = netcdf.encode(stored, arrays)
     except _MALFORMED as exc:
         raise InvalidAnalysisFileError(
             out, f"refusing to write an analysis file that would not read back: {exc}"

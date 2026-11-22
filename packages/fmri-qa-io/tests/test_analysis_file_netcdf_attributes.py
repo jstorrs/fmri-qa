@@ -55,6 +55,42 @@ def test_the_document_rides_as_an_ascii_global_attribute(tmp_path, analysis) -> 
     assert json.loads(stored)["schema_version"] == analysis.schema_version
 
 
+def test_the_document_attribute_is_the_documents_default_json_text(
+    tmp_path, analysis
+) -> None:
+    """The stored text is `json.dumps` of what `decompose` produced, byte for byte.
+
+    `encode` spells the text from the parsed document, so this pins that the
+    round trip changes nothing a reader of the attribute could see.
+    """
+    saved = fmriqa_io.save_analysis(analysis, tmp_path / "scan.qa.nc")
+    with netCDF4.Dataset(str(saved)) as dataset:
+        stored = dataset.getncattr("document")
+    assert stored == json.dumps(decompose(analysis)[0])
+
+
+@pytest.mark.parametrize(
+    ("axis", "source"),
+    [("frequency", "curves.spectrum_hz"), ("roi_width", "curves.weisskoff.roi_sizes")],
+)
+def test_a_value_coordinate_is_described_as_the_array_it_repeats(
+    tmp_path, analysis, axis, source
+) -> None:
+    """An axis copying an array's values carries that array's long name and units."""
+    saved = fmriqa_io.save_analysis(analysis, tmp_path / "scan.qa.nc")
+    with netCDF4.Dataset(str(saved)) as dataset:
+        described = {
+            name: {
+                key: dataset[name].getncattr(key)
+                for key in ("long_name", "units")
+                if key in dataset[name].ncattrs()
+            }
+            for name in (axis, source)
+        }
+    assert "long_name" in described[axis]
+    assert described[axis] == described[source]
+
+
 def test_the_cheap_attributes_answer_without_decoding_the_document(
     tmp_path, analysis
 ) -> None:

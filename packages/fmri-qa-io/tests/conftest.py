@@ -82,12 +82,11 @@ def read_netcdf() -> Callable[[Path], tuple[dict, dict[str, np.ndarray]]]:
 
 
 @pytest.fixture
-def encode() -> Callable[[dict, dict[str, np.ndarray]], bytes]:
-    """Return `netcdf.encode` as `save_analysis` calls it: text and its parse."""
+def encode() -> Callable[[dict, dict[str, np.ndarray]], netcdf._NetcdfContent]:
+    """Return `netcdf.encode` as `save_analysis` calls it: on the JSON round trip."""
 
-    def run(document: dict, arrays: dict[str, np.ndarray]) -> bytes:
-        text = json.dumps(document)
-        return netcdf.encode(text, json.loads(text), arrays)
+    def run(document: dict, arrays: dict[str, np.ndarray]) -> netcdf._NetcdfContent:
+        return netcdf.encode(json.loads(json.dumps(document)), arrays)
 
     return run
 
