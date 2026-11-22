@@ -75,6 +75,10 @@ def _silent(_progress: Progress) -> None:
     """Report nothing, as the default progress callback."""
 
 
+def _ignore(_notice: CleanupNotice) -> None:
+    """Report nothing, as the default cleanup-notice callback."""
+
+
 def _always() -> bool:
     """Return True always: the default check for a run never asked to cancel."""
     return True
@@ -84,7 +88,7 @@ def run_session(
     request: RunRequest,
     *,
     progress: ProgressCallback = _silent,
-    notice: CleanupNoticeCallback | None = None,
+    notice: CleanupNoticeCallback = _ignore,
     should_continue: Callable[[], bool] = _always,
 ) -> RunResult:
     """Run one import-analyze-report-publish pass over `request`.
@@ -141,7 +145,7 @@ def run_session(
         _discard(staging, notice)
 
 
-def _require_writable(output_dir: Path, notice: CleanupNoticeCallback | None) -> None:
+def _require_writable(output_dir: Path, notice: CleanupNoticeCallback) -> None:
     """Refuse an `output_dir` nothing can be published into, before any work.
 
     Staging lives outside `output_dir`, so the first write there is the first
@@ -162,7 +166,7 @@ def _require_writable(output_dir: Path, notice: CleanupNoticeCallback | None) ->
     _discard(probe, notice)
 
 
-def _discard(directory: Path, notice: CleanupNoticeCallback | None) -> None:
+def _discard(directory: Path, notice: CleanupNoticeCallback) -> None:
     """Remove `directory` and what is in it, saying so by name if that fails.
 
     `ignore_errors` lets this run while an exception unwinds but would make a
@@ -178,17 +182,16 @@ def _discard(directory: Path, notice: CleanupNoticeCallback | None) -> None:
             "finished and can be deleted",
             directory,
         )
-        if notice is not None:
-            try:
-                notice(
-                    CleanupNotice(
-                        directory,
-                        "could not remove working directory; "
-                        "it holds nothing finished and can be deleted",
-                    )
+        try:
+            notice(
+                CleanupNotice(
+                    directory,
+                    "could not remove working directory; "
+                    "it holds nothing finished and can be deleted",
                 )
-            except Exception:  # noqa: BLE001 - best-effort reporting must not mask a run error
-                _LOG.exception("cleanup notice callback failed for %s", directory)
+            )
+        except Exception:  # noqa: BLE001 - best-effort reporting must not mask a run error
+            _LOG.exception("cleanup notice callback failed for %s", directory)
 
 
 def _run_in_staging(
@@ -196,7 +199,7 @@ def _run_in_staging(
     staging: Path,
     progress: ProgressCallback,
     should_continue: Callable[[], bool],
-    notice: CleanupNoticeCallback | None,
+    notice: CleanupNoticeCallback,
 ) -> RunResult:
     """Import into `staging`, then analyze, report and publish each series."""
     progress(Progress(Stage.IMPORT))
@@ -267,7 +270,7 @@ def _publish_series(
     staging: Path,
     planned: _PlannedSeries,
     progress: ProgressCallback,
-    notice: CleanupNoticeCallback | None,
+    notice: CleanupNoticeCallback,
 ) -> SeriesOutcome:
     """Analyze, report and publish one planned series; `Failed` on any error.
 
@@ -350,7 +353,7 @@ def _publish_series(
 
 
 def _publish(
-    work_dir: Path, target: Path, notice: CleanupNoticeCallback | None = None
+    work_dir: Path, target: Path, notice: CleanupNoticeCallback = _ignore
 ) -> None:
     """Copy a finished `work_dir` out of staging and into place as `target`.
 

@@ -44,6 +44,8 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **`run_session`'s `notice` argument no longer accepts `None`.** Omit it to
+  ignore cleanup notices.
 - **The `.qa.nc` file is called the analysis file, not the analysis artifact,
   and `fmri-qa --artifact` is now `--analysis-file`.** "Artifact" means an image
   artifact to an MR physicist. The commands' help, their messages, the report

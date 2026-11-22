@@ -86,9 +86,9 @@ class BackgroundRun:
     including cleanup notices from exception unwinding.
     """
 
-    def __init__(self, request: RunRequest, *, run: _Runner | None = None) -> None:
+    def __init__(self, request: RunRequest, *, run: _Runner = _run_session) -> None:
         self._request = request
-        self._run: _Runner = run if run is not None else _run_session
+        self._run = run
         self._queue: queue.SimpleQueue[Event] = queue.SimpleQueue()
         self._cancelled = threading.Event()
         self._finished = threading.Event()
