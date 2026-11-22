@@ -37,7 +37,7 @@ from pathlib import Path
 import fmriqa
 import fmriqa_io
 from fmriqa_io import ConversionError, ImportedSeries
-from fmriqa_io.paths import nifti_stem
+from fmriqa_io.paths import nifti_stem, sidecar_path
 from fmriqa_io.rename import replace_patiently, write_text_atomically
 from fmriqa_report.formats.html import render_run_page
 
@@ -339,13 +339,13 @@ def _publish_series(
     # RAM-backed or under a quota.
     _discard(work_dir, notice)
 
-    sidecar_name = f"{name}.json"
-    has_sidecar = any(file.name == sidecar_name for file in planned.series.files)
+    sidecar = sidecar_path(planned.target / scan_path.name)
+    has_sidecar = any(file.name == sidecar.name for file in planned.series.files)
     return Published(
         name=name,
         directory=planned.target,
         scan=planned.target / scan_path.name,
-        sidecar=planned.target / sidecar_name if has_sidecar else None,
+        sidecar=sidecar if has_sidecar else None,
         analysis=planned.target / analysis_path.name,
         report=planned.target / report_path.name,
         warnings=noted,
