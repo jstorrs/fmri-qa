@@ -32,8 +32,8 @@ class WeisskoffResult(ArrayValue):
     `cv` is the ROI-averaged CV and `cv1` the single-voxel CV pooled within each
     ROI size; `rdc_curve = cv1 / cv` is the effective decorrelation factor at
     each size (ideal = ROI width). The last entry of each curve is the full ROI,
-    so `cv1_pooled` and `rdc` are read off the curves, not stored beside them
-    where they could disagree.
+    so `cv1_pooled`, `rdc` and `percent_fluctuation` are read off the curves, not
+    stored beside them where they could disagree.
     """
 
     roi_sizes: IntArray
@@ -49,6 +49,11 @@ class WeisskoffResult(ArrayValue):
     def rdc(self) -> float:
         """Radius of decorrelation at the full ROI: `cv1_pooled / cv[-1]`."""
         return float(self.cv1_pooled / self.cv[-1])
+
+    @property
+    def percent_fluctuation(self) -> float:
+        """SD of the full-ROI mean residual, as a percent of the ROI mean signal."""
+        return 100.0 * float(self.cv[-1])
 
     @property
     def rdc_curve(self) -> FloatArray:
@@ -102,7 +107,8 @@ def weisskoff(images: QAImages, roi: ROI) -> WeisskoffResult:
 
     For each ROI size, `cv` is the CV of the ROI-mean fluctuation and `cv1` is
     the single-voxel CV pooled within the ROI; `rdc_curve = cv1 / cv`.
-    The result's `cv1_pooled` and `rdc` are the full-ROI values of those curves.
+    The result's `cv1_pooled`, `rdc` and `percent_fluctuation` are the full-ROI
+    values of those curves.
     """
     # Derived images are properties, so read each once, not per ROI size.
     fluctuations, mean_image = images.fluctuations, images.mean_image

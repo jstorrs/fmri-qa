@@ -247,3 +247,17 @@ def test_rdc_exceeds_one_when_voxels_are_independent() -> None:
     wk = weisskoff(images, _full_roi(16))
     assert wk.rdc > 1.0
     assert wk.rdc_curve[-1] > wk.rdc_curve[0]
+
+
+def test_weisskoff_percent_fluctuation_equals_the_stand_alone_function() -> None:
+    """The result's full-ROI value is bit-identical to `percent_fluctuation`."""
+    rng = np.random.default_rng(1)
+    m = np.full((8, 8), 100.0)
+    fluct = rng.normal(scale=5.0, size=(8, 8, 50))
+    fluct -= fluct.mean(axis=-1, keepdims=True)
+    images = _images(m[:, :, None] + fluct, fluct)
+    roi = _full_roi(8)
+
+    assert weisskoff(images, roi).percent_fluctuation == percent_fluctuation(
+        images, roi
+    )

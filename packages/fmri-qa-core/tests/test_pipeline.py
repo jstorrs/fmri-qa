@@ -168,9 +168,15 @@ def test_smoothness_does_not_carry_a_phase_encode_axis() -> None:
     assert "pe_axis" not in {f.name for f in fields(q.SmoothnessResult)}
 
 
-def test_weisskoff_rdc_matches_the_metric(make_scan: MakeScan) -> None:
-    result = q.run_qa(make_scan(), q.AnalysisSettings(roi_size=9))
-    assert result.metrics.rdc == result.metrics.weisskoff.rdc
+def test_the_metrics_do_not_store_what_the_weisskoff_result_gives() -> None:
+    """`rdc` and `percent_fluctuation` are read off `QAMetrics.weisskoff`.
+
+    Both are full-ROI values of its curves. A stored copy could only agree with
+    them or be a bug.
+    """
+    names = {f.name for f in fields(q.QAMetrics)}
+    assert "rdc" not in names
+    assert "percent_fluctuation" not in names
 
 
 def test_phantom_centering_localizes_slice_and_roi(make_scan: MakeScan) -> None:

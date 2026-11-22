@@ -44,6 +44,12 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **`fmriqa.QAMetrics` no longer stores `rdc` or `percent_fluctuation`; both
+  are now read off `weisskoff`.** Each is the full-ROI value of a Weisskoff
+  curve, so a stored copy could only agree with the curve or be a bug. The
+  constructor no longer takes either argument. Both are still readable as
+  attributes, and `WeisskoffResult.percent_fluctuation` is new. The analysis
+  file and every published number are unchanged.
 - **`fmriqa.SmoothnessResult` no longer carries a phase-encode axis, and
   `SmoothnessResult.pe_axis`, `.ro_axis`, `.fwhm_pe`, `.fwhm_ro` and
   `estimate_smoothness`'s `pe_axis` argument are removed.** A run's phase-encode

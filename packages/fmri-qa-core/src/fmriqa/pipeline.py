@@ -20,7 +20,6 @@ from .metrics.center_of_mass import CenterOfMassResult, estimate_center_of_mass
 from .metrics.fbirn import (
     WeisskoffResult,
     drift_percent,
-    percent_fluctuation,
     sfnr,
     snr,
     weisskoff,
@@ -58,12 +57,10 @@ class QAMetrics:
 
     snr: float
     sfnr: float
-    rdc: float
     # The whole ghost family off one set of masks, or None when no PE axis
     # resolved. Every ghost statistic is defined relative to an axis.
     ghost: GhostResult | None
     drift_pct: float
-    percent_fluctuation: float
     weisskoff: WeisskoffResult
     # None when the scan was not stored as integers, so no rail could be sought
     # (see `metrics.saturation`). That differs from a result saying nothing
@@ -85,6 +82,24 @@ class QAMetrics:
         result.
         """
         return None if self.ghost is None else self.ghost.pe_axis
+
+    @property
+    def rdc(self) -> float:
+        """The radius of decorrelation at the full ROI.
+
+        Read off `weisskoff` instead of stored beside it. A second copy could
+        only agree with the curves it comes from or be a bug.
+        """
+        return self.weisskoff.rdc
+
+    @property
+    def percent_fluctuation(self) -> float:
+        """The SD of the full-ROI mean residual, as a percent of the ROI mean signal.
+
+        Read off `weisskoff` instead of stored beside it. A second copy could
+        only agree with the curve it comes from or be a bug.
+        """
+        return self.weisskoff.percent_fluctuation
 
 
 @dataclass(frozen=True, eq=False, slots=True)
@@ -194,10 +209,8 @@ def run_qa(scan: QAScan, settings: AnalysisSettings | None = None) -> QAResult:
     metrics = QAMetrics(
         snr=snr(images, roi),
         sfnr=sfnr(images, roi),
-        rdc=wk.rdc,
         ghost=ghost,
         drift_pct=drift_percent(images, roi),
-        percent_fluctuation=percent_fluctuation(images, roi),
         weisskoff=wk,
         saturation=saturation,
         outliers=outlier_fraction(images.fluctuations, geom.phantom_mask),
