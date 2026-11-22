@@ -16,7 +16,7 @@ from fmriqa.analysis.record import metric_record
 from fmriqa_io.decode import scan_from_bytes
 from fmriqa_report.formats.html.run import render_run_page
 
-__all__ = ["SeriesFailure", "SeriesReport", "Stage", "analyze_series"]
+__all__ = ["SeriesFailure", "SeriesReport", "Stage", "analyze_series", "scan_name"]
 
 type Stage = Literal["decode", "analyze", "render"]
 
@@ -47,6 +47,11 @@ class SeriesFailure:
     warnings: tuple[str, ...]
 
 
+def scan_name(stem: str) -> str:
+    """Return the name the page gives a series' scan."""
+    return f"{stem}.nii.gz"
+
+
 def analyze_series(
     nifti: bytes,
     sidecar: bytes | None,
@@ -67,17 +72,17 @@ def analyze_series(
     matplotlib's notices as findings about the scan.
     `warnings.catch_warnings` is process-global, not thread-local.
     """
-    scan_name = f"{stem}.nii.gz"
+    scan_file = scan_name(stem)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         try:
             scan = scan_from_bytes(
-                nifti, sidecar, name=scan_name, sidecar_name=f"{stem}.json"
+                nifti, sidecar, name=scan_file, sidecar_name=f"{stem}.json"
             )
         except Exception as exc:  # noqa: BLE001 - one series' failure, reported as a value
             return _failure(stem, "decode", exc, caught)
         try:
-            analysis = fmriqa.analyze(scan, settings, name=scan_name, source=scan_name)
+            analysis = fmriqa.analyze(scan, settings, name=scan_file, source=scan_file)
         except Exception as exc:  # noqa: BLE001 - one series' failure, reported as a value
             return _failure(stem, "analyze", exc, caught)
     noted = _messages(caught)

@@ -8,6 +8,11 @@ versioning when the first stable public interface is released.
 
 ### Added
 
+- **One function now serializes the `--json` envelope, and its error entries
+  are a type.** `fmriqa.analysis.record.document_text` and `ScanError` are new;
+  the command line and the page both write the envelope through
+  `document_text`. The output of `fmri-qa --json` is byte-for-byte unchanged and
+  `JSON_SCHEMA_VERSION` does not change.
 - **`fmri-qa-io`, a new distribution for file formats and filesystem IO, and
   `fmri-qa-cli` for the commands: the project is now five distributions.**
   `fmri-qa-core` (calculation), `fmri-qa-io` (files), `fmri-qa-cli` (commands),

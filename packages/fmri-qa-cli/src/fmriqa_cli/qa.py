@@ -7,14 +7,18 @@ reports every failure at the end, so one bad file doesn't cost the rest.
 """
 
 import argparse
-import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 import fmriqa as q
 import fmriqa_io
-from fmriqa.analysis.record import metric_record, record_document
+from fmriqa.analysis.record import (
+    ScanError,
+    document_text,
+    metric_record,
+    record_document,
+)
 from fmriqa_io.path_arguments import expand_globs
 
 from .arguments import (
@@ -148,7 +152,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # Every per-scan failure is kept as well as printed. The JSON document lists
     # them beside the scans that ran, so a consumer holding only the output can
     # tell an omitted scan from one never requested.
-    errors: list[dict[str, str]] = []
+    errors: list[ScanError] = []
     records = []
     for path in args.paths:
         name = Path(path).name
@@ -161,7 +165,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 scan = fmriqa_io.load_scan(path)
                 analysis = q.analyze(scan, settings, name=name, source=str(path))
             except Exception as exc:  # noqa: BLE001 - report and continue the batch
-                errors.append({"scan": name, "source": str(path), "error": str(exc)})
+                errors.append(ScanError(scan=name, source=str(path), error=str(exc)))
                 print(f"{name:40s} ERROR: {exc}", file=sys.stderr)
         if analysis is None:
             continue
@@ -172,12 +176,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.analysis_file:
             problem = write_analysis(analysis, destinations[path], info)
             if problem:
-                errors.append({"scan": name, "source": str(path), "error": problem})
+                errors.append(ScanError(scan=name, source=str(path), error=problem))
 
     if args.json:
         document = record_document(settings, args.paths, records, errors)
-        json.dump(document, sys.stdout, indent=2, allow_nan=False)
-        print()
+        sys.stdout.write(document_text(document))
     if errors:
         names = ", ".join(sorted({e["scan"] for e in errors}))
         print(

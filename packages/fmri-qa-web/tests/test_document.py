@@ -5,7 +5,7 @@ import json
 import pytest
 
 from fmriqa import AnalysisSettings
-from fmriqa.analysis.record import JSON_SCHEMA_VERSION, record_document
+from fmriqa.analysis.record import JSON_SCHEMA_VERSION, document_text, record_document
 from fmriqa.convert import dcm2niix
 from fmriqa_web import (
     InvalidResultError,
@@ -211,7 +211,7 @@ def test_a_report_carries_the_one_scan_document_as_file_text(phantom_bytes) -> N
 
     text = parsed["record_document_json"]
     direct = batch_document([analyze_series(*phantom_bytes, stem="p")])
-    assert text == json.dumps(direct, indent=2, allow_nan=False) + "\n"
+    assert text == document_text(direct)
     document = json.loads(text)
     assert document["schema_version"] == JSON_SCHEMA_VERSION
     assert document["scans"] == [parsed["record"]]
@@ -255,7 +255,7 @@ def test_result_json_rebuilds_the_same_document_as_batch_document(
             analyze_series(b"junk", None, stem="j"),
         ]
     )
-    assert text == json.dumps(direct, indent=2, allow_nan=False) + "\n"
+    assert text == document_text(direct)
 
 
 def test_a_page_error_is_requested_and_listed_with_its_reason(phantom_bytes) -> None:

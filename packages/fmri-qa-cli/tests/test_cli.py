@@ -17,6 +17,7 @@ import pytest
 import fmriqa as q
 import fmriqa_cli as cli
 import fmriqa_io
+from fmriqa.analysis.record import document_text
 from fmriqa_cli import qa, table
 from fmriqa_cli.arguments import attributed_warnings
 
@@ -277,6 +278,14 @@ def test_json_emits_a_parseable_document(tmp_path, write_scan, capsys) -> None:
     assert scan["scan"] == "scan.nii.gz"
     assert scan["snr"] > 0 and scan["pe_axis"] == 1
     assert "# detrend" in captured.err  # the banner moved off stdout
+
+
+def test_json_output_is_the_shared_serializers_text(
+    tmp_path, write_scan, capsys
+) -> None:
+    cli.main([write_scan(tmp_path), "--roi-size", "9", "--json"])
+    out = capsys.readouterr().out
+    assert out == document_text(json.loads(out))
 
 
 def test_json_record_says_what_series_the_numbers_describe(

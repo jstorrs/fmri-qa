@@ -5,10 +5,10 @@ from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 
 from fmriqa import AnalysisSettings
-from fmriqa.analysis.record import JSON_SCHEMA_VERSION, record_document
+from fmriqa.analysis.record import JSON_SCHEMA_VERSION, ScanError, record_document
 from fmriqa.convert import dcm2niix
 
-from .series import SeriesFailure, SeriesReport
+from .series import SeriesFailure, SeriesReport, scan_name
 
 __all__ = ["Recorded", "Unrecorded", "batch_document", "contract"]
 
@@ -37,11 +37,11 @@ def batch_document(
 ) -> dict[str, object]:
     """Wrap a batch's results in the envelope `fmri-qa --json` writes.
 
-    Every series is `requested`; reports give `scans`, failures `errors`, in
-    the entry shape `fmriqa_cli.qa` writes. The scan and its source are both
-    `<stem>.nii.gz`: the page has no path. `Recorded` and `Unrecorded` are
-    the same two cases without what the envelope ignores (a page, warnings),
-    for results that crossed a JSON boundary.
+    Every series is `requested`; reports give `scans`, failures `errors`, as
+    `ScanError`s. The scan and its source are both `<stem>.nii.gz`: the page
+    has no path. `Recorded` and `Unrecorded` are the same two cases without
+    what the envelope ignores (a page, warnings), for results that crossed a
+    JSON boundary.
 
     `settings` (default `AnalysisSettings()`) is only echoed into the
     envelope's `config`. It must be the settings the records were computed
@@ -49,13 +49,13 @@ def batch_document(
     """
     scans = [r.record for r in results if isinstance(r, SeriesReport | Recorded)]
     errors = [
-        {"scan": f"{r.stem}.nii.gz", "source": f"{r.stem}.nii.gz", "error": r.reason}
+        ScanError(scan=scan_name(r.stem), source=scan_name(r.stem), error=r.reason)
         for r in results
         if isinstance(r, SeriesFailure | Unrecorded)
     ]
     return record_document(
         settings if settings is not None else AnalysisSettings(),
-        [f"{r.stem}.nii.gz" for r in results],
+        [scan_name(r.stem) for r in results],
         scans,
         errors,
     )

@@ -21,6 +21,8 @@ from collections.abc import Buffer, Mapping, Sequence
 from dataclasses import asdict
 from typing import get_args
 
+from fmriqa.analysis.record import document_text
+
 from . import naming, series
 from .document import Recorded, Unrecorded, batch_document, contract
 from .exceptions import InvalidResultError
@@ -62,7 +64,7 @@ def analyze_json(nifti: Buffer, sidecar: Buffer | None, stem: str) -> str:
             {
                 "kind": "report",
                 **asdict(result),
-                "record_document_json": _document_text(batch_document([result])),
+                "record_document_json": document_text(batch_document([result])),
                 "result_json": _dumps(compact),
             }
         )
@@ -73,11 +75,6 @@ def analyze_json(nifti: Buffer, sidecar: Buffer | None, stem: str) -> str:
         "reason": result.reason,
     }
     return _dumps({"kind": "failure", **asdict(result), "result_json": _dumps(compact)})
-
-
-def _document_text(document: dict[str, object]) -> str:
-    """Return an envelope exactly as `fmri-qa --json` prints it."""
-    return json.dumps(document, indent=2, allow_nan=False) + "\n"
 
 
 def names_json(files: Mapping[str, Buffer]) -> str:
@@ -100,7 +97,7 @@ def document_json(results: Sequence[str]) -> str:
     `analyze_json` does. Raises `InvalidResultError` (a `ValueError`) naming
     the first item that is none of these.
     """
-    return _document_text(
+    return document_text(
         batch_document([_parsed(i, text) for i, text in enumerate(results)])
     )
 

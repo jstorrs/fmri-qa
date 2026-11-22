@@ -12,14 +12,24 @@ analysis file, settings and version modules are imported, so importing this does
 load the pipeline (see `fmriqa.analysis`).
 """
 
+import json
 import math
 from collections.abc import Mapping, Sequence
+from typing import TypedDict
 
 from ..settings import AnalysisSettings
 from ..version import core_version
 from .values import QAAnalysis
 
 JSON_SCHEMA_VERSION = 6
+
+
+class ScanError(TypedDict):
+    """One scan a batch could not analyze or save, as the envelope lists it."""
+
+    scan: str
+    source: str
+    error: str
 
 
 def metric_record(analysis: QAAnalysis) -> dict[str, object]:
@@ -115,7 +125,7 @@ def record_document(
     settings: AnalysisSettings,
     requested: Sequence[str],
     scans: Sequence[Mapping[str, object]],
-    errors: Sequence[Mapping[str, str]],
+    errors: Sequence[ScanError],
 ) -> dict[str, object]:
     """Wrap per-scan records in the envelope `fmri-qa --json` writes.
 
@@ -132,3 +142,19 @@ def record_document(
         "scans": list(scans),
         "errors": list(errors),
     }
+
+
+def document_text(document: Mapping[str, object]) -> str:
+    """Return the envelope as the text `fmri-qa --json` writes.
+
+    The text is indented two spaces and ends with one newline. The command line
+    and the browser page both serialize through this function, so their output is
+    the same bytes.
+
+    Raises
+    ------
+    ValueError
+        If the document holds a non-finite float, which strict JSON cannot
+        represent.
+    """
+    return json.dumps(document, indent=2, allow_nan=False) + "\n"
