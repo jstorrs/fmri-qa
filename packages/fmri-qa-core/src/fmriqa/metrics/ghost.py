@@ -216,32 +216,6 @@ def estimate_ghost(
     )
 
 
-def _ghost_ratio(
-    mean_image: FloatArray,
-    phantom_mask: BoolArray,
-    pe_axis: PeAxis,
-    radius: int = GHOST_RADIUS,
-    *,
-    valid_mask: BoolArray,
-) -> float:
-    """Measure the FBIRN Nyquist ghost-to-signal ratio for one candidate axis.
-
-    One axis' worth of `estimate_ghost`, for `ghost_ratios` to score a candidate
-    before any axis is settled. A run that has settled its axis calls
-    `estimate_ghost` and reads `pe_ratio`, so the whole family comes off one set
-    of masks. `valid_mask` excludes zeroed image edges (see `edge_valid_mask`)
-    and is required, not defaulted. An image with a nonzero NIfTI `scl_inter`
-    nulls its edge to the intercept, not to 0.0, so a mask built from
-    `edge_valid_mask`'s default (`zero=0.0`) would silently detect no nulled edge
-    on exactly the scans where that default is wrong. Pass
-    `edge_valid_mask(mean_image, zero=...)` or `QAImages.valid_mask`.
-    """
-    signal_mask, ghost_mask = ghost_masks(
-        phantom_mask, pe_axis, radius, valid_mask=valid_mask
-    )
-    return _mean_ratio(mean_image, signal_mask, ghost_mask)
-
-
 def ghost_ratios(
     mean_image: FloatArray,
     phantom_mask: BoolArray,
@@ -256,11 +230,14 @@ def ghost_ratios(
     (low mean). `estimate_pe_axis` compares the two to pick a winner. An axis
     whose ghost region is empty (the phantom spans the FOV along it, or the
     segmentation collapsed) scores NaN, which means no ratio, not a low one.
-    `estimate_pe_axis` relies on that distinction.
+    `estimate_pe_axis` relies on that distinction. A run that has settled its
+    axis calls `estimate_ghost` and reads `pe_ratio`, so the whole family comes
+    off one set of masks. `valid_mask` is as for `ghost_masks`.
     """
     return {
-        axis: _ghost_ratio(
-            mean_image, phantom_mask, pe_axis=axis, radius=radius, valid_mask=valid_mask
+        axis: _mean_ratio(
+            mean_image,
+            *ghost_masks(phantom_mask, axis, radius, valid_mask=valid_mask),
         )
         for axis in PE_AXES
     }
