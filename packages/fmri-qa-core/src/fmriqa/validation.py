@@ -1,19 +1,19 @@
 """Validation at the boundary between loaded scans and numerical metrics.
 
 The parameter domains are not checked here. `AnalysisSettings` holds its own
-knobs to theirs, so a request that reaches this module could be honored by some
-scan. What is left is what depends on this scan: its shape and samples, how many
+knobs to theirs, and the high/low path's loose `trim_sec` goes through the same
+`require_trim_sec`, so a request that reaches this module could be honored by
+some scan. What is left is what depends on this scan: its shape and samples, how many
 frames the trim leaves, and which axis the request and the header settle on.
 """
 
 import numpy as np
 
 from .exceptions import InvalidScanError
-from .load.pe_axis import in_plane
 from .load.scan import QAScan
 from .prep.imaging import trim_count
-from .settings import AnalysisSettings
-from .types import PeAxis
+from .settings import AnalysisSettings, require_trim_sec
+from .types import PeAxis, in_plane
 
 MIN_ANALYSIS_FRAMES = 4
 
@@ -41,21 +41,6 @@ def _validate_scan(scan: QAScan) -> None:
     if not np.isfinite(scan.data).all():
         raise InvalidScanError(
             "data", "non-finite", "NaN and infinite samples are unsupported"
-        )
-
-
-def _validate_trim_sec(trim_sec: float) -> None:
-    """Require a warm-up trim that names a real duration (high/low path).
-
-    The single-slice path takes its trim inside an `AnalysisSettings`, which
-    enforces this domain itself. `run_hilo` takes a loose `trim_sec`, so this is
-    the only place that trim is checked.
-    """
-    if not np.isfinite(trim_sec) or trim_sec < 0:
-        raise InvalidScanError(
-            "trim_sec",
-            trim_sec,
-            "expected a finite value greater than or equal to zero",
         )
 
 
@@ -98,10 +83,11 @@ def validate_qa_run(scan: QAScan, settings: AnalysisSettings) -> PeAxis | None:
     candidate = scan.pe_axis if override is None else override
     if candidate is None:
         return None
-    # `pe_axis_override` is already a `PeAxis`, so only `scan.pe_axis` (the
-    # header's answer, read when no explicit axis is given) can still name the
-    # through-plane axis. Refuse that scan by name instead of quietly analyzing
-    # it on an axis estimated from the Nyquist ghost.
+    # `AnalysisSettings` narrowed `pe_axis_override` to a `PeAxis` when it was
+    # built, so only `scan.pe_axis` (the header's answer, read when no explicit
+    # axis is given) can still name the through-plane axis. Refuse that scan by
+    # name instead of quietly analyzing it on an axis estimated from the Nyquist
+    # ghost.
     resolved = in_plane(candidate)
     if resolved is None:
         raise InvalidScanError(
@@ -118,7 +104,7 @@ def validate_hilo_run(
     """Validate parameters shared by both sides of a high/low analysis."""
     _validate_scan(high)
     _validate_scan(low)
-    _validate_trim_sec(trim_sec)
+    require_trim_sec(trim_sec)
     if erode < 0:
         raise InvalidScanError(
             "erode", erode, "expected an integer greater than or equal to zero"

@@ -10,12 +10,12 @@ in that order and leaves the axis unresolved if none answers, for
 `pipeline.run_qa` to estimate from the Nyquist ghost.
 
 Every source answers with a plain axis index, because any of them can
-legitimately name the through-plane axis. `in_plane` is the single point that
-narrows one to the `PeAxis` the pipeline measures on.
+legitimately name the through-plane axis. `fmriqa.types.in_plane` is the single
+point that narrows one to the `PeAxis` the pipeline measures on.
 """
 
 from ..exceptions import InvalidScanError
-from ..types import PE_AXES, PeAxis, PeLabel, Sidecar
+from ..types import PeAxis, PeLabel, Sidecar
 
 __all__ = [
     "pe_axis_from_sidecar",
@@ -31,24 +31,11 @@ __all__ = [
 # `analysis.build._pe_label`).
 PE_ROWCOL: dict[PeAxis, PeLabel] = {0: "row", 1: "col"}
 
-
-def in_plane(axis: int | None) -> PeAxis | None:
-    """Narrow `axis` to an in-plane `PeAxis`, or None if it is not one.
-
-    The single narrowing point between what a header can say and what the
-    single-slice pipeline can measure. A BIDS sidecar may name the through-plane
-    axis (`k` -> 2), which this pipeline can't use, since every ghost statistic
-    rolls the phantom half the FOV along an in-plane axis. Narrowing once here
-    keeps a 2 from traveling inward as a plain `int`.
-
-    None means "no in-plane axis to work with", and `validate_qa_run`'s return
-    value carries it inward that way. `run_qa` treats the two causes
-    differently. An absent axis falls through to the Nyquist-ghost estimate. A
-    header that named the through-plane axis is refused by `validate_qa_run`, by
-    name. (An explicitly passed axis can't be through-plane, because the
-    parameter is a `PeAxis`.)
-    """
-    return axis if axis in PE_AXES else None
+# `InPlanePhaseEncodingDirectionDICOM`'s upper-case words -> axis, read off
+# `PE_ROWCOL` so the row/col fact is stated once.
+_DICOM_AXES: dict[str, PeAxis] = {
+    label.upper(): axis for axis, label in PE_ROWCOL.items()
+}
 
 
 # BIDS axis letters -> NIfTI array axis. The polarity suffix is dropped: ghost
@@ -100,7 +87,7 @@ def pe_axis_from_sidecar(sidecar: Sidecar) -> int | None:
         return None
     dicom = sidecar["InPlanePhaseEncodingDirectionDICOM"]
     try:
-        return {"ROW": 0, "COL": 1}[str(dicom).upper()]
+        return _DICOM_AXES[str(dicom).upper()]
     except KeyError:
         raise InvalidScanError(
             "InPlanePhaseEncodingDirectionDICOM",

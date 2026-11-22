@@ -7,9 +7,11 @@ can't drift. `FBIRN_ROI_SIZE` is here because both the layer that resolves an
 ROI and the analysis file that records the requested size use it, and the analysis file
 may not import the prep layer.
 
-`readout_axis` is the one function. It operates on a closed set defined here,
-and the three layers that need it (ghost, smoothness, analysis file) would otherwise
-each spell `1 - pe_axis` and lose the type.
+`readout_axis` and `in_plane` are the two functions. Each operates on a closed
+set defined here. The three layers that need `readout_axis` (ghost, smoothness,
+analysis file) would otherwise each spell `1 - pe_axis` and lose the type, and
+`in_plane` is here so `settings` can narrow an axis without importing the load
+layer.
 
 The frozen dataclass value objects live with the operation that produces them:
 `QAImages` in `prep.images`, `PhantomGeometry`/`ROI` in `prep.geometry`,
@@ -35,6 +37,7 @@ __all__ = [
     "NameStyle",
     "PeAxis",
     "RoiCenter",
+    "in_plane",
     "readout_axis",
 ]
 
@@ -85,9 +88,10 @@ PeLabel = Literal["row", "col", "?"]
 #
 # It is narrower than what the loader can read: a BIDS sidecar may name the
 # through-plane axis (`k`), so `QAScan.pe_axis` stays a plain `int | None` and
-# `load.pe_axis.in_plane` is the one place that narrows one to the other.
+# `in_plane` below is the one place that narrows one to the other.
+# `AnalysisSettings` narrows an explicit override with it at construction, and
 # `validation.validate_qa_run` resolves the axis a run measures on and hands it
-# back, and everything inward of that uses this type.
+# back, so everything inward of that uses this type.
 #: In-plane phase-encode axis as a voxel-array index: ``0`` or ``1``.
 PeAxis = Literal[0, 1]
 #: Every `PeAxis`, as a tuple.
@@ -103,6 +107,39 @@ def readout_axis(pe_axis: PeAxis) -> PeAxis:
     and the analysis file's RO point-spread curve are all this same fact.
     """
     return 1 if pe_axis == 0 else 0
+
+
+def in_plane(axis: object) -> PeAxis | None:
+    """Narrow `axis` to an in-plane `PeAxis`, or None if it is not one.
+
+    The single narrowing point between what a header or a caller can say and
+    what the single-slice pipeline can measure. A BIDS sidecar may name the
+    through-plane axis (`k` -> 2), which this pipeline can't use, since every
+    ghost statistic rolls the phantom half the FOV along an in-plane axis.
+    Narrowing once here keeps a 2 from traveling inward as a plain `int`.
+
+    Only an integer counts. A bool is refused although Python treats it as an
+    `int`, and so is a float, even a whole one, since either would otherwise
+    pass an equality test against 0 or 1 and travel inward with the wrong type.
+    A numpy integer is accepted and returned as a plain `int`, so the axis
+    serializes like any other.
+
+    None means "no in-plane axis to work with", and `validate_qa_run`'s return
+    value carries it inward that way. `run_qa` treats the two causes
+    differently. An absent axis falls through to the Nyquist-ghost estimate. A
+    header that named the through-plane axis is refused by `validate_qa_run`, by
+    name. An explicit override is narrowed when its `AnalysisSettings` is built,
+    so it can't be through-plane.
+    """
+    if isinstance(axis, bool) or not isinstance(axis, int | np.integer):
+        return None
+    match int(axis):
+        case 0:
+            return 0
+        case 1:
+            return 1
+        case _:
+            return None
 
 
 # How much of the DICOM identity dcm2niix keeps in the BIDS sidecar it writes

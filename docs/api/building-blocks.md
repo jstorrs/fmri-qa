@@ -66,6 +66,7 @@
 
 ```{eval-rst}
 .. autofunction:: fmriqa.types.readout_axis
+.. autofunction:: fmriqa.types.in_plane
 ```
 
 ## `fmriqa_io.convert.filing`

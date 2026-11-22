@@ -8,7 +8,7 @@
 
 ```{eval-rst}
 .. automodule:: fmriqa.types
-   :exclude-members: readout_axis
+   :exclude-members: readout_axis, in_plane
 .. autodata:: fmriqa.analysis.values.ANALYSIS_SCHEMA_VERSION
 .. autodata:: fmriqa.metrics.ghost.GHOST_RADIUS
 .. autodata:: fmriqa.hilo.mask.HILO_ERODE

@@ -8,6 +8,7 @@ import pytest
 from fmriqa import ROI, ClipRail, MotionResult, QAImages, SaturationResult
 from fmriqa.prep.geometry import _roi_indexes
 from fmriqa.prep.scale import VoxelSize
+from fmriqa.types import in_plane
 
 
 def test_roi_index_matches_roi_indexes() -> None:
@@ -142,3 +143,23 @@ def test_qaimages_owns_immutable_arrays_and_caches() -> None:
     ):
         with pytest.raises(ValueError, match="read-only"):
             array.flat[0] = 0
+
+
+@pytest.mark.parametrize(
+    ("axis", "expected"),
+    [(0, 0), (1, 1), (np.int64(1), 1), (2, None), (None, None)],
+)
+def test_in_plane_keeps_only_the_integers_zero_and_one(
+    axis: object, expected: int | None
+) -> None:
+    assert in_plane(axis) == expected
+
+
+@pytest.mark.parametrize("axis", [True, np.True_, 1.0, np.float64(1.0), "1"])
+def test_in_plane_refuses_values_that_only_equal_an_axis(axis: object) -> None:
+    """A bool, a float or a string is not an axis index, whatever it equals."""
+    assert in_plane(axis) is None
+
+
+def test_in_plane_returns_a_numpy_integer_as_a_plain_int() -> None:
+    assert type(in_plane(np.int64(1))) is int

@@ -54,11 +54,11 @@ def test_the_envelope_reads_only_stem_record_and_reason() -> None:
 
 
 def test_the_envelope_uses_the_settings_it_is_given() -> None:
-    document = batch_document([], AnalysisSettings(detrend=1))
+    document = batch_document([], AnalysisSettings(detrend="spline"))
 
     config = document["config"]
     assert isinstance(config, dict)
-    assert config["detrend"] == 1
+    assert config["detrend"] == "spline"
 
 
 def test_the_contract_pins_the_flags_schema_and_versions() -> None:

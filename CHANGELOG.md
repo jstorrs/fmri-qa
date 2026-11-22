@@ -44,6 +44,23 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **An `AnalysisSettings` with an unknown `detrend` or `center`, or a
+  `pe_axis_override` that is not 0 or 1, is now refused at construction.** The
+  record already held `trim_sec`, `roi_size` and `detrend_order` to their
+  domains but let the other three through, so a bad choice string surfaced only
+  inside the pipeline, after the scan was loaded and partly processed, and an
+  axis override was checked only by equality. `pe_axis_override=1.0` failed
+  with a `TypeError` deep in the ghost metric, `True` ran the pipeline and
+  then failed while the analysis was being built, with an unrelated
+  array-shape `ValueError`, and `numpy.int64(1)` produced a `--json` record
+  `json.dumps` could not write. The constructor now
+  raises `InvalidChoiceError` for `detrend` and `center`, the error the
+  pipeline already raised for them, and `InvalidScanError` with `field` set to
+  `"pe_axis_override"` for an axis that is not the integer 0 or 1; a bool or a
+  float is refused. An integer-valued override such as `numpy.int64(1)` is
+  accepted and stored as a plain `int`. `in_plane`, the function that narrows
+  an axis to the in-plane pair, moved from `fmriqa.load.pe_axis` to
+  `fmriqa.types` and applies the same rule. The command lines, the analysis file layout and `ANALYSIS_SCHEMA_VERSION` are unchanged.
 - **`run_session`'s `notice` argument no longer accepts `None`.** Omit it to
   ignore cleanup notices.
 - **The `.qa.nc` file is called the analysis file, not the analysis artifact,

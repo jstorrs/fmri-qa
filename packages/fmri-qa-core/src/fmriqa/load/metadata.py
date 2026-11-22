@@ -13,9 +13,9 @@ import math
 from dataclasses import dataclass
 
 from ..exceptions import InvalidScanError
-from ..types import Sidecar
+from ..types import Sidecar, in_plane
 from ..warn import warn
-from .pe_axis import PE_ROWCOL, in_plane
+from .pe_axis import PE_ROWCOL
 
 __all__ = [
     "ScanMeta",

@@ -203,12 +203,6 @@ def test_the_roi_warning_suggests_the_other_centering_mode(make_scan: MakeScan) 
             q.run_qa(scan, q.AnalysisSettings(roi_size=31, center=center))
 
 
-def test_unknown_centering_mode_is_rejected(make_scan: MakeScan) -> None:
-    settings = q.AnalysisSettings(center="middle")  # type: ignore[arg-type]
-    with pytest.raises(q.InvalidChoiceError):
-        q.run_qa(make_scan(), settings)
-
-
 def test_an_unresolvable_pe_axis_leaves_the_ghost_metrics_undefined() -> None:
     """With no PE axis there is no ghost result.
 

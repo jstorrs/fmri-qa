@@ -102,7 +102,6 @@ def test_run_hilo_validates_parameters_before_processing(
     [
         ((16, 16, 3, 3), {}, "frame count"),
         ((16, 16, 3, 20), {"trim_sec": 1_000.0}, "trim_sec"),
-        ((16, 16, 3, 20), {"pe_axis_override": 2}, "phase-encode axis"),
     ],
 )
 def test_run_qa_rejects_invalid_inputs(
@@ -140,6 +139,35 @@ def test_a_negative_detrend_order_cannot_be_constructed() -> None:
     with pytest.raises(q.InvalidScanError) as info:
         q.AnalysisSettings(detrend_order=-1)
     assert info.value.field == "detrend_order"
+
+
+@pytest.mark.parametrize("field", ["detrend", "center"])
+def test_a_choice_outside_its_set_cannot_be_constructed(field: str) -> None:
+    """A detrend method or ROI centering mode is refused before any work is done."""
+    with pytest.raises(InvalidChoiceError) as info:
+        q.AnalysisSettings(**{field: "x"})  # type: ignore[arg-type]
+    assert info.value.name == field
+
+
+@pytest.mark.parametrize("axis", [2, -1, True, 1.0, "1"])
+def test_an_axis_override_that_is_not_in_plane_cannot_be_constructed(
+    axis: object,
+) -> None:
+    """Only the integers 0 and 1 name an axis the single-slice metrics measure on.
+
+    A bool or a float equals 0 or 1 but is not an axis index, and would fail
+    deep in the ghost metric or when the analysis is saved.
+    """
+    with pytest.raises(q.InvalidScanError) as info:
+        q.AnalysisSettings(pe_axis_override=axis)  # type: ignore[arg-type]
+    assert info.value.field == "pe_axis_override"
+
+
+def test_a_numpy_integer_axis_override_is_stored_as_a_plain_int() -> None:
+    """A numpy scalar would otherwise reach the JSON record and fail to serialize."""
+    axis = q.AnalysisSettings(pe_axis_override=np.int64(1)).pe_axis_override  # type: ignore[arg-type]
+    assert axis == 1
+    assert type(axis) is int
 
 
 def test_an_unresolved_or_constant_detrend_order_is_legal() -> None:

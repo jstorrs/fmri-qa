@@ -10,8 +10,36 @@ import math
 from dataclasses import dataclass
 
 from ._records import coerce_float_fields
-from .exceptions import InvalidScanError
-from .types import FBIRN_ROI_SIZE, DetrendMethod, PeAxis, RoiCenter
+from .exceptions import InvalidChoiceError, InvalidScanError
+from .types import (
+    DETREND_METHODS,
+    FBIRN_ROI_SIZE,
+    ROI_CENTER_MODES,
+    DetrendMethod,
+    PeAxis,
+    RoiCenter,
+    in_plane,
+)
+
+
+def require_trim_sec(trim_sec: float) -> None:
+    """Require a warm-up trim that names a real duration.
+
+    The one statement of the rule. `AnalysisSettings` applies it to the
+    single-slice request, and `validation.validate_hilo_run` to the loose
+    `trim_sec` that `run_hilo` takes.
+
+    Raises
+    ------
+    InvalidScanError
+        If `trim_sec` is not finite or is negative.
+    """
+    if not math.isfinite(trim_sec) or trim_sec < 0:
+        raise InvalidScanError(
+            "trim_sec",
+            trim_sec,
+            "expected a finite value greater than or equal to zero",
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,10 +61,14 @@ class AnalysisSettings:
     in afterwards.
 
     The constructor raises `InvalidScanError` unless `trim_sec` is a finite
-    non-negative duration, `roi_size` is positive, and `detrend_order` is absent
-    or non-negative. Holding an `AnalysisSettings` therefore means the run can
-    be honored. `run_qa`'s `replace(settings, detrend_order=...)` goes through
-    the same check.
+    non-negative duration, `roi_size` is positive, `detrend_order` is absent or
+    non-negative, and `pe_axis_override` is absent or an in-plane axis (0 or 1;
+    a bool or a float is refused). It raises `InvalidChoiceError` unless
+    `detrend` is one of `DETREND_METHODS` and `center` one of
+    `ROI_CENTER_MODES`. An integer-valued override such as `numpy.int64(1)` is
+    stored as a plain `int`. Holding an `AnalysisSettings` therefore means the
+    run can be honored. `run_qa`'s `replace(settings, detrend_order=...)` goes
+    through the same check.
     """
 
     trim_sec: float = 5.0
@@ -47,14 +79,9 @@ class AnalysisSettings:
     detrend_order: int | None = None
 
     def __post_init__(self) -> None:
-        """Coerce floats; refuse a bad `trim_sec`, `roi_size` or `detrend_order`."""
+        """Coerce floats and the axis; refuse any field outside its domain."""
         coerce_float_fields(self)
-        if not math.isfinite(self.trim_sec) or self.trim_sec < 0:
-            raise InvalidScanError(
-                "trim_sec",
-                self.trim_sec,
-                "expected a finite value greater than or equal to zero",
-            )
+        require_trim_sec(self.trim_sec)
         if self.roi_size <= 0:
             raise InvalidScanError(
                 "roi_size", self.roi_size, "expected a positive integer"
@@ -65,3 +92,14 @@ class AnalysisSettings:
                 self.detrend_order,
                 "expected an integer greater than or equal to zero",
             )
+        if self.detrend not in DETREND_METHODS:
+            raise InvalidChoiceError("detrend", self.detrend, DETREND_METHODS)
+        if self.center not in ROI_CENTER_MODES:
+            raise InvalidChoiceError("center", self.center, ROI_CENTER_MODES)
+        if self.pe_axis_override is not None:
+            axis = in_plane(self.pe_axis_override)
+            if axis is None:
+                raise InvalidScanError(
+                    "pe_axis_override", self.pe_axis_override, "expected 0, 1 or None"
+                )
+            object.__setattr__(self, "pe_axis_override", axis)
