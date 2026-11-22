@@ -27,19 +27,23 @@ __all__ = [
 class ScanMeta:
     """Human-readable acquisition metadata for the report header.
 
-    Geometry (`voxel_mm`, `matrix`, `tr`) is always present: it comes from the
-    NIfTI header, with `tr` the resolved repetition time in seconds, the same
-    value the pipeline runs on (see `repetition_time`). The rest comes from the
-    BIDS JSON sidecar written alongside the NIfTI (dcm2niix) and is `None` when
-    no sidecar is found. `voxel_mm` is (row, col, slice-spacing) from the header
-    zooms; `slice_thickness` is the excited slab from the sidecar (the zoom is
-    spacing, which includes any gap). `pe_dir` is the row/col word for the
-    phase-encode axis this scan resolved, and is `None` when it resolved none.
+    Geometry (`voxel_mm`, `matrix`) is always present: it comes from the NIfTI
+    header. The repetition time is not held here; it is `QAScan.tr`. The rest
+    comes from the BIDS JSON sidecar written alongside the NIfTI (dcm2niix) and
+    is `None` when no sidecar is found. `voxel_mm` is (row, col, slice-spacing)
+    from the header zooms; `slice_thickness` is the excited slab from the
+    sidecar (the zoom is spacing, which includes any gap). `pe_dir` is the
+    row/col word for the phase-encode axis this scan resolved, and is `None`
+    when it resolved none.
+
+    Raises
+    ------
+    InvalidScanError
+        If a voxel size is not positive and finite.
     """
 
     voxel_mm: tuple[float, float, float]
     matrix: tuple[int, int]
-    tr: float
     te: float | None = None  # s
     flip_angle: float | None = None  # degrees
     slice_thickness: float | None = None  # mm
@@ -52,6 +56,13 @@ class ScanMeta:
     software: str | None = None
     datetime: str | None = None  # acquisition date and/or time
     series: str | None = None
+
+    def __post_init__(self) -> None:
+        """Refuse a voxel size that is not positive and finite."""
+        if not all(math.isfinite(z) and z > 0 for z in self.voxel_mm):
+            raise InvalidScanError(
+                "voxel size", self.voxel_mm, "expected positive finite sizes"
+            )
 
 
 def _acq_datetime(sidecar: Sidecar) -> str | None:
@@ -138,13 +149,11 @@ def scan_meta(
     voxel_mm: tuple[float, float, float],
     matrix: tuple[int, int],
     pe_axis: int | None,
-    tr: float,
 ) -> ScanMeta:
     """Assemble `ScanMeta` from the NIfTI geometry and (optional) BIDS sidecar.
 
     `voxel_mm` (header zooms, already in millimeters) and `matrix` come from the
-    NIfTI header, which `fmriqa_io` decodes. `tr` is passed in already resolved,
-    so the report shows the TR the pipeline ran on. The sidecar's optional
+    NIfTI header, which `fmriqa_io` decodes. The sidecar's optional
     fields are type-checked here at the boundary, so a malformed value is
     diagnosed against its file and doesn't surface as an unreadable analysis file
     months later. A field that fails is recorded as unknown, with a warning.
@@ -152,14 +161,11 @@ def scan_meta(
     Raises
     ------
     InvalidScanError
-        If a voxel size is not positive and finite.
+        If a voxel size is not positive and finite (raised by `ScanMeta`).
     """
-    if not all(math.isfinite(z) and z > 0 for z in voxel_mm):
-        raise InvalidScanError("voxel size", voxel_mm, "expected positive finite sizes")
     return ScanMeta(
         voxel_mm=voxel_mm,
         matrix=matrix,
-        tr=tr,
         te=_optional_number(sidecar, "EchoTime"),
         flip_angle=_optional_number(sidecar, "FlipAngle"),
         slice_thickness=_optional_number(sidecar, "SliceThickness"),

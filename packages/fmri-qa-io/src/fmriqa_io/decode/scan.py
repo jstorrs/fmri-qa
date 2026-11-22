@@ -106,7 +106,6 @@ def scan_from_bytes(
             ),
             matrix=(int(img.shape[0]), int(img.shape[1])),
             pe_axis=pe_axis,
-            tr=tr,
         ),
         slope=float(slope),
         inter=float(inter),

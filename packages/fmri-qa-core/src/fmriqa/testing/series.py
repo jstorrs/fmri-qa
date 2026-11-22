@@ -205,13 +205,12 @@ def phantom_scan(
 
     The samples go through `uint16` and back, as they do on disk, so they are
     truncated to whole numbers. `meta` holds what the header and sidecar give:
-    geometry, TR, flip angle and the phase-encode direction.
+    geometry, flip angle and the phase-encode direction.
     """
     data = synthetic_series(n=n, z=z, t=t, seed=seed).astype(np.uint16)
     meta = ScanMeta(
         voxel_mm=(VOXEL_MM, VOXEL_MM, VOXEL_MM),
         matrix=(n, n),
-        tr=TR_SEC,
         flip_angle=flip,
         pe_dir="col",
     )

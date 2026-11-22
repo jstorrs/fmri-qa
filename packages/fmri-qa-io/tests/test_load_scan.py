@@ -110,14 +110,6 @@ def test_unusable_sidecar_repetition_time_falls_back_to_the_header(
     assert scan.tr == pytest.approx(2.0)
 
 
-def test_meta_tr_is_the_tr_the_pipeline_runs_on(tmp_path) -> None:
-    # The report header must not quote a TR the metrics were never computed at.
-    nifti = _write_scan(tmp_path, {}, pixdim_t=2000.0, time_unit="msec")
-    scan = load_scan(nifti)
-    assert scan.meta is not None
-    assert scan.meta.tr == scan.tr == pytest.approx(2.0)
-
-
 def test_missing_sidecar_warns_and_still_loads(tmp_path) -> None:
     nifti = _write_scan(tmp_path, sidecar=None, phase=1)
     with pytest.warns(UserWarning, match="no BIDS JSON sidecar"):

@@ -58,7 +58,7 @@ def test_run_hilo_rejects_mismatched_geometry() -> None:
 
 @pytest.mark.parametrize("field", ["TR", "affine", "voxel size", "TE"])
 def test_hilo_rejects_mismatched_acquisition(field: str) -> None:
-    meta = q.ScanMeta(voxel_mm=(3.0, 3.0, 3.0), matrix=(16, 16), tr=2.0, te=0.03)
+    meta = q.ScanMeta(voxel_mm=(3.0, 3.0, 3.0), matrix=(16, 16), te=0.03)
     high = replace(_flat_scan(), affine=np.eye(4), meta=meta)
     low = high
     if field == "TR":

@@ -44,6 +44,15 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **`fmriqa.ScanMeta` now refuses a non-positive or non-finite voxel size at
+  construction, and its `tr` field and `scan_meta`'s `tr` argument are
+  removed.** Only the `scan_meta` factory checked the voxel size, so a
+  hand-built `ScanMeta(voxel_mm=(0, 0, 3), ...)` was accepted and the pipeline
+  went on to report motion in "mm" computed from a zero voxel size. The check
+  now lives in `ScanMeta.__post_init__` and raises the same `InvalidScanError`.
+  `ScanMeta.tr` was a second copy of `QAScan.tr` that nothing read, since the
+  report's TR comes from the analysis' provenance; use `QAScan.tr`. The
+  analysis file and reports are unchanged.
 - **An `AnalysisSettings` with an unknown `detrend` or `center`, or a
   `pe_axis_override` that is not 0 or 1, is now refused at construction.** The
   record already held `trim_sec`, `roi_size` and `detrend_order` to their
