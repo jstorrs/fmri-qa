@@ -764,6 +764,17 @@ versioning when the first stable public interface is released.
 
 ### Fixed
 
+- **`fmri-qa-run --open` and the panel now report a browser that would not
+  open the results.** `open_results` discarded the opener's return value, and
+  the standard library's `webbrowser.open` usually signals failure by returning
+  `False` rather than raising, so a machine with no usable browser opened
+  nothing and said nothing; the panel's "Could not open results" path, which
+  waited for an `OSError`, never ran there. `open_results` now returns whether
+  the opener succeeded, and a launcher that raises `OSError` is treated the
+  same way as one that returns `False`. A run that published nothing counts
+  as success because there was nothing to open. The command writes a warning
+  to standard error and the panel logs the failure and, for the Open button,
+  shows it on the status line. The exit status of `fmri-qa-run` is unchanged.
 - **`fmri-qa-run` now refuses an empty directory argument instead of importing
   the working directory.** `fmri-qa-run "$SRC" "$OUT"` with `SRC` unset passed
   `""` as a positional, and `Path("")` is the current directory, so the run

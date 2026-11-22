@@ -428,15 +428,13 @@ class Panel:
             self._status_var.set("Could not open results")
 
     def _open_results(self, result: RunResult) -> bool:
-        """Open `result`; on an `OSError`, log it and return False.
+        """Open `result`; if the opener reports failure, log it and return False.
 
         The Open button and "open when done" share this. Only the button also
         reports the failure on the status line.
         """
-        try:
-            open_results(result, opener=self._opener)
-        except OSError as exc:
-            self._append_log(f"Could not open results: {exc}")
+        if not open_results(result, opener=self._opener):
+            self._append_log("Could not open results: no browser could be started")
             return False
         return True
 

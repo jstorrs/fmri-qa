@@ -604,32 +604,31 @@ def test_failed_worker_start_does_not_wait_for_a_terminal_event(
     assert panel.exit_code == 1
 
 
-def test_an_opener_raising_oserror_on_the_close_path_still_destroys(
+def test_a_failed_open_when_done_is_logged_and_keeps_the_headline_and_exit_code(
     root: tk.Tk, tmp_path: Path
 ) -> None:
-    def _raising_opener(_uri: str) -> bool:
-        raise OSError("no browser configured")
-
     factory = _Factory()
-    panel = Panel(root, background=factory, opener=_raising_opener)
+    panel = Panel(root, background=factory, opener=lambda _uri: False)
     _set_form(panel, _valid_form(tmp_path, open_report=True))
     panel._on_run()
-
-    panel._on_close()
     output_dir = Path(factory.last.request.output_dir)
     result = RunResult(output_dir, (_published("scan", output_dir),))
     factory.last.push(Finished(result))
-    panel._tick()  # must not raise, and must still destroy the window
+    panel._tick()
 
-    with pytest.raises(tk.TclError):
-        root.winfo_exists()
+    assert panel._status_var.get() == "1 of 1 series published"
+    assert "Could not open results: no browser could be started" in (
+        panel._log_widget.get("1.0", "end")
+    )
+    assert panel.exit_code == 0
+    assert not panel._open_button.instate(["disabled"])
 
 
-def test_the_open_button_reports_an_oserror_without_dying(
+def test_the_open_button_reports_an_opener_raising_oserror_without_dying(
     root: tk.Tk, tmp_path: Path
 ) -> None:
     def _raising_opener(_uri: str) -> bool:
-        raise OSError("no browser configured")
+        raise FileNotFoundError("no such browser")
 
     factory = _Factory()
     panel = Panel(root, background=factory, opener=_raising_opener)
@@ -640,10 +639,28 @@ def test_the_open_button_reports_an_oserror_without_dying(
     factory.last.push(Finished(result))
     panel._tick()
 
+    panel._on_open()
+
+    assert "Could not open results" in panel._status_var.get()
+    assert panel.exit_code == 0
+
+
+def test_the_open_button_reports_a_failed_open_without_dying(
+    root: tk.Tk, tmp_path: Path
+) -> None:
+    factory = _Factory()
+    panel = Panel(root, background=factory, opener=lambda _uri: False)
+    _set_form(panel, _valid_form(tmp_path, open_report=False))
+    panel._on_run()
+    output_dir = Path(factory.last.request.output_dir)
+    result = RunResult(output_dir, (_published("scan", output_dir),))
+    factory.last.push(Finished(result))
+    panel._tick()
+
     panel._on_open()  # must not raise
 
     assert "Could not open results" in panel._status_var.get()
-    assert "no browser configured" in panel._log_widget.get("1.0", "end")
+    assert "no browser could be started" in panel._log_widget.get("1.0", "end")
 
 
 @pytest.mark.parametrize("crashes", [False, True], ids=["success", "error"])

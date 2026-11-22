@@ -265,7 +265,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     _print_outcomes(result, request.output_dir)
 
-    if args.open:
-        open_results(result)
+    if args.open and not open_results(result):
+        print("WARNING: could not open a browser for the results", file=sys.stderr)
 
     return 0 if result.complete else 1

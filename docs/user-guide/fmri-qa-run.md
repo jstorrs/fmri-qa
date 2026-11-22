@@ -19,7 +19,7 @@ is created if it does not exist, and it must differ from `DICOM_DIR`.
 | `--roi-size ROI_SIZE` | `21` | side of the fixed summary and Weisskoff ROI, in voxels; a positive whole number |
 | `--anonymize {pii,all,none}` | `pii` | what the published sidecar keeps: `pii` strips the patient and keeps the dates the series names are built from, `all` strips the dates too, `none` keeps everything |
 | `--dcm2niix PATH` | the bundled one, else `dcm2niix` on `PATH` | the dcm2niix executable to run, by path or by a name looked up on `PATH` |
-| `--open` | off | once the run finishes, open the report in a browser if exactly one series was published, or the output directory if several were, so the browser lists the series folders; nothing if none was |
+| `--open` | off | once the run finishes, open the report in a browser if exactly one series was published, or the output directory if several were, so the browser lists the series folders; nothing if none was; a warning is written to standard error if no browser could be started |
 | `--version` | — | print the installed version and exit |
 
 The four analysis settings are those of `fmri-qa`, with the same defaults. Each
@@ -83,4 +83,6 @@ counts every series found.
 | 2 | a usage error, or no panel to open | argparse's usage line and `fmri-qa-run: error: …`, or the panel message |
 
 A warning is printed as `WARNING: SERIES: …` and does not affect the exit
-status.
+status. With `--open`, the summary may be followed by
+`WARNING: could not open a browser for the results`, which likewise does not
+affect the exit status.

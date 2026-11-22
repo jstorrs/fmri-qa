@@ -296,7 +296,9 @@ def _published(
 
 
 def test_open_flag_opens_the_report_and_exits_zero_for_a_complete_run(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     output_dir = tmp_path / "output"
     result = RunResult(output_dir, (_published(output_dir, "a"),))
@@ -304,12 +306,36 @@ def test_open_flag_opens_the_report_and_exits_zero_for_a_complete_run(
         "fmriqa_launcher.session.run_session", lambda _request, progress, notice: result
     )
     opened: list[RunResult] = []
-    monkeypatch.setattr("fmriqa_launcher.cli.open_results", opened.append)
+
+    def _fake_open_results(r: RunResult) -> bool:
+        opened.append(r)
+        return True
+
+    monkeypatch.setattr("fmriqa_launcher.cli.open_results", _fake_open_results)
 
     rc = cli.main([str(tmp_path), str(output_dir), "--open"])
 
     assert rc == 0
     assert opened == [result]
+    assert "could not open" not in capsys.readouterr().err
+
+
+def test_open_flag_warns_on_stderr_and_keeps_the_exit_status_when_no_browser_opens(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    output_dir = tmp_path / "output"
+    result = RunResult(output_dir, (_published(output_dir, "a"),))
+    monkeypatch.setattr(
+        "fmriqa_launcher.session.run_session", lambda _request, progress, notice: result
+    )
+    monkeypatch.setattr("fmriqa_launcher.cli.open_results", lambda _result: False)
+
+    rc = cli.main([str(tmp_path), str(output_dir), "--open"])
+
+    assert rc == 0
+    assert "WARNING: could not open" in capsys.readouterr().err
 
 
 def test_a_refused_series_exits_one_and_is_not_opened_without_the_flag(
@@ -321,7 +347,12 @@ def test_a_refused_series_exits_one_and_is_not_opened_without_the_flag(
         "fmriqa_launcher.session.run_session", lambda _request, progress, notice: result
     )
     opened: list[RunResult] = []
-    monkeypatch.setattr("fmriqa_launcher.cli.open_results", opened.append)
+
+    def _fake_open_results(r: RunResult) -> bool:
+        opened.append(r)
+        return True
+
+    monkeypatch.setattr("fmriqa_launcher.cli.open_results", _fake_open_results)
 
     rc = cli.main([str(tmp_path), str(output_dir)])
 
@@ -440,8 +471,7 @@ def test_open_results_opens_the_folder_for_several_series(tmp_path: Path) -> Non
     )
     result = RunResult(output_dir, published)
     opened: list[str] = []
-    uri = open_results(result, opener=lambda u: (opened.append(u), True)[1])
-    assert uri == output_dir.as_uri()
+    assert open_results(result, opener=lambda u: (opened.append(u), True)[1]) is True
     assert opened == [output_dir.as_uri()]
 
 
@@ -460,8 +490,7 @@ def test_open_results_opens_the_one_report_for_a_single_series(tmp_path: Path) -
     )
     result = RunResult(output_dir, published)
     opened: list[str] = []
-    uri = open_results(result, opener=lambda u: (opened.append(u), True)[1])
-    assert uri == report.as_uri()
+    assert open_results(result, opener=lambda u: (opened.append(u), True)[1]) is True
     assert opened == [report.as_uri()]
 
 
@@ -475,8 +504,28 @@ def test_open_results_opens_nothing_when_nothing_was_published(tmp_path: Path) -
         called = True
         return True
 
-    assert open_results(result, opener=_opener) is None
+    assert open_results(result, opener=_opener) is True
     assert called is False
+
+
+def test_open_results_returns_false_when_the_opener_reports_failure(
+    tmp_path: Path,
+) -> None:
+    output_dir = tmp_path / "output"
+    result = RunResult(output_dir, (_published(output_dir, "a"),))
+    assert open_results(result, opener=lambda _uri: False) is False
+
+
+def test_open_results_returns_false_when_the_opener_raises_oserror(
+    tmp_path: Path,
+) -> None:
+    output_dir = tmp_path / "output"
+    result = RunResult(output_dir, (_published(output_dir, "a"),))
+
+    def _opener(_uri: str) -> bool:
+        raise FileNotFoundError("no such browser")
+
+    assert open_results(result, opener=_opener) is False
 
 
 @pytest.mark.usefixtures("fast_render")
