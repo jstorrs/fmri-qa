@@ -764,6 +764,12 @@ versioning when the first stable public interface is released.
 
 ### Fixed
 
+- **The panel now reports a callback error that follows an earlier one it had
+  recovered from.** After the first internal error the panel stayed in its
+  recovering state even once it was idle again, so every later error, a broken
+  Open button say, set the exit code and nothing else: no status line, log
+  entry or dialog. Finishing recovery now clears that state; errors raised
+  while a recovery is still in progress are still swallowed.
 - **`fmri-qa-run --open` and the panel now report a browser that would not
   open the results.** `open_results` discarded the opener's return value, and
   the standard library's `webbrowser.open` usually signals failure by returning

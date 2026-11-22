@@ -555,6 +555,9 @@ class Panel:
                 self._destroy()
 
     def _finish_recovery(self) -> None:
+        # First, so nothing below can skip it: an error after recovery must be
+        # reported like the first one.
+        self._recovering = False
         self._background = None
         self._pending_events.clear()
         if self._closing:

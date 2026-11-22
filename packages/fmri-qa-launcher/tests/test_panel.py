@@ -550,6 +550,40 @@ def test_callback_error_without_worker_returns_to_idle(
     assert "a callback blew up" in panel._status_var.get()
 
 
+def test_a_callback_error_after_recovery_is_reported_like_the_first(
+    root: tk.Tk, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(panel_module.messagebox, "showerror", lambda *_a, **_k: None)
+    factory = _Factory()
+    panel = Panel(root, background=factory)
+    _set_form(panel, _valid_form(tmp_path))
+    panel._on_run()
+    _callback_error(panel, "first")
+
+    _callback_error(panel, "during recovery")
+    assert "first" in panel._status_var.get()
+    assert "during recovery" not in panel._status_var.get()
+
+    factory.last.push(Crashed("worker crashed"))
+    panel._recovery_tick()
+    assert panel._background is None
+
+    _callback_error(panel, "second")
+    assert "second" in panel._status_var.get()
+    assert "second" in panel._log_widget.get("1.0", "end")
+
+
+def test_consecutive_idle_callback_errors_are_each_reported(
+    root: tk.Tk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(panel_module.messagebox, "showerror", lambda *_a, **_k: None)
+    panel = Panel(root)
+    _callback_error(panel, "first")
+    _callback_error(panel, "second")
+    assert "second" in panel._status_var.get()
+    assert "second" in panel._log_widget.get("1.0", "end")
+
+
 def test_idle_error_finalization_cannot_escape_the_callback_backstop(
     root: tk.Tk, monkeypatch: pytest.MonkeyPatch
 ) -> None:
