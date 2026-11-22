@@ -166,7 +166,6 @@ class Panel:
         self._background_factory = background
         self._opener = opener
         self._background: _BackgroundLike | None = None
-        self._background_started = False
         self._pending_events: deque[Event] = deque()
         self._after_id: str | None = None
         self._recovering = False
@@ -492,7 +491,6 @@ class Panel:
 
         self._background = self._background_factory(request)
         self._background.start()
-        self._background_started = True
         self._schedule_tick(self._tick)
 
     def _cancel_tick(self) -> None:
@@ -534,9 +532,10 @@ class Panel:
         background = self._background
         if background is None:
             return
-        # Read before polling: once running is false, the terminal event is
-        # already queued. Reading afterwards could race its arrival.
-        running = self._background_started and background.running
+        # Read before polling: once running is false, any terminal event is
+        # already queued (a run whose start() raised never queues one).
+        # Reading afterwards could race its arrival.
+        running = background.running
         try:
             self._pending_events.extend(background.poll())
             while self._pending_events:
@@ -557,7 +556,6 @@ class Panel:
 
     def _finish_recovery(self) -> None:
         self._background = None
-        self._background_started = False
         self._pending_events.clear()
         if self._closing:
             self._destroy()
@@ -610,7 +608,6 @@ class Panel:
         """
         self._cancel_tick()
         self._background = None
-        self._background_started = False
         self._pending_events.clear()
         self._apply_bar_state(bar)
         self._status_var.set(status)

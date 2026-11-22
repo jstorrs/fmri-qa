@@ -585,9 +585,8 @@ def test_failed_worker_start_does_not_wait_for_a_terminal_event(
     monkeypatch.setattr(panel_module.messagebox, "showerror", lambda *_a, **_k: None)
 
     def failed_start(background: _FakeBackground) -> None:
-        # BackgroundRun.running can be true after Thread.start raises: its
-        # thread is assigned, but its target never sets the finished event.
-        background._running = True
+        # Like BackgroundRun when Thread.start raises: the run is left
+        # unstarted, so it is not running and no terminal event will arrive.
         raise RuntimeError("could not start thread")
 
     monkeypatch.setattr(_FakeBackground, "start", failed_start)

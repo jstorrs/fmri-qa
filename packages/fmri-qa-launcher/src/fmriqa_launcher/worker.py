@@ -97,16 +97,22 @@ class BackgroundRun:
     def start(self) -> None:
         """Start the run on a new non-daemon thread.
 
+        A start whose thread could not be started leaves the run unstarted:
+        `running` stays False and `start()` may be retried.
+
         Raises
         ------
         RuntimeError
-            If called more than once, since a second call would run the
-            pipeline twice concurrently against the same request.
+            If called again after a successful start, since a second call
+            would run the pipeline twice concurrently against the same
+            request. Also if the thread could not be started (propagated
+            from `threading.Thread.start`); the run is then left unstarted.
         """
         if self._thread is not None:
             raise RuntimeError("BackgroundRun.start() called more than once")
-        self._thread = threading.Thread(target=self._target, daemon=False)
-        self._thread.start()
+        thread = threading.Thread(target=self._target, daemon=False)
+        thread.start()
+        self._thread = thread
 
     def _target(self) -> None:
         try:
@@ -151,5 +157,5 @@ class BackgroundRun:
 
     @property
     def running(self) -> bool:
-        """True from `start()` until the terminal event has been put."""
+        """True from a successful `start()` until the terminal event has been put."""
         return self._thread is not None and not self._finished.is_set()

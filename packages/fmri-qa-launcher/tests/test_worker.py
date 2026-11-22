@@ -208,6 +208,27 @@ def test_a_second_start_is_refused(request_: RunRequest) -> None:
     background.join(_JOIN_TIMEOUT)
 
 
+def test_a_start_whose_thread_could_not_start_leaves_the_run_unstarted(
+    request_: RunRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After a failed `Thread.start`, the run is not running and may be retried."""
+
+    def failed_start(_thread: threading.Thread) -> None:
+        raise RuntimeError("can't start new thread")
+
+    background = BackgroundRun(request_, run=_fake_series_run(("a",)))
+    monkeypatch.setattr(threading.Thread, "start", failed_start)
+    with pytest.raises(RuntimeError, match="can't start new thread"):
+        background.start()
+    assert background.running is False
+    background.join(0)  # nothing was started; must not raise
+
+    monkeypatch.undo()
+    background.start()
+    background.join(_JOIN_TIMEOUT)
+    assert isinstance(background.poll()[-1], Finished)
+
+
 def test_poll_drains_incrementally_while_the_run_is_still_going(
     request_: RunRequest,
 ) -> None:
