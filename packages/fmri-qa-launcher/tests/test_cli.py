@@ -110,7 +110,6 @@ def test_no_flags_builds_the_default_analysis_settings(
     assert request.settings == fmriqa.AnalysisSettings()  # type: ignore[attr-defined]
     assert request.anonymize == "pii"  # type: ignore[attr-defined]
     assert request.dcm2niix is None  # type: ignore[attr-defined]
-    assert request.open_report is False  # type: ignore[attr-defined]
 
 
 def test_each_flag_lands_in_the_right_field(
@@ -150,7 +149,6 @@ def test_each_flag_lands_in_the_right_field(
     )
     assert request.anonymize == "all"  # type: ignore[attr-defined]
     assert request.dcm2niix == str(converter)  # type: ignore[attr-defined]
-    assert request.open_report is True  # type: ignore[attr-defined]
 
 
 def test_a_dot_slash_dcm2niix_runs_the_file_here_not_one_on_path(

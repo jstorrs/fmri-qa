@@ -182,7 +182,6 @@ def _request_from(args: argparse.Namespace) -> RunRequest:
         settings=settings,
         anonymize=args.anonymize,
         dcm2niix=args.dcm2niix,
-        open_report=args.open,
     )
 
 

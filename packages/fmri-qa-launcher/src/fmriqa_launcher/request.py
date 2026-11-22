@@ -189,7 +189,6 @@ class RunRequest:
     # because `Path("./dcm2niix")` drops the `./` that tells `find_dcm2niix`
     # to run that file instead of searching PATH.
     dcm2niix: str | None = None
-    open_report: bool = False
 
     def __post_init__(self) -> None:
         """Resolve paths, then refuse unusable directories or an unknown `anonymize`."""
@@ -224,7 +223,6 @@ class FormValues:
     detrend: str = DEFAULT_SETTINGS.detrend
     center: str = DEFAULT_SETTINGS.center
     roi_size: str = str(DEFAULT_SETTINGS.roi_size)
-    open_report: bool = False
 
 
 def _require_path(text: str, label: str, problems: list[str]) -> Path | None:
@@ -342,7 +340,6 @@ def parse_form(values: FormValues) -> RunRequest:
                 dicom_dir=dicom_dir,
                 output_dir=output_dir,
                 settings=settings if settings is not None else DEFAULT_SETTINGS,
-                open_report=values.open_report,
             )
         except RequestError as exc:
             problems.extend(exc.problems)

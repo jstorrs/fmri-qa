@@ -989,6 +989,11 @@ versioning when the first stable public interface is released.
 
 ### Removed
 
+- **`RunRequest.open_report` and `FormValues.open_report`.** Both are exported
+  from `fmriqa_launcher`. The field was set by `parse_form`, the command line,
+  and the panel, but nothing ever read it: each front end already holds its own
+  flag for opening the results, `--open` on the command line and the "open when
+  done" checkbox in the panel. `--open` and the checkbox behave as before.
 - **The PDF report.** `fmri-qa --pdf`, `--pdf-tier`, `--pdf-cover`, and
   `--pdf-appendix` are gone, and with them the ReportLab driver and everything
   only it used: `write_report`, `add_report_pages`, the `document` block model

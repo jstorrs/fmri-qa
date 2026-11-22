@@ -108,20 +108,19 @@ class _Factory:
         return self.made[-1]
 
 
-def _valid_form(tmp_path: Path, *, open_report: bool = True) -> FormValues:
+def _valid_form(tmp_path: Path) -> FormValues:
     dicom_dir = tmp_path / "dicom"
     dicom_dir.mkdir()
     return FormValues(
         dicom_dir=str(dicom_dir),
         output_dir=str(tmp_path / "output"),
-        open_report=open_report,
     )
 
 
-def _set_form(panel: Panel, values: FormValues) -> None:
+def _set_form(panel: Panel, values: FormValues, *, open_when_done: bool = True) -> None:
     panel._dicom_var.set(values.dicom_dir)
     panel._output_var.set(values.output_dir)
-    panel._open_var.set(values.open_report)
+    panel._open_var.set(open_when_done)
     panel._advanced_vars["trim_sec"].set(values.trim_sec)
     panel._advanced_vars["detrend"].set(values.detrend)
     panel._advanced_vars["center"].set(values.center)
@@ -141,7 +140,8 @@ def _published(name: str, output_dir: Path) -> Published:
 
 def test_a_fresh_panel_reads_back_the_default_form_values(root: tk.Tk) -> None:
     panel = Panel(root)
-    assert panel.form_values() == FormValues(open_report=True)
+    assert panel.form_values() == FormValues()
+    assert panel._open_var.get()
 
 
 def test_a_successful_run_fills_the_bar_and_opens_the_report(
@@ -155,7 +155,7 @@ def test_a_successful_run_fills_the_bar_and_opens_the_report(
     factory = _Factory()
     panel = Panel(root, background=factory, opener=_recording_opener(opened))
 
-    _set_form(panel, _valid_form(tmp_path, open_report=True))
+    _set_form(panel, _valid_form(tmp_path))
     panel._on_run()
     assert factory.last.start_called is True
 
@@ -178,7 +178,7 @@ def test_a_second_run_bounces_the_bar_over_the_same_range_as_the_first(
 ) -> None:
     factory = _Factory()
     panel = Panel(root, background=factory, opener=_recording_opener([]))
-    _set_form(panel, _valid_form(tmp_path, open_report=False))
+    _set_form(panel, _valid_form(tmp_path), open_when_done=False)
 
     panel._on_run()
     first_maximum = panel._progress["maximum"]
@@ -199,7 +199,7 @@ def test_an_all_refused_run_reports_a_plain_headline(
 ) -> None:
     factory = _Factory()
     panel = Panel(root, background=factory)
-    _set_form(panel, _valid_form(tmp_path, open_report=False))
+    _set_form(panel, _valid_form(tmp_path), open_when_done=False)
     panel._on_run()
 
     output_dir = Path(factory.last.request.output_dir)
@@ -285,7 +285,7 @@ def test_closing_mid_run_destroys_once_finished_with_no_auto_open(
     opened: list[str] = []
     factory = _Factory()
     panel = Panel(root, background=factory, opener=_recording_opener(opened))
-    _set_form(panel, _valid_form(tmp_path, open_report=True))
+    _set_form(panel, _valid_form(tmp_path))
     panel._on_run()
 
     panel._on_close()
@@ -642,7 +642,7 @@ def test_a_failed_open_when_done_is_logged_and_keeps_the_headline_and_exit_code(
 ) -> None:
     factory = _Factory()
     panel = Panel(root, background=factory, opener=lambda _uri: False)
-    _set_form(panel, _valid_form(tmp_path, open_report=True))
+    _set_form(panel, _valid_form(tmp_path))
     panel._on_run()
     output_dir = Path(factory.last.request.output_dir)
     result = RunResult(output_dir, (_published("scan", output_dir),))
@@ -665,7 +665,7 @@ def test_the_open_button_reports_an_opener_raising_oserror_without_dying(
 
     factory = _Factory()
     panel = Panel(root, background=factory, opener=_raising_opener)
-    _set_form(panel, _valid_form(tmp_path, open_report=False))
+    _set_form(panel, _valid_form(tmp_path), open_when_done=False)
     panel._on_run()
     output_dir = Path(factory.last.request.output_dir)
     result = RunResult(output_dir, (_published("scan", output_dir),))
@@ -683,7 +683,7 @@ def test_the_open_button_reports_a_failed_open_without_dying(
 ) -> None:
     factory = _Factory()
     panel = Panel(root, background=factory, opener=lambda _uri: False)
-    _set_form(panel, _valid_form(tmp_path, open_report=False))
+    _set_form(panel, _valid_form(tmp_path), open_when_done=False)
     panel._on_run()
     output_dir = Path(factory.last.request.output_dir)
     result = RunResult(output_dir, (_published("scan", output_dir),))
@@ -706,7 +706,7 @@ def test_cleanup_notices_append_to_log_and_allow_following_events(
     monkeypatch.setattr(panel_module.messagebox, "showerror", lambda *_a, **_k: None)
     factory = _Factory()
     panel = Panel(root, background=factory)
-    _set_form(panel, _valid_form(tmp_path, open_report=False))
+    _set_form(panel, _valid_form(tmp_path), open_when_done=False)
     panel._on_run()
     progress = Progress(Stage.ANALYZE, 1, 2, "scan")
     factory.last.push(progress)

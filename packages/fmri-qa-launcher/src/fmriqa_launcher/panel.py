@@ -404,7 +404,6 @@ class Panel:
             detrend=self._advanced_vars["detrend"].get(),
             center=self._advanced_vars["center"].get(),
             roi_size=self._advanced_vars["roi_size"].get(),
-            open_report=bool(self._open_var.get()),
         )
 
     # -- behavior -------------------------------------------------------

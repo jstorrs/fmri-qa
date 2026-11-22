@@ -32,20 +32,6 @@ def test_parse_form_on_defaults_yields_default_settings(tmp_path: Path) -> None:
     assert request.dicom_dir == dicom_dir
     assert request.output_dir == output_dir
     assert request.settings == DEFAULT_SETTINGS
-    assert request.open_report is False
-
-
-def test_parse_form_carries_open_report_through(tmp_path: Path) -> None:
-    dicom_dir = tmp_path / "dicom"
-    dicom_dir.mkdir()
-    request = parse_form(
-        FormValues(
-            dicom_dir=str(dicom_dir),
-            output_dir=str(tmp_path / "output"),
-            open_report=True,
-        )
-    )
-    assert request.open_report is True
 
 
 def test_a_dicom_dir_that_is_not_a_directory_is_refused(tmp_path: Path) -> None:
