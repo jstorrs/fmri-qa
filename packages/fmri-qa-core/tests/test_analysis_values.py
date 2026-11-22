@@ -215,6 +215,34 @@ def test_the_direction_and_the_label_are_the_same_axis() -> None:
     assert overridden.measurements.pe_label == "row"  # what the run measured
 
 
+def test_fwhm_pe_and_fwhm_ro_follow_the_phase_encode_axis() -> None:
+    """The builder maps array axes to PE/RO from `QAMetrics.pe_axis`.
+
+    The same scan analyzed with the axis forced to 0 and to 1 publishes the same
+    two smoothness values, swapped, and PSF curves labeled and ordered likewise.
+    """
+    scan = phantom_scan()
+    results = {
+        axis: q.analyze(scan, q.AnalysisSettings(roi_size=9, pe_axis_override=axis))
+        for axis in (0, 1)
+    }
+    for axis, analysis in results.items():
+        sm = q.run_qa(
+            scan, q.AnalysisSettings(roi_size=9, pe_axis_override=axis)
+        ).metrics.smoothness
+        m = analysis.measurements
+        # The swap is only visible while the two axes measure differently.
+        assert sm.fwhm_axis(0) != sm.fwhm_axis(1)
+        assert (m.fwhm_pe, m.fwhm_ro) == (sm.fwhm_axis(axis), sm.fwhm_axis(1 - axis))
+        assert analysis.curves.psf.labels == ("PE", "RO")
+        assert analysis.curves.psf.fwhm == (m.fwhm_pe, m.fwhm_ro)
+    swapped = results[0].measurements, results[1].measurements
+    assert (swapped[0].fwhm_pe, swapped[0].fwhm_ro) == (
+        swapped[1].fwhm_ro,
+        swapped[1].fwhm_pe,
+    )
+
+
 def test_curves_share_the_frame_count(analysis) -> None:
     curves = analysis.curves
     n = analysis.provenance.n_frames

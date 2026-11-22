@@ -44,6 +44,17 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **`fmriqa.SmoothnessResult` no longer carries a phase-encode axis, and
+  `SmoothnessResult.pe_axis`, `.ro_axis`, `.fwhm_pe`, `.fwhm_ro` and
+  `estimate_smoothness`'s `pe_axis` argument are removed.** A run's phase-encode
+  axis was stored twice in its metric results, once on the ghost result
+  (`QAMetrics.pe_axis`) and once on the smoothness result, kept in step only by
+  the pipeline passing one local to both, and the estimator never read its copy.
+  `SmoothnessResult` now reports per array axis, and the phase-encode axis is
+  `QAMetrics.pe_axis` alone. Callers that read `fwhm_pe`/`fwhm_ro` use
+  `fwhm_axis(axis)` with `QAMetrics.pe_axis` and `fmriqa.types.readout_axis`.
+  The analysis file's `fwhm_pe`, `fwhm_ro` and PSF curves are unchanged, and so
+  are files already written.
 - **`fmriqa.ScanMeta` now refuses a non-positive or non-finite voxel size at
   construction, and its `tr` field and `scan_meta`'s `tr` argument are
   removed.** Only the `scan_meta` factory checked the voxel size, so a

@@ -8,8 +8,8 @@ ROI and the analysis file that records the requested size use it, and the analys
 may not import the prep layer.
 
 `readout_axis` and `in_plane` are the two functions. Each operates on a closed
-set defined here. The three layers that need `readout_axis` (ghost, smoothness,
-analysis file) would otherwise each spell `1 - pe_axis` and lose the type, and
+set defined here. The two layers that need `readout_axis` (ghost, analysis
+file) would otherwise each spell `1 - pe_axis` and lose the type, and
 `in_plane` is here so `settings` can narrow an axis without importing the load
 layer.
 
@@ -103,8 +103,9 @@ def readout_axis(pe_axis: PeAxis) -> PeAxis:
 
     `1 - pe_axis` is shorter but evaluates to a plain `int`, which has to be
     re-narrowed at each use. This keeps the pair closed and gives the readout
-    baseline one definition: the ghost's RO mask pair, `SmoothnessResult.ro_axis`
-    and the analysis file's RO point-spread curve are all this same fact.
+    baseline one definition: the ghost's RO mask pair, the
+    analysis file's `fwhm_ro` and its RO point-spread curve are all this same
+    fact.
     """
     return 1 if pe_axis == 0 else 0
 

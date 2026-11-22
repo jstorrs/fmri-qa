@@ -130,6 +130,7 @@ def _measurements(result: QAResult) -> Measurements:
     """Settle every reported scalar, resolving the metric objects' properties."""
     m = result.metrics
     sat, sm, ghost = m.saturation, m.smoothness, m.ghost
+    axis = m.pe_axis
     # With no PE axis there is no ghost result, and all four ghost percentages
     # are NaN (the estimator could not resolve them).
     undefined = float("nan")
@@ -163,8 +164,8 @@ def _measurements(result: QAResult) -> Measurements:
         max_com_displacement=m.center_of_mass.max_displacement,
         displacement_unit=m.motion.voxel.unit,
         fwhm=sm.fwhm,
-        fwhm_pe=sm.fwhm_pe,
-        fwhm_ro=sm.fwhm_ro,
+        fwhm_pe=None if axis is None else sm.fwhm_axis(axis),
+        fwhm_ro=None if axis is None else sm.fwhm_axis(readout_axis(axis)),
         fwhm_unit=sm.voxel.unit,
         phantom_fraction=result.geom.fraction,
         phantom_contrast=result.geom.contrast,
@@ -202,7 +203,7 @@ def _curves(result: QAResult) -> Curves:
         shear_pct=np.asarray(m.motion.shear_pct, dtype=np.float64),
         com_deviation=np.asarray(m.center_of_mass.deviation, dtype=np.float64),
         weisskoff=_weisskoff_curve(result),
-        psf=_psf_curves(m.smoothness),
+        psf=_psf_curves(m.smoothness, m.pe_axis),
     )
 
 
@@ -221,16 +222,17 @@ def _weisskoff_curve(result: QAResult) -> WeisskoffCurve:
     )
 
 
-def _psf_curves(s: SmoothnessResult) -> PsfCurves:
+def _psf_curves(s: SmoothnessResult, pe_axis: PeAxis | None) -> PsfCurves:
     """Sample the directional PSF: empirical points plus the Gaussian model.
 
     The plotting range depends on the measured smoothness, so it is fixed here:
     a few FWHM, but at least three voxels so a PSF narrower than the voxel grid
-    is not squashed.
+    is not squashed. The curves are labeled PE and RO by `pe_axis`, or by raw
+    array axis when the run resolved none.
     """
     dirs: tuple[tuple[str, PeAxis], tuple[str, PeAxis]]
-    if s.pe_axis is not None:
-        dirs = (("PE", s.pe_axis), ("RO", readout_axis(s.pe_axis)))
+    if pe_axis is not None:
+        dirs = (("PE", pe_axis), ("RO", readout_axis(pe_axis)))
     else:  # no PE axis resolved: fall back to raw array axes
         dirs = (("axis0", 0), ("axis1", 1))
     mm_per = [s.voxel.per_axis(a) for _, a in dirs]

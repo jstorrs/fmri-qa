@@ -222,8 +222,8 @@ class Measurements:
     def __post_init__(self) -> None:
         """Refuse measurements whose fields disagree or fall out of range."""
         coerce_float_fields(self)
-        # `fwhm_pe`/`fwhm_ro` are None exactly when no axis resolved
-        # (`SmoothnessResult.fwhm_pe`), in every build since schema 1, and no
+        # `fwhm_pe`/`fwhm_ro` are None exactly when no axis resolved (the
+        # builder derives both from the axis), in every build since schema 1, and no
         # migration touches them. That is one fact stored twice. `pe_label` is
         # deliberately not held to `pe_axis`: builds before the label was
         # derived from the axis took it from the sidecar's DICOM wording, which

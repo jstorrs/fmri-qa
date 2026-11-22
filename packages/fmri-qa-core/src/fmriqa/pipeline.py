@@ -184,12 +184,11 @@ def run_qa(scan: QAScan, settings: AnalysisSettings | None = None) -> QAResult:
     )
     ghost = _build_ghost_family(resolved_pe, images, geom)
 
-    # Directional spatial smoothness (AFNI 3dFWHMx): the Gaussian FWHM of the
-    # detrended noise field along PE and RO, plus the point-spread curves. This
-    # is the correlation-length confound the Weisskoff RDC is measured against.
-    # Computed here so `resolved_pe` labels the directions.
+    # Spatial smoothness (AFNI 3dFWHMx): the Gaussian FWHM of the detrended
+    # noise field along each array axis, plus the point-spread curves. This is
+    # the correlation-length confound the Weisskoff RDC is measured against.
     smoothness = estimate_smoothness(
-        images.fluctuations, geom.phantom_mask, voxel=voxel, pe_axis=resolved_pe
+        images.fluctuations, geom.phantom_mask, voxel=voxel
     )
 
     metrics = QAMetrics(

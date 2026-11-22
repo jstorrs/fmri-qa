@@ -13,7 +13,7 @@ import numpy as np
 
 from .._arrays import ArrayValue
 from ..prep.scale import UNKNOWN_VOXEL_SIZE, VoxelSize
-from ..types import BoolArray, FloatArray, IntArray, PeAxis, readout_axis
+from ..types import BoolArray, FloatArray, IntArray, PeAxis
 
 __all__ = [
     "SIGMA_TO_FWHM",
@@ -42,14 +42,15 @@ class SmoothnessResult(ArrayValue):
     (AFNI `-geom`). A larger FWHM means a smoother noise field, the
     spatial-correlation confound the Weisskoff RDC is measured against.
 
-    `pe_axis` maps the axes to directions: `fwhm_pe` is along phase-encode and
-    `fwhm_ro` along readout. `acf` is the empirical autocorrelation of the noise
+    The result is per array axis (axis 0, axis 1) and knows nothing of
+    phase-encode direction: which axis is phase-encode is the run's
+    `QAMetrics.pe_axis`. `acf` is the empirical autocorrelation of the noise
     field per axis at each lag in `lags` (voxels). The noise is white noise
     convolved with a point-spread function (PSF), so under the Gaussian
     random-field model the normalized autocorrelation is `PSF^2`. Thus
     `psf_empirical` (= `acf**2`) and the Gaussian `psf_model` from the measured
-    FWHM give the directional PSF profile. PE/RO asymmetry is anisotropic
-    reconstruction smoothing.
+    FWHM give the PSF profile along each axis. A difference between the axes is
+    anisotropic reconstruction smoothing.
 
     `fwhm_vox` is (axis 0, axis 1) in voxels. `voxel` carries the in-plane voxel
     size and so decides the unit of the reported lengths. A NaN FWHM means the
@@ -61,7 +62,6 @@ class SmoothnessResult(ArrayValue):
     lags: IntArray  # (n_lag,) integer voxel lags 0..L
     acf: FloatArray  # (2, n_lag): per-axis autocorrelation
     voxel: VoxelSize = UNKNOWN_VOXEL_SIZE  # mm/voxel, and the unit it implies
-    pe_axis: PeAxis | None = None  # array axis of the phase-encode direction
 
     # -- per-axis helpers ---------------------------------------------------- #
     def fwhm_axis(self, axis: PeAxis) -> float:
@@ -90,29 +90,6 @@ class SmoothnessResult(ArrayValue):
         """
         sigma = self.fwhm_axis(axis) / SIGMA_TO_FWHM
         return np.exp(-0.5 * (np.asarray(x, dtype=float) / sigma) ** 2)
-
-    # -- directional (PE / RO) ---------------------------------------------- #
-    @property
-    def ro_axis(self) -> PeAxis | None:
-        """Readout array axis (the in-plane axis that is not the PE axis)."""
-        return None if self.pe_axis is None else readout_axis(self.pe_axis)
-
-    @property
-    def fwhm_pe(self) -> float | None:
-        """FWHM along the phase-encode axis; None if `pe_axis` unknown.
-
-        In `voxel.unit` (mm when the voxel size is known, else voxels).
-        """
-        return None if self.pe_axis is None else self.fwhm_axis(self.pe_axis)
-
-    @property
-    def fwhm_ro(self) -> float | None:
-        """FWHM along the readout axis; None if `pe_axis` unknown.
-
-        In `voxel.unit` (mm when the voxel size is known, else voxels).
-        """
-        a = self.ro_axis
-        return None if a is None else self.fwhm_axis(a)
 
     # -- combined (AFNI ccomb) ---------------------------------------------- #
     @property
@@ -235,7 +212,6 @@ def estimate_smoothness(
     fluctuations: FloatArray,
     mask: BoolArray,
     voxel: VoxelSize = UNKNOWN_VOXEL_SIZE,
-    pe_axis: PeAxis | None = None,
     max_lag: int = SMOOTHNESS_MAX_LAG,
 ) -> SmoothnessResult:
     """Estimate directional spatial smoothness of the detrended noise field.
@@ -247,8 +223,9 @@ def estimate_smoothness(
     (MAD = 0) are dropped from the mask. The FWHM is estimated per axis on each
     standardized frame over the phantom mask and combined by geometric mean (AFNI
     `-geom`). The empirical autocorrelation is collected over the same lags for
-    the point-spread curves. `pe_axis` labels the axes phase-encode or readout,
-    and `voxel` (in-plane, from the header) lets lengths be reported in mm.
+    the point-spread curves. The result is per array axis: it does not say which
+    is phase-encode (`QAMetrics.pe_axis` does). `voxel` (in-plane, from the
+    header) lets lengths be reported in mm.
     `fluctuations` is (X, Y, T): `QAImages.fluctuations`, the same
     Legendre-detrended residual the noise metrics use.
     """
@@ -270,5 +247,4 @@ def estimate_smoothness(
         lags=lags,
         acf=acf,
         voxel=voxel,
-        pe_axis=pe_axis,
     )

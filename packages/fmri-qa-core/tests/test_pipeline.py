@@ -160,6 +160,14 @@ def test_the_images_do_not_carry_a_phase_encode_axis() -> None:
     assert "pe_axis" not in {f.name for f in fields(q.QAImages)}
 
 
+def test_smoothness_does_not_carry_a_phase_encode_axis() -> None:
+    """Smoothness is per array axis; `QAMetrics.pe_axis` says which is PE.
+
+    A copy here could only agree with the ghost's axis or be a bug.
+    """
+    assert "pe_axis" not in {f.name for f in fields(q.SmoothnessResult)}
+
+
 def test_weisskoff_rdc_matches_the_metric(make_scan: MakeScan) -> None:
     result = q.run_qa(make_scan(), q.AnalysisSettings(roi_size=9))
     assert result.metrics.rdc == result.metrics.weisskoff.rdc
