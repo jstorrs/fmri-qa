@@ -205,6 +205,36 @@ def test_a_millisecond_header_tr_is_converted_to_seconds() -> None:
     assert scan_from_bytes(nifti, b"{}").tr == pytest.approx(2.5)
 
 
+# Code 20 (msec + spatial 4) must give TR 2.0, not 0.002; code 57 (meter + time
+# 56) must give voxel_mm (3.0, 3.0, 3.0), not 3000: the whole field falls back.
+@pytest.mark.parametrize("code", [7, 20, 57, 58])
+def test_a_unit_code_outside_the_nifti_table_is_assumed_millimeters_and_seconds(
+    code: int,
+) -> None:
+    img = _image()
+    img.header["xyzt_units"] = code
+    with pytest.raises(KeyError):
+        img.header.get_xyzt_units()
+    with pytest.warns(UserWarning, match=r"^odd\.nii: .*outside the NIfTI table"):
+        scan = scan_from_bytes(img.to_bytes(), b"{}", name="odd.nii")
+    assert scan.tr == 2.0
+    assert scan.affine is not None
+    assert np.array_equal(scan.affine, np.diag([3.0, 3.0, 3.0, 1.0]))
+    assert scan.meta is not None
+    assert scan.meta.voxel_mm == (3.0, 3.0, 3.0)
+
+
+def test_an_unknown_spatial_unit_warns_by_name() -> None:
+    img = _image()
+    img.header.set_xyzt_units("unknown", "sec")
+    with pytest.warns(
+        UserWarning, match=r"^dropped\.nii: NIfTI spatial unit is unknown"
+    ):
+        scan = scan_from_bytes(img.to_bytes(), b"{}", name="dropped.nii")
+    assert scan.meta is not None
+    assert scan.meta.voxel_mm == (3.0, 3.0, 3.0)
+
+
 def test_header_scaling_is_kept() -> None:
     img = _image(np.int16)
     img.header.set_slope_inter(2.0, 10.0)

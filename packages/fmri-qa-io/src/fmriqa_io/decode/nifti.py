@@ -3,8 +3,7 @@
 `image_from_bytes` turns the bytes of a single-file NIfTI-1 or NIfTI-2 image,
 gzipped or not, into a nibabel image without touching a file, and `image_data`
 reads its samples. Both refuse damaged bytes as an `InvalidScanError` naming the
-scan. The other helpers read one header field each, in the units the pipeline
-expects.
+scan. The other helpers read header fields in the units the pipeline expects.
 """
 
 import gzip
@@ -22,11 +21,10 @@ from fmriqa.warn import warn
 
 __all__ = [
     "TIME_UNIT_SECONDS",
+    "header_units",
     "image_data",
     "image_from_bytes",
     "pe_axis_from_header",
-    "spatial_scale_mm",
-    "tr_from_header",
 ]
 
 # The gzip magic number. A `.nii.gz` is a gzipped `.nii`, and nibabel's
@@ -145,25 +143,46 @@ def pe_axis_from_header(header: nib.Nifti1Header) -> int | None:
     return int(phase) if phase in (0, 1, 2) else None
 
 
-def tr_from_header(header: nib.Nifti1Header) -> float:
-    """Read pixdim[4] in seconds, converted by the header's declared time unit.
+def header_units(header: nib.Nifti1Header, *, name: str) -> tuple[float, float]:
+    """Return millimeters per spatial unit and seconds per time unit.
 
     pixdim[4] is a bare number. Its unit is in the header's `xyzt_units` field,
     and scanners do write milliseconds there. Read at face value, a 2 s TR
     arrives as 2000, and every duration-derived choice goes quietly wrong: the
     warm-up trim drops no volumes and the detrend fit picks an absurd order,
-    while the metrics still look like numbers. So the header value is always
-    converted by its declared unit.
+    while the metrics still look like numbers. Callers scale pixdim and the
+    affine by these factors.
+
+    An unknown spatial unit is assumed to be millimeters, with a warning naming
+    the scan. If either code is outside the NIfTI table, the whole field is
+    disregarded, even a valid half: millimeters and seconds are assumed, with
+    one warning naming the scan. An unknown time unit (and Hz, ppm and rad/s)
+    is read as seconds without a warning.
+
+    Parameters
+    ----------
+    header : nib.Nifti1Header
+        The header to read.
+    name : str
+        Identifies the scan in a warning.
+
+    Returns
+    -------
+    tuple[float, float]
+        Millimeters per spatial unit, for voxel sizes and the affine, and
+        seconds per time unit, for pixdim[4].
     """
-    unit = str(header.get_xyzt_units()[1])
-    return float(header.get_zooms()[3]) * TIME_UNIT_SECONDS.get(unit, 1.0)
-
-
-def spatial_scale_mm(unit: str) -> float:
-    """Resolve the header's spatial unit once for voxel sizes and the affine."""
-    if unit == "unknown":
+    try:
+        spatial, time = header.get_xyzt_units()
+    except KeyError:
         warn(
-            "NIfTI spatial unit is unknown; assuming millimeters for voxel sizes "
-            "and affine",
+            f"{name}: NIfTI xyzt_units holds a unit code outside the NIfTI "
+            "table; assuming millimeters and seconds",
         )
-    return _SPATIAL_UNIT_MM[unit]
+        return 1.0, 1.0
+    if spatial == "unknown":
+        warn(
+            f"{name}: NIfTI spatial unit is unknown; assuming millimeters for "
+            "voxel sizes and affine",
+        )
+    return _SPATIAL_UNIT_MM[spatial], TIME_UNIT_SECONDS.get(time, 1.0)

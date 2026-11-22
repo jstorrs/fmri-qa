@@ -17,11 +17,10 @@ from fmriqa.types import Sidecar
 from fmriqa.warn import warn
 
 from .nifti import (
+    header_units,
     image_data,
     image_from_bytes,
     pe_axis_from_header,
-    spatial_scale_mm,
-    tr_from_header,
 )
 from .sidecar import parse_sidecar
 
@@ -86,12 +85,13 @@ def scan_from_bytes(
             "--pe-axis to name the acquisition's direction instead.",
         )
 
-    tr = resolve_repetition_time(tr_from_header(img.header), fields, source=name)
-    unit, _ = img.header.get_xyzt_units()
-    scale = spatial_scale_mm(unit)
+    scale, seconds_per_unit = header_units(img.header, name=name)
+    zooms = img.header.get_zooms()
+    tr = resolve_repetition_time(
+        float(zooms[3]) * seconds_per_unit, fields, source=name
+    )
     affine = img.affine.copy()
     affine[:3, :] *= scale
-    zooms = img.header.get_zooms()
     return QAScan(
         data=data,
         tr=tr,

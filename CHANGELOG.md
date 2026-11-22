@@ -766,6 +766,16 @@ versioning when the first stable public interface is released.
 
 ### Fixed
 
+- **A NIfTI whose `xyzt_units` holds a code outside the NIfTI table now loads
+  with a warning instead of failing with a bare `KeyError`.** The header's unit
+  field was read twice, and a spatial code of 4 to 7 or a time code of 56 or
+  above escaped `load_scan` as a `KeyError` that named neither the scan nor the
+  field. The loader now reads the field once, warns by scan name, and assumes
+  millimeters and seconds for both units, even where one of the two codes is
+  valid, as it already does for an unknown spatial unit. A sidecar
+  `RepetitionTime` still takes precedence over the header's. Headers with valid
+  unit codes give the same voxel sizes, affine and TR as before; the
+  unknown-spatial-unit warning now names the scan too.
 - **A non-ASCII `SeriesDescription` now gives the same QA name on a native
   import as on the page.** Native import read the sidecar as text in the
   locale's encoding. On Windows (cp1252), a UTF-8 sidecar containing a byte

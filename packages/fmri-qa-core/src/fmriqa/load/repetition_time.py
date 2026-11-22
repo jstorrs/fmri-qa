@@ -1,7 +1,8 @@
 """Repetition time resolution from the BIDS sidecar and NIfTI header.
 
-The header TR arrives already in seconds, converted by its declared unit (see
-`fmriqa_io.decode.nifti.tr_from_header`). The BIDS sidecar `RepetitionTime` is
+The header TR arrives already in seconds, converted by its declared unit, or
+taken as seconds when that is unknown or outside the NIfTI table (see
+`fmriqa_io.decode.nifti.header_units`). The BIDS sidecar `RepetitionTime` is
 defined to be seconds and wins whenever it is present.
 """
 
