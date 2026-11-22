@@ -10,7 +10,6 @@ import math
 from base64 import b64encode
 from pathlib import Path
 from string import Template
-from typing import Literal
 
 from fmriqa.analysis import Measurements, QAAnalysis
 
@@ -24,7 +23,7 @@ from ...summary import (
 )
 from ...theme import DEFAULT_THEME, Theme
 from . import resources
-from .figures import RenderedFigure, render_figures
+from .figures import FigureSection, RenderedFigure, render_figures
 
 __all__ = ["render_run_page"]
 
@@ -186,7 +185,7 @@ def _figure(rendered: RenderedFigure) -> str:
 
 
 def _figures(rendered_figures: tuple[RenderedFigure, ...]) -> tuple[str, str]:
-    def section_html(section: Literal["image", "stability"]) -> str:
+    def section_html(section: FigureSection) -> str:
         return "\n".join(
             _figure(rendered)
             for rendered in rendered_figures

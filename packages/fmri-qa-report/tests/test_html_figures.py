@@ -78,6 +78,34 @@ def test_figure_assets_pin_their_report_sections() -> None:
     ]
 
 
+def test_each_figure_asset_is_built_by_the_function_that_draws_it(analysis) -> None:
+    """Every asset's builder draws the figure the asset's name promises."""
+    expected_title_prefix = {
+        "signal": "signal",
+        "sfnr": "SFNR",
+        "fluctuation_noise": "fluct noise",
+        "static_noise": "static noise",
+        "ghost_regions": "N/2 ghost",
+        "weisskoff": "Weisskoff",
+        "rdc": "RDC vs ROI size",
+        "roi_signal": "ROI mean signal",
+        "roi_residual": "ROI mean residual",
+        "spectrum": "residual spectrum",
+        "outliers": "outlier fraction",
+        "motion": "in-plane motion",
+        "center_of_mass": "center of mass",
+        "psf": "PSF",
+    }
+    with matplotlib.rc_context():
+        titles = {
+            asset.name: build(analysis).axes[0].get_title()
+            for asset, build in figures._FIGURES
+        }
+    assert titles.keys() == expected_title_prefix.keys()
+    for name, prefix in expected_title_prefix.items():
+        assert titles[name].startswith(prefix), name
+
+
 def test_render_figures_renders_unknown_ghost_and_unresolved_values(analysis) -> None:
     curves = analysis.curves
     unresolved = replace(

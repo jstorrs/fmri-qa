@@ -1,9 +1,9 @@
 """Phantom-image panels: signal, SFNR, noise and the N/2 ghost overlay.
 
-Each builder returns a labeled matplotlib `Figure`: a square-ish `imshow` panel
-with the phantom outline and ROI on top. `panel_figs` assembles the row a report
-shows. Every image, mask and outline comes ready-made from the analysis file, so
-this module only draws, and a format driver embeds the figures.
+Each builder takes the analysis and returns a labeled matplotlib `Figure`: a
+square-ish `imshow` panel with the phantom outline and ROI on top. Every image,
+mask and outline comes ready-made from the analysis file, so this module only
+draws, and a format driver embeds the figures.
 """
 
 import numpy as np
@@ -165,20 +165,38 @@ def _ghost_panel_fig(images: SummaryImages) -> Figure:
     return fig
 
 
-def panel_figs(analysis: QAAnalysis) -> list[Figure]:
-    """Draw the summary image panels, in row order (last: N/2 ghost overlay)."""
+def signal_panel(analysis: QAAnalysis) -> Figure:
+    """Draw the mean signal image with the phantom outline and ROI."""
     images = analysis.images
-    hull, roi = images.phantom_hull, images.roi
-    return [
-        _panel_fig(images.signal, "signal", hull=hull, roi=roi),
-        _panel_fig(images.sfnr, "SFNR", roi=roi),
-        _panel_fig(
-            images.fluctuation_noise,
-            "fluct noise (log)",
-            hull=hull,
-            roi=roi,
-            log=True,
-        ),
-        _panel_fig(images.static_noise, "static noise", hull=hull, roi=roi),
-        _ghost_panel_fig(images),
-    ]
+    return _panel_fig(images.signal, "signal", hull=images.phantom_hull, roi=images.roi)
+
+
+def sfnr_panel(analysis: QAAnalysis) -> Figure:
+    """Draw the voxelwise SFNR image with the ROI."""
+    images = analysis.images
+    return _panel_fig(images.sfnr, "SFNR", roi=images.roi)
+
+
+def fluctuation_noise_panel(analysis: QAAnalysis) -> Figure:
+    """Draw the log-scaled fluctuation-noise image with the outline and ROI."""
+    images = analysis.images
+    return _panel_fig(
+        images.fluctuation_noise,
+        "fluct noise (log)",
+        hull=images.phantom_hull,
+        roi=images.roi,
+        log=True,
+    )
+
+
+def static_noise_panel(analysis: QAAnalysis) -> Figure:
+    """Draw the odd-even static-noise image with the outline and ROI."""
+    images = analysis.images
+    return _panel_fig(
+        images.static_noise, "static noise", hull=images.phantom_hull, roi=images.roi
+    )
+
+
+def ghost_panel(analysis: QAAnalysis) -> Figure:
+    """Draw the mean image with the N/2 ghost and signal sampling regions."""
+    return _ghost_panel_fig(analysis.images)
