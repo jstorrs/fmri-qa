@@ -46,6 +46,8 @@ with status `2`.
 
 The panel accepts no options. A single directory, or any other option without
 both directories, is a usage error and does not open a partly completed panel.
+An empty directory argument, such as an unset shell variable that expands to
+nothing, is also a usage error.
 Only `--help` and `--version` may be given alone.
 
 ## Output and exit status

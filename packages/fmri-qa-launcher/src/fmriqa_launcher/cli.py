@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import assert_never
 
 from fmriqa.settings import AnalysisSettings
-from fmriqa_cli.arguments import nonnegative_float, positive_int
+from fmriqa_cli.arguments import nonempty, nonnegative_float, positive_int
 
 from .exceptions import LauncherError, PanelUnavailableError, RequestError
 from .outcome import Failed, Published, Refused, RunResult
@@ -72,8 +72,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "desktop panel.",
     )
     parser.add_argument("--version", action=_PrintVersion, nargs=0)
-    parser.add_argument("dicom_dir", nargs="?", default=None, help=DICOM_DIR_HELP)
-    parser.add_argument("output_dir", nargs="?", default=None, help=OUTPUT_DIR_HELP)
+    parser.add_argument(
+        "dicom_dir", nargs="?", type=nonempty, default=None, help=DICOM_DIR_HELP
+    )
+    parser.add_argument(
+        "output_dir", nargs="?", type=nonempty, default=None, help=OUTPUT_DIR_HELP
+    )
     parser.add_argument(
         "--trim-sec",
         type=nonnegative_float,

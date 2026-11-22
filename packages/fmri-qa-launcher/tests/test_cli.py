@@ -68,6 +68,24 @@ def test_one_positional_is_a_usage_error(
     assert "Output directory" in err
 
 
+def test_an_empty_dicom_directory_is_a_usage_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as info:
+        cli.main(["", str(tmp_path / "out")])
+    assert info.value.code == 2
+    assert "expected a non-empty path" in capsys.readouterr().err
+
+
+def test_an_empty_output_directory_is_a_usage_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as info:
+        cli.main([str(tmp_path / "dicom"), ""])
+    assert info.value.code == 2
+    assert "expected a non-empty path" in capsys.readouterr().err
+
+
 def test_a_flag_with_no_directories_is_a_usage_error(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

@@ -764,6 +764,14 @@ versioning when the first stable public interface is released.
 
 ### Fixed
 
+- **`fmri-qa-run` now refuses an empty directory argument instead of importing
+  the working directory.** `fmri-qa-run "$SRC" "$OUT"` with `SRC` unset passed
+  `""` as a positional, and `Path("")` is the current directory, so the run
+  imported whatever directory the command was started in. The desktop panel
+  already refused a blank path. Both positionals now carry `arguments.nonempty`
+  as their `type`, so an empty value for either is rejected at parse time with a
+  usage error and exit status 2, before anything is imported. Invocation with
+  both directories, with neither, or with a single directory behaves as before.
 - **The panel's progress bar bounces during DICOM import on every run, not
   just the first.** A finished run leaves the bar's `maximum` at a handful of
   ticks, and an indeterminate `ttk.Progressbar` sweeps once per `maximum`
