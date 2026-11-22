@@ -6,7 +6,7 @@ detected center (`PhantomGeometry`), and the fixed-size, on-image summary `ROI`.
 """
 
 from dataclasses import dataclass
-from typing import Any, assert_never
+from typing import assert_never
 
 import numpy as np
 from scipy import ndimage
@@ -88,12 +88,13 @@ class ROI(ArrayValue):
         """The (rows, cols) slice pair for indexing an image."""
         return _roi_indexes(self.center, self.size)
 
-    def mean(self, image: FloatArray) -> Any:
-        """Average `image` over the ROI's rows and columns.
+    def mean(self, image: FloatArray) -> float:
+        """Average an (X, Y) `image` over the ROI's rows and columns."""
+        return float(image[self.index].mean(axis=(0, 1)))
 
-        A scalar for an (X, Y) image; a per-frame series for an (X, Y, T) one.
-        """
-        return image[self.index].mean(axis=(0, 1))
+    def mean_series(self, stack: FloatArray) -> FloatArray:
+        """Average each frame of an (X, Y, T) `stack` over the ROI; shape (T,)."""
+        return np.asarray(stack[self.index].mean(axis=(0, 1)), dtype=np.float64)
 
 
 def detect_phantom(images: QAImages) -> PhantomGeometry:

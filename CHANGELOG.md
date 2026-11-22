@@ -44,6 +44,10 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **`fmriqa.ROI.mean` now takes an (X, Y) image and returns a `float`; the
+  per-frame series of an (X, Y, T) stack is the new `ROI.mean_series`.** Passing
+  a stack to `mean` raises instead of returning a series. Published numbers are
+  unchanged.
 - **`fmriqa.QAMetrics` no longer stores `rdc` or `percent_fluctuation`; both
   are now read off `weisskoff`.** Each is the full-ROI value of a Weisskoff
   curve, so a stored copy could only agree with the curve or be a bug. The

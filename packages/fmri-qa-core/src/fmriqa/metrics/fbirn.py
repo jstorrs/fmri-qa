@@ -82,7 +82,7 @@ def _roi_cv(*, fluctuations: FloatArray, mean_image: FloatArray, roi: ROI) -> fl
 
     NaN when the ROI mean signal is exactly zero.
     """
-    roi_fluct = roi.mean(fluctuations)
+    roi_fluct = roi.mean_series(fluctuations)
     roi_signal = roi.mean(mean_image)
     return _relative_to_signal(np.std(roi_fluct, mean=0), signal=roi_signal)
 
@@ -198,7 +198,7 @@ def drift_percent(images: QAImages, roi: ROI) -> float:
 
     NaN when the ROI mean signal is exactly zero.
     """
-    trend_roi = roi.mean(images.trend)
+    trend_roi = roi.mean_series(images.trend)
     signal = roi.mean(images.mean_image)
     return _relative_to_signal(
         100.0 * (trend_roi.max() - trend_roi.min()), signal=signal

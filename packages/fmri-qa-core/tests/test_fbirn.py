@@ -9,6 +9,7 @@ definitions, so a formula regression changes the number.
 import warnings
 
 import numpy as np
+import pytest
 
 from fmriqa.metrics.fbirn import (
     drift_percent,
@@ -261,3 +262,25 @@ def test_weisskoff_percent_fluctuation_equals_the_stand_alone_function() -> None
     assert weisskoff(images, roi).percent_fluctuation == percent_fluctuation(
         images, roi
     )
+
+
+def test_roi_mean_is_a_float_and_mean_series_is_a_float64_series() -> None:
+    rng = np.random.default_rng(2)
+    image = rng.normal(size=(6, 6))
+    stack = rng.normal(size=(6, 6, 5))
+    roi = ROI(center=np.array([3, 3]), size=3)
+    block = roi.index
+
+    assert type(roi.mean(image)) is float
+    assert roi.mean(image) == image[block].mean(axis=(0, 1))
+    series = roi.mean_series(stack)
+    assert series.shape == (5,)
+    assert series.dtype == np.float64
+    np.testing.assert_array_equal(series, stack[block].mean(axis=(0, 1)))
+
+
+def test_roi_mean_rejects_a_stack_instead_of_returning_a_series() -> None:
+    roi = ROI(center=np.array([3, 3]), size=3)
+
+    with pytest.raises(TypeError):
+        roi.mean(np.zeros((6, 6, 5)))

@@ -147,6 +147,6 @@ def spike_scores(images: QAImages, roi: ROI) -> SpikeResult:
     detrended ROI-mean time course because detrending commutes with the spatial
     mean.
     """
-    resid = roi.mean(images.fluctuations)
+    resid = roi.mean_series(images.fluctuations)
     spec = np.abs(np.fft.rfft(resid))[1:]  # magnitude, DC bin dropped (as cran does)
     return SpikeResult(tc_outlier=_spike_ratio(resid), spec_outlier=_spike_ratio(spec))

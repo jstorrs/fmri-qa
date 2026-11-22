@@ -19,7 +19,7 @@ from ..load.pe_axis import PE_ROWCOL
 from ..load.scan import QAScan
 from ..metrics.smoothness import SmoothnessResult
 from ..pipeline import QAResult, run_qa
-from ..prep.geometry import ROI, roi_fits
+from ..prep.geometry import roi_fits
 from ..settings import AnalysisSettings
 from ..types import BoolArray, FloatArray, PeAxis, PeLabel, readout_axis
 from ..version import core_version
@@ -174,25 +174,20 @@ def _measurements(result: QAResult) -> Measurements:
     )
 
 
-def _roi_series(arr: FloatArray, roi: ROI) -> FloatArray:
-    """Compute the ROI-mean time series of a 3-D (X, Y, T) array."""
-    return np.asarray(roi.mean(arr), dtype=np.float64)
-
-
 def _curves(result: QAResult) -> Curves:
     """Extract every 1-D trace a stability plot draws."""
     images, roi, m = result.images, result.roi, result.metrics
     n = images.center_slice.shape[-1]
     time = np.asarray(np.arange(n) * images.tr, dtype=np.float64)
-    residual = _roi_series(images.fluctuations, roi)
+    residual = roi.mean_series(images.fluctuations)
     # Drop DC here, not at plot time. It is the residual's mean (~0) and would
     # dwarf the axis.
     freqs = np.fft.rfftfreq(residual.size, d=images.tr)
     magnitude = np.abs(np.fft.rfft(residual))
     return Curves(
         time=time,
-        roi_signal=_roi_series(images.center_slice, roi),
-        roi_trend=_roi_series(images.trend, roi),
+        roi_signal=roi.mean_series(images.center_slice),
+        roi_trend=roi.mean_series(images.trend),
         roi_residual=residual,
         outlier_fraction=np.asarray(m.outliers.fraction, dtype=np.float64),
         outlier_qthr=m.outliers.qthr,
