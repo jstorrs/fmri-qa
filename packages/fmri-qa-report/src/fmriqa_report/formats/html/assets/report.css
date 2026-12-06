@@ -60,12 +60,10 @@ a{color:var(--accent)}
 .secnav a:hover{color:var(--ink); text-decoration:underline}
 
 /* ---- tiles ----
-   The 15-item metrics grid gets a fixed column count chosen to divide 15
-   evenly (5, then 3, then 1) so every row is full; auto-fit is only the
-   fallback for a grid of any other size. */
-.tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:1px;
+   The page always shows fifteen metric tiles, and 5, 3 and 1 columns each
+   divide 15, so every row is full. */
+.tiles{display:grid; grid-template-columns:repeat(5,1fr); gap:1px;
   background:var(--rule); border:1px solid var(--rule); border-radius:3px; overflow:hidden}
-.tiles:has(.tile.metric){grid-template-columns:repeat(5,1fr)}
 .tile{background:var(--surface); padding:14px 16px; display:flex; flex-direction:column; gap:5px; min-width:0}
 .tile .k{font-size:12.5px; color:var(--ink-3)}
 .tile.metric .k{font-family:ui-monospace,monospace} /* metric keys (ghostT, tcOut, ACRg…) are literal identifiers the reader matches character for character */
@@ -73,8 +71,8 @@ a{color:var(--accent)}
   overflow-wrap:anywhere}
 .tile .v small{font-size:12.5px; font-weight:500; color:var(--ink-2); letter-spacing:0; margin-left:.15em}
 .tile .n{font-size:12.5px; color:var(--ink-2); line-height:1.4}
-@media (max-width:900px){ .tiles:has(.tile.metric){grid-template-columns:repeat(3,1fr)} }
-@media (max-width:480px){ .tiles:has(.tile.metric){grid-template-columns:1fr} }
+@media (max-width:900px){ .tiles{grid-template-columns:repeat(3,1fr)} }
+@media (max-width:480px){ .tiles{grid-template-columns:1fr} }
 
 /* ---- pills ----
    Always an inline chip, never a flex/grid item that could stretch to fill
@@ -130,14 +128,14 @@ table.kv td{overflow-wrap:anywhere; color:var(--ink)}
 #figures-image .figs{grid-template-columns:repeat(5,1fr)}
 @media (max-width:900px){ #figures-image .figs{grid-template-columns:repeat(3,1fr)} }
 @media (max-width:560px){ #figures-image .figs{grid-template-columns:repeat(2,1fr)} }
-.fig{background:var(--surface); border:1px solid var(--rule); border-radius:3px; margin:0; overflow:hidden;
-  display:flex; flex-direction:column}
+.fig{margin:0; display:flex; flex-direction:column; min-width:0}
 .fig img{display:block; width:100%; height:auto; background:#fff}
-.fig figcaption{padding:9px 12px 11px; display:flex; flex-direction:column; gap:3px}
+.fig figcaption{padding:8px 0 0; display:flex; flex-direction:column; gap:3px}
 .fig figcaption strong{font-size:12.5px}
 .fig figcaption span{font-size:11.5px; color:var(--ink-2)}
-/* the image is itself the enlarge link; .fig clips overflow, so the focus
-   ring is drawn inside the plate rather than around it */
+/* the image is itself the enlarge link and fills the plate edge to edge, so an
+   outset focus ring would be drawn over the caption below and the grid gap
+   beside it; draw it inside the plate instead */
 .fig .plate{position:relative; scroll-margin-top:14px} /* closing returns here, not flush to the edge */
 a.zoom{display:block; cursor:zoom-in}
 a.zoom:focus-visible{outline-offset:-2px}
@@ -154,7 +152,7 @@ a.zoom.close{display:none}
    Scoped to screen: a URL carrying a `#fig-…` fragment must still print that
    figure laid out like every other one, not as a fixed full-page overlay. */
 @media screen{
-  .fig:target{position:fixed; inset:0; z-index:50; overflow:auto; background:var(--plane); border-radius:0;
+  .fig:target{position:fixed; inset:0; z-index:50; overflow:auto; background:var(--plane);
     display:flex; flex-direction:column; align-items:center; gap:14px; padding:32px 28px}
   .fig:target .plate{width:100%; max-width:1400px}
   .fig:target img{display:block; margin:0 auto; width:100%; height:auto;
@@ -208,7 +206,7 @@ details.method p strong{color:var(--ink)}
     forcing itself whole onto one page just wastes pages */
   .figs, #figures-stability .figs{grid-template-columns:repeat(2,1fr)}
   #figures-image .figs{grid-template-columns:repeat(3,1fr)} /* compact diagnostic images fit three across */
-  .tiles:has(.tile.metric){grid-template-columns:repeat(3,1fr)} /* 5 cols is too tight on A4/Letter portrait */
+  .tiles{grid-template-columns:repeat(3,1fr)} /* 5 cols is too tight on A4/Letter portrait */
   #methods.panel{column-count:1} /* one predictable reading column on paper */
   details::details-content{content-visibility:visible; block-size:auto}
   /* backgrounds are dropped by default when printing: fall back to a

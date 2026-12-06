@@ -49,6 +49,8 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **Figures in the report no longer have a bordered box of their own inside
+  the panel.** A figure is its image with a caption beneath.
 - **The report is set in the system sans-serif, in five sizes.** It no longer
   names IBM Plex, which it never shipped. Labels are sentence case in the body
   font instead of letter-spaced capitals or monospace; only metric keys stay
