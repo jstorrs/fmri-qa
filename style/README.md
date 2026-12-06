@@ -19,6 +19,10 @@ guides.
 | [stability.md](stability.md) | Code is cheap, data is precious: refactor internal APIs freely; treat on-disk formats, CLI flags, and output as interfaces. |
 | [testing.md](testing.md) | Test the pure core with values and the shell with I/O; assert behavior not implementation; round-trips, property tests, and error cases; deterministic tests. |
 
+One guide stands apart from the Python conventions: [reports.md](reports.md) covers how
+the HTML report page looks and reads, including its copy, status pills, typography,
+colour tokens, layout and figures.
+
 ## Living documents
 
 These guides describe current preference, not settled law. If a rule produces awkward code
