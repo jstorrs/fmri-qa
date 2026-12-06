@@ -344,3 +344,19 @@ def test_run_page_refuses_a_stylesheet_that_could_break_out_of_its_style_block(
 
     with pytest.raises(ValueError, match="style"):
         render_run_page(analysis)
+
+
+def test_run_stylesheet_keeps_to_the_system_font_and_five_sizes() -> None:
+    css = resources.read_stylesheet()
+    assert set(re.findall(r"font-size:\s*([0-9.]+)px", css)) <= {
+        "26",
+        "15",
+        "14",
+        "12.5",
+        "11.5",
+    }
+    assert "text-transform" not in css
+    assert "IBM Plex" not in css
+    metric_key_rule = ".tile.metric .k{font-family:ui-monospace,monospace}"
+    assert metric_key_rule in css
+    assert "monospace" not in css.replace(metric_key_rule, "")

@@ -49,6 +49,10 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **The report is set in the system sans-serif, in five sizes.** It no longer
+  names IBM Plex, which it never shipped. Labels are sentence case in the body
+  font instead of letter-spaced capitals or monospace; only metric keys stay
+  monospace. Text uses five sizes, none below 11.5px.
 - **The report shows its figures before the acquisition settings.** The
   sections now run Metrics, Figures, Acquisition and analysis settings,
   Definitions and methods, Source and provenance, and the bar of section links
