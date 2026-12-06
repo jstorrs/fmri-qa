@@ -60,7 +60,6 @@ def test_run_page_contains_complete_offline_report_content(standalone_page) -> N
         "details",
         "table",
         "dl",
-        "footer",
     } <= set(parsed.tags)
     assert page.count('class="tile metric"') == len(METRIC_DOCS) == 15
     assert page.count('class="fig"') == len(FIGURE_ASSETS) == 14
@@ -73,6 +72,8 @@ def test_run_page_contains_complete_offline_report_content(standalone_page) -> N
     assert "Phase-encode axis set for this analysis</th><td>None" in page
     assert "Resolved detrend" not in page and "axis override" not in page
     assert "These values are descriptive." in page
+    assert page.count("acceptance thresholds") == 1
+    assert "<footer" not in page
 
 
 def test_run_page_says_there_were_no_warnings_in_a_sentence_not_a_pill(

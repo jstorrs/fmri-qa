@@ -62,7 +62,6 @@ def render_run_page(
         "figures_stability": figures_stability,
         "methods": _methods(),
         "provenance": _provenance(analysis, version),
-        "version": _text(version),
     }
     template = Template(resources.read_resource(resources.RUN_TEMPLATE))
     return template.substitute(values)
@@ -153,8 +152,6 @@ def _acquisition(analysis: QAAnalysis) -> str:
             provenance_line(provenance) or "Unknown",
         ),
         ("Series", _unknown(provenance.series)),
-        ("Acquired at", provenance.datetime or "Unknown"),
-        ("Analyzed at", provenance.created or "Unknown"),
         ("Trimmed frames", _unknown(provenance.n_trimmed)),
         ("Recorded PE direction", _unknown(provenance.pe_dir)),
         ("Trim duration", f"{settings.trim_sec:g} s"),

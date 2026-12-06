@@ -21,7 +21,7 @@ The sections appear in the following order.
    {doc}`clipping </user-guide/analyses/saturation>` warning recorded in the
    analysis file, or states that there was none.
 2. **Acquisition and analysis settings.** These describe what was acquired
-   (series, times, trimmed frames, recorded phase-encode direction) and how the
+   (series, trimmed frames, recorded phase-encode direction) and how the
    analysis was configured (trim, detrending, ROI center and width, and the
    phase-encode axis, if one was set for the analysis).
 3. **Figures**, in the two groups listed below.

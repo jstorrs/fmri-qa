@@ -49,6 +49,12 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **The report has no footer, and says each thing once.** The report software
+  and version are in the provenance table only. The statement that no
+  acceptance thresholds are applied appears once, under Metrics. The
+  acquisition table no longer repeats the acquisition and analysis times, which
+  stay in provenance. Section introductions that repeated their headings are
+  gone.
 - **The report's settings and provenance rows use the reader's words.** They are
   now Detrend order, ROI width, Analysis software, Analysis file version and
   Report software, and the software rows name the package beside its version.
