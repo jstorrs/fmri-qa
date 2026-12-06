@@ -49,6 +49,17 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **The report's plots take every color from the `Theme`, whose defaults now
+  mirror the page's colors.** `panel_accent` defaults to `#2a78d6`, the page
+  accent (was matplotlib's `tab:blue`). The new fields `panel_secondary`,
+  `panel_overlay`, `panel_ink`, `panel_muted`, `panel_rule` and `panel_grid` set
+  the second series, the ROI box and phantom outline, text, reference lines,
+  axis edges and grid. Plots use two colors and tell further traces apart by
+  line style, and have plain axes: no top or right spine and no legend frame.
+  The phantom outline is now dashed in the same color as the ROI box (it was a
+  solid cyan line beside a red box), and the in-plane motion and center-of-mass
+  legends sit below their plots. The ghost-region figure keeps its own colors
+  for now.
 - **Figures in the report no longer have a bordered box of their own inside
   the panel.** A figure is its image with a caption beneath.
 - **The report is set in the system sans-serif, in five sizes.** It no longer

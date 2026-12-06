@@ -72,16 +72,19 @@ class RenderedFigure:
     svg: bytes
 
 
-def _plot(
-    draw: Callable[[QAAnalysis, Axes], object],
-) -> Callable[[QAAnalysis], Figure]:
+type _Builder = Callable[[QAAnalysis, Theme], Figure]
+
+
+def _plot(draw: Callable[[QAAnalysis, Axes, Theme], object]) -> _Builder:
     """Return a builder that draws one plot onto a fresh figure of the plot size."""
-    return lambda analysis: plot_fig(lambda ax: draw(analysis, ax), _PLOT_FIGSIZE)
+    return lambda analysis, theme: plot_fig(
+        lambda ax: draw(analysis, ax, theme), _PLOT_FIGSIZE
+    )
 
 
 # Each figure's identity and caption sit beside the function that builds it, in
 # render order, so the two cannot drift apart.
-_FIGURES: tuple[tuple[FigureAsset, Callable[[QAAnalysis], Figure]], ...] = (
+_FIGURES: tuple[tuple[FigureAsset, _Builder], ...] = (
     (
         FigureAsset(
             name="signal",
@@ -144,7 +147,11 @@ _FIGURES: tuple[tuple[FigureAsset, Callable[[QAAnalysis], Figure]], ...] = (
             ),
             section="stability",
         ),
-        _plot(lambda a, ax: plot_weisskoff(ax, a.curves.weisskoff, a.measurements.rdc)),
+        _plot(
+            lambda a, ax, t: plot_weisskoff(
+                ax, a.curves.weisskoff, a.measurements.rdc, theme=t
+            )
+        ),
     ),
     (
         FigureAsset(
@@ -156,7 +163,7 @@ _FIGURES: tuple[tuple[FigureAsset, Callable[[QAAnalysis], Figure]], ...] = (
             ),
             section="stability",
         ),
-        _plot(lambda a, ax: plot_rdc(ax, a.curves.weisskoff)),
+        _plot(lambda a, ax, t: plot_rdc(ax, a.curves.weisskoff, theme=t)),
     ),
     (
         FigureAsset(
@@ -165,7 +172,7 @@ _FIGURES: tuple[tuple[FigureAsset, Callable[[QAAnalysis], Figure]], ...] = (
             description="ROI mean signal over time with its fitted trend.",
             section="stability",
         ),
-        _plot(lambda a, ax: plot_signal(ax, a.curves)),
+        _plot(lambda a, ax, t: plot_signal(ax, a.curves, theme=t)),
     ),
     (
         FigureAsset(
@@ -175,8 +182,8 @@ _FIGURES: tuple[tuple[FigureAsset, Callable[[QAAnalysis], Figure]], ...] = (
             section="stability",
         ),
         _plot(
-            lambda a, ax: plot_residual(
-                ax, a.curves, tc_outlier=a.measurements.tc_outlier
+            lambda a, ax, t: plot_residual(
+                ax, a.curves, tc_outlier=a.measurements.tc_outlier, theme=t
             )
         ),
     ),
@@ -188,8 +195,8 @@ _FIGURES: tuple[tuple[FigureAsset, Callable[[QAAnalysis], Figure]], ...] = (
             section="stability",
         ),
         _plot(
-            lambda a, ax: plot_spectrum(
-                ax, a.curves, spec_outlier=a.measurements.spec_outlier
+            lambda a, ax, t: plot_spectrum(
+                ax, a.curves, spec_outlier=a.measurements.spec_outlier, theme=t
             )
         ),
     ),
@@ -200,7 +207,7 @@ _FIGURES: tuple[tuple[FigureAsset, Callable[[QAAnalysis], Figure]], ...] = (
             description="Per-volume fraction of outlier voxels over time.",
             section="stability",
         ),
-        _plot(lambda a, ax: plot_outliers(ax, a.curves)),
+        _plot(lambda a, ax, t: plot_outliers(ax, a.curves, theme=t)),
     ),
     (
         FigureAsset(
@@ -209,7 +216,7 @@ _FIGURES: tuple[tuple[FigureAsset, Callable[[QAAnalysis], Figure]], ...] = (
             description="Registration translation and strain estimates over time.",
             section="stability",
         ),
-        _plot(lambda a, ax: plot_motion(ax, a.curves)),
+        _plot(lambda a, ax, t: plot_motion(ax, a.curves, theme=t)),
     ),
     (
         FigureAsset(
@@ -218,7 +225,7 @@ _FIGURES: tuple[tuple[FigureAsset, Callable[[QAAnalysis], Figure]], ...] = (
             description="Whole-slice center-of-mass deviation over time.",
             section="stability",
         ),
-        _plot(lambda a, ax: plot_com(ax, a.curves)),
+        _plot(lambda a, ax, t: plot_com(ax, a.curves, theme=t)),
     ),
     (
         FigureAsset(
@@ -227,7 +234,7 @@ _FIGURES: tuple[tuple[FigureAsset, Callable[[QAAnalysis], Figure]], ...] = (
             description="Empirical and Gaussian directional point-spread profiles.",
             section="stability",
         ),
-        _plot(lambda a, ax: plot_psf(ax, a.curves.psf)),
+        _plot(lambda a, ax, t: plot_psf(ax, a.curves.psf, theme=t)),
     ),
 )
 
@@ -256,6 +263,8 @@ def render_figures(
         rendered = []
         for asset, build in _FIGURES:
             buffer = io.BytesIO()
-            build(analysis).savefig(buffer, format="svg", metadata={"Date": None})
+            build(analysis, theme).savefig(
+                buffer, format="svg", metadata={"Date": None}
+            )
             rendered.append(RenderedFigure(asset, buffer.getvalue()))
     return tuple(rendered)

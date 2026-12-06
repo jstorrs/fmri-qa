@@ -1,9 +1,12 @@
 """The report `Theme`: the visual settings the matplotlib panels follow.
 
-A `Theme` carries the colormap, accent color and font family a run page's
-figures use, exposed as matplotlib rcParams through `rc_params()`. The default
-draws gray images with matplotlib's tab10 color cycle and default font. A group
-rebrands by instantiating its own.
+A `Theme` carries every color and the font family a run page's figures use,
+except the fills of the N/2 ghost-region figure, which keep their own colors.
+The plotting functions take it as an argument, and `rc_params()` exposes it as
+matplotlib rcParams for what they leave to matplotlib's defaults. The default
+mirrors the page stylesheet's light tokens: gray images, an accent and a second
+series color, and the page's ink and rule colors on plain axes. A group rebrands
+by instantiating its own.
 """
 
 from dataclasses import dataclass
@@ -14,49 +17,47 @@ from cycler import cycler
 if TYPE_CHECKING:
     from matplotlib.typing import RcKeyType
 
-# matplotlib's default categorical cycle. The theme accent replaces its first
-# entry, so a themed primary series recolors. The semantic tab10 colors stay
-# put: `plot_motion`, `plot_com` and `plot_psf` use them explicitly by name, not
-# through the cycle.
-_MPL_TAB10 = (
-    "#1f77b4",
-    "#ff7f0e",
-    "#2ca02c",
-    "#d62728",
-    "#9467bd",
-    "#8c564b",
-    "#e377c2",
-    "#7f7f7f",
-    "#bcbd22",
-    "#17becf",
-)
-
 
 @dataclass(frozen=True, slots=True)
 class Theme:
     """Colors and fonts for a rendered report's matplotlib panels."""
 
-    # Panel colors, applied to the matplotlib figures via `rc_params`.
-    panel_cmap: str = "gray"
-    panel_accent: str = "#1f77b4"  # matplotlib "tab:blue"; the primary-series color
+    panel_cmap: str = "gray"  # colormap of the image panels
+    panel_accent: str = "#2a78d6"  # page `--accent`; the primary series
+    panel_secondary: str = "#eb6834"  # the second series
+    panel_overlay: str = "#eb6834"  # ROI box and phantom outline on images
+    panel_ink: str = "#0f1417"  # page `--ink`; axis labels and text
+    panel_muted: str = "#5c656b"  # page `--ink-3`; ticks, reference and zero lines
+    panel_rule: str = "#c9d1d4"  # page `--rule-2`; axis edges
+    panel_grid: str = "#e0e5e7"  # page `--rule`; grid lines
     panel_font_family: str | None = None  # None keeps the matplotlib default family
 
     def rc_params(self) -> "dict[RcKeyType, object]":
         """Build the matplotlib rcParams that style the panels to match the page.
 
         A driver activates these with `matplotlib.rc_context` around figure
-        building, so the phantom colormap, primary-series color and font follow
-        the theme.
+        building, so the colormap, the two-color series cycle, the plain axes
+        (no top or right spine, no legend frame) in the page's ink and rule
+        colors, and the font follow the theme.
         """
         rc: dict[RcKeyType, object] = {
             "image.cmap": self.panel_cmap,
-            "axes.prop_cycle": cycler(color=[self.panel_accent, *_MPL_TAB10[1:]]),
+            "axes.prop_cycle": cycler(color=[self.panel_accent, self.panel_secondary]),
+            "axes.edgecolor": self.panel_rule,
+            "axes.labelcolor": self.panel_ink,
+            "text.color": self.panel_ink,
+            "xtick.color": self.panel_muted,
+            "ytick.color": self.panel_muted,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "grid.color": self.panel_grid,
+            "legend.frameon": False,
         }
         if self.panel_font_family is not None:
             rc["font.family"] = self.panel_font_family
         return rc
 
 
-#: The theme a report uses when none is given: gray colormap, tab:blue accent,
-#: default font.
+#: The theme a report uses when none is given: the page stylesheet's light
+#: colors, gray images, and the default font.
 DEFAULT_THEME = Theme()

@@ -111,3 +111,119 @@ def test_outlier_panel_shows_measured_percentages_without_a_chance_line(
     np.testing.assert_array_equal(ax.lines[0].get_ydata(), 100.0 * fractions)
     assert ax.get_legend() is None
     assert ax.get_ylabel() == "outliers (%)"
+
+
+def test_psf_panel_draws_its_two_directions_in_the_theme_colors(analysis) -> None:
+    from matplotlib.figure import Figure
+
+    from fmriqa_report.panels.timeseries import plot_psf
+    from fmriqa_report.theme import Theme
+
+    ax = Figure().add_subplot(111)
+    plot_psf(
+        ax,
+        analysis.curves.psf,
+        theme=Theme(panel_accent="#010203", panel_secondary="#040506"),
+    )
+
+    assert {line.get_color() for line in ax.get_lines()} == {"#010203", "#040506"}
+
+
+def test_image_panels_outline_the_roi_solid_and_the_phantom_dashed_in_the_overlay(
+    analysis,
+) -> None:
+    from matplotlib.colors import to_hex
+    from matplotlib.patches import Rectangle
+
+    from fmriqa_report.panels.images import signal_panel
+    from fmriqa_report.theme import Theme
+
+    ax = signal_panel(analysis, Theme(panel_overlay="#0a0b0c")).axes[0]
+    (roi,) = [patch for patch in ax.patches if isinstance(patch, Rectangle)]
+    (hull,) = ax.get_lines()
+
+    assert to_hex(roi.get_edgecolor()) == "#0a0b0c"
+    assert to_hex(hull.get_color()) == "#0a0b0c"
+    assert roi.get_linestyle() == "solid"
+    assert hull.get_linestyle() == "--"
+
+
+@pytest.mark.parametrize("builder", ["signal_panel", "ghost_panel"])
+def test_image_panels_draw_no_axis_frame_under_the_theme(analysis, builder) -> None:
+    import matplotlib
+
+    from fmriqa_report.panels import images
+    from fmriqa_report.theme import DEFAULT_THEME
+
+    with matplotlib.rc_context(DEFAULT_THEME.rc_params()):
+        ax = getattr(images, builder)(analysis, DEFAULT_THEME).axes[0]
+
+    assert not any(spine.get_visible() for spine in ax.spines.values())
+
+
+def test_ghost_legend_keeps_a_box_so_its_labels_read_over_the_image(analysis) -> None:
+    import matplotlib
+
+    from fmriqa_report.panels.images import ghost_panel
+    from fmriqa_report.theme import DEFAULT_THEME
+
+    assert analysis.images.ghost is not None
+    with matplotlib.rc_context(DEFAULT_THEME.rc_params()):
+        ax = ghost_panel(analysis, DEFAULT_THEME).axes[0]
+
+    legend = ax.get_legend()
+    assert legend is not None
+    assert legend.get_frame_on() is True
+
+
+def test_motion_panel_tells_its_five_traces_apart_by_color_and_line_style(
+    analysis,
+) -> None:
+    import matplotlib
+    from matplotlib.figure import Figure
+
+    from fmriqa_report.panels.timeseries import plot_motion
+    from fmriqa_report.theme import Theme
+
+    accent, secondary = "#010203", "#040506"
+    theme = Theme(panel_accent=accent, panel_secondary=secondary)
+    with matplotlib.rc_context(theme.rc_params()):
+        fig = Figure()
+        ax = fig.add_subplot(111)
+        plot_motion(ax, analysis.curves, theme=theme)
+    primary, twin = fig.axes
+
+    traces = {
+        line.get_label(): (line.get_color(), line.get_linestyle())
+        for axes in (primary, twin)
+        for line in axes.get_lines()
+        if not line.get_label().startswith("_")
+    }
+    assert traces == {
+        "trans0": (accent, "-"),
+        "trans1": (accent, "--"),
+        "scale0": (secondary, "-"),
+        "scale1": (secondary, "--"),
+        "shear": (secondary, ":"),
+    }
+    assert twin.spines["right"].get_visible()
+    assert not primary.spines["right"].get_visible()
+    (legend,) = fig.legends
+    assert [text.get_text() for text in legend.get_texts()] == list(traces)
+
+
+def test_com_panel_keys_its_two_traces_once_below_the_plot(analysis) -> None:
+    import matplotlib
+    from matplotlib.figure import Figure
+
+    from fmriqa_report.panels.timeseries import plot_com
+    from fmriqa_report.theme import DEFAULT_THEME
+
+    with matplotlib.rc_context(DEFAULT_THEME.rc_params()):
+        fig = Figure()
+        ax = fig.add_subplot(111)
+        plot_com(ax, analysis.curves, theme=DEFAULT_THEME)
+
+    (legend,) = fig.legends
+    assert [text.get_text() for text in legend.get_texts()] == ["com0", "com1"]
+    assert ax.get_legend() is None

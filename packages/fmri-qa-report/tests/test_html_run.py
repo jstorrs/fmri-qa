@@ -360,3 +360,12 @@ def test_run_stylesheet_keeps_to_the_system_font_and_five_sizes() -> None:
     metric_key_rule = ".tile.metric .k{font-family:ui-monospace,monospace}"
     assert metric_key_rule in css
     assert "monospace" not in css.replace(metric_key_rule, "")
+
+
+def test_run_stylesheet_spells_no_color_outside_its_tokens_but_the_white_plate() -> (
+    None
+):
+    css = resources.read_stylesheet()
+    rest = re.sub(r":root\{[^}]*\}", "", css)
+    assert set(re.findall(r"#[0-9a-fA-F]{3,8}\b", rest)) <= {"#fff"}
+    assert not re.search(r"\b(?:rgba?|hsla?)\(", rest)

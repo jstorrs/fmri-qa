@@ -194,7 +194,6 @@ details.method p strong{color:var(--ink)}
     --ink:#0f1417; --ink-2:#4d565c; --ink-3:#5c656b;
     --rule:#d7dce0; --rule-2:#c9d1d4;
   }
-  body{background:#fff}
   .skip-link, nav.secnav{display:none!important}
   /* break-avoidance is ignored between flex items, so stacked containers
      print as plain blocks; a heading then stays with the content it names */
