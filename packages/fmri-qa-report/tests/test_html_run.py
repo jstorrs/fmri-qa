@@ -49,6 +49,8 @@ def test_run_page_contains_complete_offline_report_content(standalone_page) -> N
     parsed.feed(page)
 
     assert "Test run" in page
+    assert "fMRI QA run report · TR " in page
+    assert 'class="eyebrow"' not in page
     assert {
         "header",
         "main",

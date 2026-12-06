@@ -49,6 +49,9 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **The HTML report names itself in the line under the title.** The small
+  uppercase line above the title is gone; the line under the title now begins
+  "fMRI QA run report", followed by the acquisition summary.
 - **`fmriqa.ROI.mean` now takes an (X, Y) image and returns a `float`; the
   per-frame series of an (X, Y, T) stack is the new `ROI.mean_series`.** Passing
   a stack to `mean` raises instead of returning a series. Published numbers are

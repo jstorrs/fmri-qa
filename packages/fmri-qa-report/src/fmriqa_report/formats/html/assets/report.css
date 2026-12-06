@@ -48,8 +48,6 @@ a{color:var(--accent)}
   padding-bottom:18px; border-bottom:2px solid var(--ink)}
 .mast h1{font-size:26px; font-weight:600; letter-spacing:-.02em; margin:0 0 4px; text-wrap:balance;
   overflow-wrap:anywhere}
-.eyebrow{font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:10.5px; font-weight:500;
-  letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3); margin:0 0 8px}
 .mast .sub{color:var(--ink-2); font-size:13px; margin:0; overflow-wrap:anywhere}
 .idblock{display:flex; gap:22px; flex-wrap:wrap; margin:0}
 .idblock div{display:flex; flex-direction:column; gap:2px}

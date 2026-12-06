@@ -1,8 +1,9 @@
 # The report
 
 A report is a single page, intended to be read from top to bottom. A masthead
-gives the title of the scan, a one-line summary of its acquisition, and the
-scanner, coil and acquisition time. A bar beneath it links to each section.
+gives the title of the scan; a line naming the report and summarizing its
+acquisition; and the scanner, coil and acquisition time. A bar beneath it links
+to each section.
 
 ## Sections
 
