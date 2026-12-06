@@ -150,7 +150,7 @@ def _acquisition(analysis: QAAnalysis) -> str:
         ("Acquisition", acquisition_line(analysis)),
         (
             "Scanner and acquisition details",
-            provenance_line(provenance) or "Unavailable",
+            provenance_line(provenance) or "Unknown",
         ),
         ("Series", _unknown(provenance.series)),
         ("Acquired at", provenance.datetime or "Unknown"),
@@ -159,10 +159,15 @@ def _acquisition(analysis: QAAnalysis) -> str:
         ("Recorded PE direction", _unknown(provenance.pe_dir)),
         ("Trim duration", f"{settings.trim_sec:g} s"),
         ("Detrend method", settings.detrend),
-        ("Resolved detrend order", _unknown(settings.detrend_order)),
+        ("Detrend order", _unknown(settings.detrend_order)),
         ("ROI center", settings.center),
-        ("Requested ROI side", f"{settings.roi_size} voxels"),
-        ("PE axis override", _unknown(settings.pe_axis_override)),
+        ("ROI width", f"{settings.roi_size} voxels"),
+        (
+            "Phase-encode axis set for this analysis",
+            "None"
+            if settings.pe_axis_override is None
+            else f"Axis {settings.pe_axis_override}",
+        ),
     )
     return "\n".join(_kv_row(label, value) for label, value in rows)
 
@@ -208,9 +213,17 @@ def _provenance(analysis: QAAnalysis, report_version: str) -> str:
         ("Scan name", provenance.scan or "Unknown"),
         ("Acquired at", provenance.datetime or "Unknown"),
         ("Analyzed at", provenance.created or "Unknown"),
-        ("Core version", provenance.core_version or "Unknown"),
-        ("Loaded analysis file schema", str(analysis.schema_version)),
-        ("Report version", report_version or "Unknown"),
+        (
+            "Analysis software",
+            f"fmri-qa-core {provenance.core_version}"
+            if provenance.core_version
+            else "Unknown",
+        ),
+        ("Analysis file version", str(analysis.schema_version)),
+        (
+            "Report software",
+            f"fmri-qa-report {report_version}" if report_version else "Unknown",
+        ),
     )
     return "\n".join(_kv_row(label, value) for label, value in rows)
 

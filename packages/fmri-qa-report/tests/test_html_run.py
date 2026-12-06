@@ -66,10 +66,12 @@ def test_run_page_contains_complete_offline_report_content(standalone_page) -> N
     assert page.count('class="fig"') == len(FIGURE_ASSETS) == 14
     assert "Image diagnostics" in page and "Temporal and spatial diagnostics" in page
     assert "Definitions and methods" in page
-    assert "Core version" in page and "Loaded analysis file schema" in page
-    assert "Report version" in page and "report-test" in page
-    assert "Trim duration" in page and "PE axis override" in page
-    assert "Resolved detrend order" in page and "Requested ROI side" in page
+    assert "Analysis software" in page and "Analysis file version" in page
+    assert "Report software</th><td>fmri-qa-report report-test" in page
+    assert "Trim duration" in page and "Detrend order" in page
+    assert "ROI width" in page
+    assert "Phase-encode axis set for this analysis</th><td>None" in page
+    assert "Resolved detrend" not in page and "axis override" not in page
     assert "These values are descriptive." in page
 
 
@@ -267,7 +269,7 @@ def test_run_page_handles_missing_metadata_without_inventing_acquisition_time(
     assert "Acquired</dt><dd>Unknown" in page
     assert "Acquired at</th><td>Unknown" in page
     assert "Analyzed at</th><td>" in page
-    assert "Scanner and acquisition details</th><td>Unavailable" in page
+    assert "Scanner and acquisition details</th><td>Unknown" in page
     assert "Series</th><td>Unknown" in page
     assert f"Trimmed frames</th><td>{bare_analysis.provenance.n_trimmed}" in page
     assert "Recorded PE direction</th><td>Unknown" in page

@@ -49,6 +49,12 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **The report's settings and provenance rows use the reader's words.** They are
+  now Detrend order, ROI width, Analysis software, Analysis file version and
+  Report software, and the software rows name the package beside its version.
+  The phase-encode row is now "Phase-encode axis set for this analysis" and
+  reads "None", not "Unknown", when no axis was set. A missing scanner and
+  acquisition line reads "Unknown", not "Unavailable".
 - **A report with no warnings says so in a sentence.** The "None recorded" pill
   beside it is gone; pills now mark only warnings and unavailable values.
 - **The HTML report names itself in the line under the title.** The small

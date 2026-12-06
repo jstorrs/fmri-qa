@@ -22,14 +22,14 @@ The sections appear in the following order.
    analysis file, or states that there was none.
 2. **Acquisition and analysis settings.** These describe what was acquired
    (series, times, trimmed frames, recorded phase-encode direction) and how the
-   analysis was configured (trim, detrending, ROI center and size, and any
-   phase-encode override).
+   analysis was configured (trim, detrending, ROI center and width, and the
+   phase-encode axis, if one was set for the analysis).
 3. **Figures**, in the two groups listed below.
 4. **Definitions and methods.** The definition and method of each metric, as
    one collapsible entry per metric.
 5. **Source and provenance.** The source, the scan name, the acquisition and
-   analysis times, the version of the core package that wrote the analysis file,
-   the schema version of the analysis file as loaded, and the report version.
+   analysis times, the analysis software and the report software, each with its
+   version, and the version of the analysis file.
 
 ## Figures
 
