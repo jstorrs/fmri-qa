@@ -34,7 +34,8 @@ The keyword arguments are as follows:
 - `title` is the heading of the page and its `<title>`. The default is the scan
   name recorded in the analysis file or, failing that, the file name of the
   series from which it was computed.
-- `report_version` is the version that the page states in its provenance table. The default is the installed version of `fmri-qa-report`.
+- `report_version` is the version that the page states in its provenance
+  table. The default is the installed version of `fmri-qa-report`.
 - `theme` determines how the figures are drawn, as described below.
 
 `load_analysis` raises `fmriqa.analysis.InvalidAnalysisFileError` for a file it

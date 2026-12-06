@@ -20,11 +20,11 @@ The sections appear in the following order.
    {doc}`localization </user-guide/analyses/localization>` or
    {doc}`clipping </user-guide/analyses/saturation>` warning recorded in the
    analysis file, or states that there was none.
-2. **Acquisition and analysis settings.** These describe what was acquired
+2. **Figures**, in the two groups listed below.
+3. **Acquisition and analysis settings.** These describe what was acquired
    (series, trimmed frames, recorded phase-encode direction) and how the
    analysis was configured (trim, detrending, ROI center and width, and the
    phase-encode axis, if one was set for the analysis).
-3. **Figures**, in the two groups listed below.
 4. **Definitions and methods.** The definition and method of each metric, as
    one collapsible entry per metric.
 5. **Source and provenance.** The source, the scan name, the acquisition and

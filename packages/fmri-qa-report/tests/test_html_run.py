@@ -76,6 +76,27 @@ def test_run_page_contains_complete_offline_report_content(standalone_page) -> N
     assert "<footer" not in page
 
 
+def test_run_page_orders_its_sections_results_figures_settings_methods_provenance(
+    standalone_page,
+) -> None:
+    page = standalone_page
+
+    assert (
+        page.index('id="metrics"')
+        < page.index('id="figures"')
+        < page.index('id="acquisition"')
+        < page.index('id="methods"')
+        < page.index('id="provenance"')
+    )
+    assert (
+        page.index('href="#metrics"')
+        < page.index('href="#figures"')
+        < page.index('href="#acquisition"')
+        < page.index('href="#methods"')
+        < page.index('href="#provenance"')
+    )
+
+
 def test_run_page_says_there_were_no_warnings_in_a_sentence_not_a_pill(
     standalone_page,
 ) -> None:

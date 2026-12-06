@@ -87,8 +87,8 @@ def _idblock(analysis: QAAnalysis) -> str:
 def _nav() -> str:
     links = [
         ("#metrics", "Metrics"),
-        ("#acquisition", "Acquisition"),
         ("#figures", "Figures"),
+        ("#acquisition", "Acquisition"),
         ("#methods", "Definitions"),
         ("#provenance", "Provenance"),
     ]

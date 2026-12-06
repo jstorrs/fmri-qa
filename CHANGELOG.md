@@ -49,6 +49,11 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **The report shows its figures before the acquisition settings.** The
+  sections now run Metrics, Figures, Acquisition and analysis settings,
+  Definitions and methods, Source and provenance, and the bar of section links
+  follows the same order. No section id changed, so links to a section or a
+  figure still work.
 - **The report has no footer, and says each thing once.** The report software
   and version are in the provenance table only. The statement that no
   acceptance thresholds are applied appears once, under Metrics. The
