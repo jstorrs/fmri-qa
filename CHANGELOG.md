@@ -49,6 +49,8 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **A report with no warnings says so in a sentence.** The "None recorded" pill
+  beside it is gone; pills now mark only warnings and unavailable values.
 - **The HTML report names itself in the line under the title.** The small
   uppercase line above the title is gone; the line under the title now begins
   "fMRI QA run report", followed by the acquisition summary.

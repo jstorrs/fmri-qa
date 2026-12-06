@@ -73,6 +73,15 @@ def test_run_page_contains_complete_offline_report_content(standalone_page) -> N
     assert "These values are descriptive." in page
 
 
+def test_run_page_says_there_were_no_warnings_in_a_sentence_not_a_pill(
+    standalone_page,
+) -> None:
+    page = standalone_page
+
+    assert "No localization or clipping warnings were recorded." in page
+    assert "None recorded" not in page
+
+
 def test_figure_alt_text_is_the_title_not_the_visible_caption_sentence(
     standalone_page,
 ) -> None:

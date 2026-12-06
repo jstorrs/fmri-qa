@@ -110,10 +110,7 @@ def _notices(analysis: QAAnalysis) -> str:
             '<p class="note alert"><span class="pill warn">Warning</span> '
             f"<strong>Localization or clipping warning.</strong> {_text(notes)}</p>"
         )
-    return (
-        '<p class="note"><span class="pill muted">None recorded</span> '
-        "No localization or clipping warnings recorded.</p>"
-    )
+    return '<p class="note">No localization or clipping warnings were recorded.</p>'
 
 
 def _metrics(analysis: QAAnalysis) -> str:
