@@ -33,11 +33,15 @@ single self-contained HTML file, with the stylesheet inlined and every figure
 embedded as a `data:` URI. It opens by double-click with no network and no
 sibling file, so it is safe to email, attach to a QA record, or drop into an
 existing website.
-It carries no JavaScript, so an embedding site's Content-Security-Policy only
-needs `style-src 'unsafe-inline'` (or a hash) and `img-src data:`. Clicking a
+Its one script adds **Review report**, which lets an inspector write remarks and
+save a finalized, script-free copy. The page reads and prints in full where
+scripts are blocked, so an embedding site's Content-Security-Policy only needs
+`style-src 'unsafe-inline'` (or a hash) and `img-src data:`. Clicking a
 figure enlarges it to fill the viewport, and clicking it again closes it. This
 uses CSS alone. Dark mode follows the reader's OS setting, and figures stay on a
-white plate so plotted data keeps its colors. The page is print-ready. `--html`
+white plate so plotted data keeps its colors. It prints as a full report or a
+summary. The stylesheet, print layouts and review come from
+[mr-qa-report-kit](https://github.com/jstorrs/mr-qa-common), shared with acr-mr-qa. `--html`
 takes one analysis file. A wildcard pattern that matches several is a usage error.
 
 The user guide covers [the command](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa-report.html),

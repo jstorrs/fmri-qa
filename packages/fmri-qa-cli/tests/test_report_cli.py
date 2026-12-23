@@ -49,7 +49,7 @@ def test_main_writes_a_single_file_html_report(tmp_path, saved, capsys) -> None:
     assert "data:image/svg+xml;base64," in text
     assert "<style" in text
     assert "<link" not in text
-    assert "<script" not in text
+    assert text.count("<script") == 1  # the inspector review
 
 
 def test_html_refuses_more_than_one_analysis(tmp_path, saved, capsys) -> None:

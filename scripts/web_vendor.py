@@ -12,7 +12,8 @@ Pyodide's lock) and the four workspace wheels. This collects them into
 - The Pyodide packages are the dependency closure of `ROOTS` in that
   package's `pyodide-lock.json`, less `EXCLUDED`, downloaded from the matching
   CDN release and checked against the lock's sha256.
-- nibabel is the wheel `uv.lock` pins, checked against its hash there.
+- nibabel and mr-qa-report-kit (the report code shared with the sibling project)
+  are the wheels `uv.lock` pins, checked against their hashes there.
 - The workspace wheels are built with `uv build`.
 
 Finally every wheel that is not a Pyodide package must have each of its
@@ -48,10 +49,11 @@ __all__ = [
     "closure",
     "emscripten_environment",
     "excluded_requirements",
+    "fetch_locked_wheel",
     "lock_without",
+    "locked_wheel",
     "main",
     "metadata_path",
-    "nibabel_wheel",
     "requires_dist",
     "unmet_requirements",
 ]
@@ -71,6 +73,8 @@ ROOTS = ("numpy", "scipy", "scikit-image", "packaging", "matplotlib", "cycler")
 # autocommand, which is LGPL-3.0, a licence the page does not otherwise carry
 # (web/THIRD_PARTY_NOTICES.md).
 EXCLUDED = frozenset({"setuptools"})
+# The other wheels the page runs, taken from the url and hash in `uv.lock`.
+LOCKED = ("nibabel", "mr-qa-report-kit")
 # The workspace distributions the page runs, in the order they are unpacked.
 WORKSPACE = ("fmri-qa-core", "fmri-qa-io", "fmri-qa-report", "fmri-qa-web")
 # The runtime files `loadPyodide` reads, and whether the page stores each
@@ -226,18 +230,16 @@ def excluded_requirements(
     ]
 
 
-def nibabel_wheel(uv_lock: Mapping[str, object]) -> tuple[str, str]:
-    """Return the url and sha256 of the one nibabel wheel `uv.lock` pins."""
+def locked_wheel(uv_lock: Mapping[str, object], name: str) -> tuple[str, str]:
+    """Return the url and sha256 of the one wheel `uv.lock` pins for `name`."""
     packages = cast("list[dict[str, object]]", uv_lock["package"])
-    nibabel = _one(
-        (p for p in packages if p["name"] == "nibabel"), "nibabel in uv.lock"
-    )
+    package = _one((p for p in packages if p["name"] == name), f"{name} in uv.lock")
     wheel = _one(
-        cast("list[dict[str, str]]", nibabel["wheels"]), "nibabel wheel in uv.lock"
+        cast("list[dict[str, str]]", package["wheels"]), f"{name} wheel in uv.lock"
     )
     algorithm, _, digest = wheel["hash"].partition(":")
     if algorithm != "sha256":
-        raise ValueError(f"nibabel's wheel hash is {algorithm}, not sha256")
+        raise ValueError(f"{name}'s wheel hash is {algorithm}, not sha256")
     return wheel["url"], digest
 
 
@@ -261,6 +263,15 @@ def _download(url: str, target: Path, sha256: str) -> None:
         partial.unlink()
         raise SystemExit(f"{url}: sha256 {actual}, expected {sha256}")
     partial.replace(target)
+
+
+def fetch_locked_wheel(name: str, out: Path) -> tuple[Path, str]:
+    """Fetch the wheel `uv.lock` pins for `name` into `out`; return it and its hash."""
+    uv_lock = tomllib.loads((ROOT / "uv.lock").read_text())
+    url, sha256 = locked_wheel(uv_lock, name)
+    wheel = out / url.rsplit("/", 1)[1]
+    _download(url, wheel, sha256)
+    return wheel, sha256
 
 
 def metadata_path(names: Iterable[str], wheel: str) -> str:
@@ -324,10 +335,10 @@ def _packages(lock: Mapping[str, Mapping[str, object]], version: str) -> list[As
 def _wheels() -> list[Asset]:
     out = VENDOR / "wheels"
     out.mkdir(parents=True, exist_ok=True)
-    url, sha256 = nibabel_wheel(tomllib.loads((ROOT / "uv.lock").read_text()))
-    nibabel = url.rsplit("/", 1)[1]
-    _download(url, out / nibabel, sha256)
-    assets = [Asset(nibabel, f"wheels/{nibabel}", sha256, "wheel", False)]
+    assets = []
+    for name in LOCKED:
+        wheel, sha256 = fetch_locked_wheel(name, out)
+        assets.append(Asset(wheel.name, f"wheels/{wheel.name}", sha256, "wheel", False))
     for stale in out.glob("fmri_qa_*.whl"):
         stale.unlink()
     for package in WORKSPACE:

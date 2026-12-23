@@ -3,7 +3,8 @@
 A report is a single page, intended to be read from top to bottom. A masthead
 gives the title of the scan; a line naming the report and summarizing its
 acquisition; and the scanner, coil and acquisition time. A bar beneath it links
-to each section.
+to each section. Below the bar are the choice of print layout and the
+**Review report** button.
 
 ## Sections
 
@@ -65,6 +66,21 @@ motion, and the spatial resolution over the run:
 | Whole-slice center of mass | the centroid's deviation over time | {doc}`/user-guide/analyses/motion` |
 | Directional point-spread function | empirical and Gaussian point-spread profiles per direction | {doc}`/user-guide/analyses/smoothness` |
 
+## Review and print
+
+**Review report** opens a draft in which an inspector enters their name, an
+assessment, and remarks on each section. The remarks stay in the browser tab
+until **Finalize report** downloads a copy. That copy holds the remarks as
+ordinary text with the inspector's name and the date, and contains no script.
+The measurements are unchanged. The browser asks for confirmation before a tab
+with unsaved remarks is closed. Finalizing does not protect the file against
+later changes. The button appears when the saved file is opened in a browser,
+not in the preview on the {doc}`browser page <browser>`.
+
+**Print layout** selects what the browser's Print command produces. *Full
+report* prints every section. *Summary* prints the masthead, the metrics, any
+warning, and the inspector's remarks.
+
 ## The page as a file
 
 A report is a single HTML file with no external dependencies. It can be sent by
@@ -73,8 +89,9 @@ email, attached to a QA record, or placed on an existing website.
 - **Self-contained.** The stylesheet is inlined in a `<style>` element, and
   every figure is an SVG embedded as a `data:` URI. The page makes no network
   request and refers to no accompanying file.
-- **No JavaScript.** The page contains no script and sets no
-  Content-Security-Policy of its own. A site that serves it under such a policy
+- **Readable without JavaScript.** The only script adds the inspector review.
+  Everything else, the print layouts included, works where scripts are blocked.
+  The page sets no Content-Security-Policy of its own. A site that serves it under such a policy
   needs to allow only inline styles (`style-src 'unsafe-inline'`, or the hash of
   the stylesheet) and `data:` images (`img-src data:`).
 - **Enlargeable figures.** Clicking a figure enlarges it to fill the window, and
@@ -84,7 +101,7 @@ email, attached to a QA record, or placed on an existing website.
 - **Dark mode** follows the setting of the reader's operating system, and there
   is no toggle. The figures remain on a white background in both modes, so that
   plotted data keep their colors.
-- **Print layout.** A print stylesheet omits the section bar, arranges the
+- **Print stylesheet.** A print stylesheet omits the section bar, arranges the
   figures two or three to a row, keeps each figure, tile and definition whole on
   one page, and prints every collapsed definition expanded. An enlarged figure
   prints in its normal position.

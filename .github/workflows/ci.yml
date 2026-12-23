@@ -53,6 +53,10 @@ jobs:
       - name: Build every wheel and source distribution
         run: uv build --all-packages
 
+      # The report wheel requires it, and it is not on PyPI.
+      - name: Fetch the shared report wheel pinned in uv.lock
+        run: PYTHONPATH=scripts uv run --no-sync python -c "from pathlib import Path; from web_vendor import fetch_locked_wheel; fetch_locked_wheel('mr-qa-report-kit', Path('dist'))"
+
       # Exercise the artifacts users install, independently of the editable
       # environment used by the source-tree gate above. The core wheel is
       # installed alone first: the calculation half must stand up without the
@@ -93,9 +97,10 @@ jobs:
           io=(dist/fmri_qa_io-*.whl)
           cli=(dist/fmri_qa_cli-*.whl)
           report=(dist/fmri_qa_report-*.whl)
+          kit=(dist/mr_qa_report_kit-*.whl)
           test -f "${cli[0]}"
           uv venv --python 3.13 .venv-cli-smoke
-          uv pip install --python .venv-cli-smoke/bin/python "${core[0]}" "${io[0]}" "${report[0]}" "${cli[0]}"
+          uv pip install --python .venv-cli-smoke/bin/python "${core[0]}" "${io[0]}" "${kit[0]}" "${report[0]}" "${cli[0]}"
           .venv-cli-smoke/bin/fmri-qa --version
           .venv-cli-smoke/bin/fmri-qa-hilo --help > /dev/null
           .venv-cli-smoke/bin/fmri-qa-import --help > /dev/null
@@ -111,9 +116,10 @@ jobs:
         run: |
           core=(dist/fmri_qa_core-*.whl)
           report=(dist/fmri_qa_report-*.whl)
+          kit=(dist/mr_qa_report_kit-*.whl)
           test -f "${report[0]}"
           uv venv --python 3.13 .venv-report-smoke
-          uv pip install --python .venv-report-smoke/bin/python "${core[0]}" "${report[0]}"
+          uv pip install --python .venv-report-smoke/bin/python "${core[0]}" "${kit[0]}" "${report[0]}"
           # The report is a library: only the cli wheel owns the entry points.
           .venv-report-smoke/bin/python -c "from importlib.metadata import distribution; assert not distribution('fmri-qa-report').entry_points, 'the report wheel ships console scripts'"
           .venv-report-smoke/bin/python -c "from importlib.resources import files; assert files('fmriqa_report').joinpath('py.typed').is_file()"
@@ -131,10 +137,11 @@ jobs:
           io=(dist/fmri_qa_io-*.whl)
           cli=(dist/fmri_qa_cli-*.whl)
           report=(dist/fmri_qa_report-*.whl)
+          kit=(dist/mr_qa_report_kit-*.whl)
           launcher=(dist/fmri_qa_launcher-*.whl)
           test -f "${launcher[0]}"
           uv venv --python 3.13 .venv-launcher-smoke
-          uv pip install --python .venv-launcher-smoke/bin/python "${core[0]}" "${io[0]}" "${cli[0]}" "${report[0]}" "${launcher[0]}"
+          uv pip install --python .venv-launcher-smoke/bin/python "${core[0]}" "${io[0]}" "${cli[0]}" "${kit[0]}" "${report[0]}" "${launcher[0]}"
           .venv-launcher-smoke/bin/fmri-qa-run --version
           .venv-launcher-smoke/bin/fmri-qa-run -h > /dev/null
           .venv-launcher-smoke/bin/python -c "from importlib.resources import files; assert files('fmriqa_launcher').joinpath('py.typed').is_file()"
@@ -145,12 +152,13 @@ jobs:
           core=(dist/fmri_qa_core-*.whl)
           io=(dist/fmri_qa_io-*.whl)
           report=(dist/fmri_qa_report-*.whl)
+          kit=(dist/mr_qa_report_kit-*.whl)
           web=(dist/fmri_qa_web-*.whl)
           test -f "${web[0]}"
           # Python 3.14, the interpreter Pyodide ships, not the 3.13 the other wheels run on.
           uv python install 3.14
           uv venv --python 3.14 .venv-web-smoke
-          uv pip install --python .venv-web-smoke/bin/python "${core[0]}" "${io[0]}" "${report[0]}" "${web[0]}"
+          uv pip install --python .venv-web-smoke/bin/python "${core[0]}" "${io[0]}" "${kit[0]}" "${report[0]}" "${web[0]}"
           .venv-web-smoke/bin/python -c "from importlib.resources import files; assert files('fmriqa_web').joinpath('py.typed').is_file()"
           .venv-web-smoke/bin/python -c "import fmriqa_web, fmriqa_web.bridge, fmriqa_web.document, fmriqa_web.exceptions, fmriqa_web.naming, fmriqa_web.series"
           # The browser seam, checked against the installed artifact: no commands, no launcher, no analysis file.

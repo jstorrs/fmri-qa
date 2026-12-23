@@ -8,6 +8,15 @@ versioning when the first stable public interface is released.
 
 ### Added
 
+- **Review and finalize a saved HTML report.** **Review report** adds an
+  inspector's name, an assessment and remarks on each section. **Finalize
+  report** downloads a dated copy without scripts. The browser asks before
+  discarding unsaved remarks, and the measurements stay unchanged.
+- **Summary and full print layouts.** The summary keeps the metrics, any warning
+  and the inspector's remarks. Both layouts work without JavaScript.
+- **The report's base stylesheet, print layouts and review now come from
+  `mr-qa-report-kit`**, a package shared with acr-mr-qa. `fmri-qa-report`
+  requires it. `uv` installs it from its GitHub release.
 - **One function now serializes the `--json` envelope, and its error entries
   are a type.** `fmriqa.analysis.record.document_text` and `ScanError` are new;
   the command line and the page both write the envelope through

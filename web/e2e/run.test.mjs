@@ -180,7 +180,7 @@ for (const name of selectedBrowsers()) {
       const html = saved[`${want.stem}.html`].toString('utf8');
       assert.match(html, /^<!DOCTYPE html>/i);
       assert.equal(html.match(/<title>([^<]*)<\/title>/)?.[1], `${escapeHtml(want.stem)} · fMRI QA`, 'the page title is the stem');
-      assert.ok(!/<script/i.test(html), 'the report holds no script');
+      assert.equal(html.match(/<script>/g)?.length, 1, 'the review script is the only one');
 
       await page.click(`#results-body tr[data-stem="${want.stem}"] button[data-action="preview"]`);
       const frame = await page.evaluate(() => {

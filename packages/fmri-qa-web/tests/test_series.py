@@ -43,12 +43,13 @@ def test_a_phantom_gives_the_record_the_cli_would_write(phantom_bytes) -> None:
     assert result.warnings == ()
 
 
-def test_the_page_is_titled_by_the_stem_and_carries_no_script(phantom_bytes) -> None:
+def test_the_page_is_titled_by_the_stem_and_can_be_reviewed(phantom_bytes) -> None:
     result = analyze_series(*phantom_bytes, stem="my_series", settings=_SMALL_ROI)
 
     assert isinstance(result, SeriesReport)
     assert "<title>my_series" in result.html
-    assert "<script" not in result.html
+    assert result.html.count("<script>") == 1
+    assert "Finalize report" in result.html
 
 
 def test_a_missing_sidecar_is_a_warning_not_a_failure(phantom_bytes) -> None:

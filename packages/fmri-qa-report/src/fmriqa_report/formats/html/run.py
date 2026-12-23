@@ -1,15 +1,16 @@
 """Compose one self-contained, offline HTML page from a completed analysis file.
 
-The stylesheet is inlined and every figure is embedded as a ``data:`` URI, so
-the page opens from ``file://`` with no network or sibling asset. A physicist
-can double-click it, email it or drop it into their own website.
+The stylesheet and the review script are inlined and every figure is embedded as
+a ``data:`` URI, so the page opens from ``file://`` with no network or sibling
+asset. A physicist can double-click it, email it or drop it into their own
+website.
 """
 
-import html
 import math
-from base64 import b64encode
 from pathlib import Path
 from string import Template
+
+import mrqa_report_kit as kit
 
 from fmriqa.analysis import Measurements, QAAnalysis
 
@@ -40,8 +41,8 @@ def render_run_page(
 ) -> str:
     """Return one complete, self-contained HTML document for ``analysis``.
 
-    The stylesheet is inlined and every figure is a ``data:`` URI, so the page
-    needs no companion file.
+    The page needs no companion file. It reads and prints in full without
+    scripts; the one it carries lets an inspector add remarks.
     """
     page_title = (
         title or analysis.provenance.scan or Path(analysis.provenance.source).name
@@ -50,8 +51,10 @@ def render_run_page(
     rendered_figures = render_figures(analysis, theme=theme)
     figures_image, figures_stability = _figures(rendered_figures)
     values = {
-        "title": _text(page_title),
+        "title": kit.escape(page_title),
         "stylesheet": resources.read_stylesheet(),
+        "controls": kit.controls(),
+        "review": kit.review_script(),
         "subline": _subline(analysis),
         "idblock": _idblock(analysis),
         "nav": _nav(),
@@ -68,7 +71,7 @@ def render_run_page(
 
 
 def _subline(analysis: QAAnalysis) -> str:
-    return _text(acquisition_line(analysis))
+    return kit.escape(acquisition_line(analysis))
 
 
 def _idblock(analysis: QAAnalysis) -> str:
@@ -78,28 +81,19 @@ def _idblock(analysis: QAAnalysis) -> str:
         ("Coil", prov.coil or "Unknown"),
         ("Acquired", prov.datetime or "Unknown"),
     )
-    return "\n".join(
-        f"<div><dt>{_text(label)}</dt><dd>{_text(value)}</dd></div>"
-        for label, value in rows
-    )
+    return kit.id_block(rows)
 
 
 def _nav() -> str:
-    links = [
-        ("#metrics", "Metrics"),
-        ("#figures", "Figures"),
-        ("#acquisition", "Acquisition"),
-        ("#methods", "Definitions"),
-        ("#provenance", "Provenance"),
-    ]
-    return "\n    ".join(
-        f'<a href="{_text(href)}">{_text(label)}</a>' for href, label in links
+    return kit.nav_links(
+        [
+            ("#metrics", "Metrics"),
+            ("#figures", "Figures"),
+            ("#acquisition", "Acquisition"),
+            ("#methods", "Definitions"),
+            ("#provenance", "Provenance"),
+        ]
     )
-
-
-def _figure_src(rendered: RenderedFigure) -> str:
-    """Return the complete, self-contained ``data:`` source for one figure."""
-    return "data:image/svg+xml;base64," + b64encode(rendered.svg).decode("ascii")
 
 
 def _notices(analysis: QAAnalysis) -> str:
@@ -107,7 +101,8 @@ def _notices(analysis: QAAnalysis) -> str:
     if notes:
         return (
             '<p class="note alert"><span class="pill warn">Warning</span> '
-            f"<strong>Localization or clipping warning.</strong> {_text(notes)}</p>"
+            "<strong>Localization or clipping warning.</strong> "
+            f"{kit.escape(notes)}</p>"
         )
     return '<p class="note">No localization or clipping warnings were recorded.</p>'
 
@@ -122,24 +117,20 @@ def _metric_tile(doc: MetricDoc, measurements: Measurements) -> str:
     if math.isfinite(value):
         unit = doc.unit_for(measurements)
         number = doc.number(measurements)
-        value_html = f"{number}<small>{_text(unit)}</small>" if unit else number
-        note_html = _text(doc.definition)
+        value_html = f"{number}<small>{kit.escape(unit)}</small>" if unit else number
+        note_html = kit.escape(doc.definition)
     else:
         value_html = "—"
         note_html = (
-            f'<span class="pill muted">{_text(_UNAVAILABLE)}</span> '
-            f"{_text(doc.definition)}"
+            f'<span class="pill muted">{kit.escape(_UNAVAILABLE)}</span> '
+            f"{kit.escape(doc.definition)}"
         )
     return (
-        f'<div class="tile metric" id="metric-{_text(doc.name)}">'
-        f'<span class="k">{_text(doc.label)}</span>'
+        f'<div class="tile metric" id="metric-{kit.escape(doc.name)}">'
+        f'<span class="k">{kit.escape(doc.label)}</span>'
         f'<span class="v num">{value_html}</span>'
         f'<span class="n">{note_html}</span></div>'
     )
-
-
-def _kv_row(label: str, value: object) -> str:
-    return f'<tr><th scope="row">{_text(label)}</th><td>{_text(value)}</td></tr>'
 
 
 def _acquisition(analysis: QAAnalysis) -> str:
@@ -166,21 +157,12 @@ def _acquisition(analysis: QAAnalysis) -> str:
             else f"Axis {settings.pe_axis_override}",
         ),
     )
-    return "\n".join(_kv_row(label, value) for label, value in rows)
+    return "\n".join(kit.kv_row(label, value) for label, value in rows)
 
 
 def _figure(rendered: RenderedFigure) -> str:
     asset = rendered.asset
-    name = _text(asset.name)
-    title = _text(asset.title)
-    return (
-        f'<figure class="fig" id="fig-{name}"><div class="plate" id="plate-{name}">'
-        f'<a class="zoom" href="#fig-{name}" aria-label="Enlarge {title}">'
-        f'<img src="{_figure_src(rendered)}" alt="{title}"></a>'
-        f'<a class="zoom close" href="#plate-{name}" aria-label="Close {title}"></a>'
-        f"</div><figcaption><strong>{title}</strong>"
-        f"<span>{_text(asset.description)}</span></figcaption></figure>"
-    )
+    return kit.figure(asset.name, asset.title, asset.description, rendered.svg)
 
 
 def _figures(rendered_figures: tuple[RenderedFigure, ...]) -> tuple[str, str]:
@@ -196,9 +178,9 @@ def _figures(rendered_figures: tuple[RenderedFigure, ...]) -> tuple[str, str]:
 
 def _methods() -> str:
     return "\n".join(
-        f'<details class="method"><summary>{_text(doc.label)}</summary>'
-        f"<p><strong>Definition:</strong> {_text(doc.definition)}</p>"
-        f"<p><strong>Method:</strong> {_text(doc.method)}</p></details>"
+        f'<details class="method"><summary>{kit.escape(doc.label)}</summary>'
+        f"<p><strong>Definition:</strong> {kit.escape(doc.definition)}</p>"
+        f"<p><strong>Method:</strong> {kit.escape(doc.method)}</p></details>"
         for doc in METRIC_DOCS
     )
 
@@ -222,12 +204,8 @@ def _provenance(analysis: QAAnalysis, report_version: str) -> str:
             f"fmri-qa-report {report_version}" if report_version else "Unknown",
         ),
     )
-    return "\n".join(_kv_row(label, value) for label, value in rows)
+    return "\n".join(kit.kv_row(label, value) for label, value in rows)
 
 
 def _unknown(value: object | None) -> object:
     return "Unknown" if value is None else value
-
-
-def _text(value: object) -> str:
-    return html.escape(str(value), quote=True)
