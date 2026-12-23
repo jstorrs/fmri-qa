@@ -1,6 +1,5 @@
 """The exception contract: every promised error, and its dual catchability."""
 
-
 import pytest
 
 from fmriqa_launcher.exceptions import LauncherError, RequestError, SessionError
