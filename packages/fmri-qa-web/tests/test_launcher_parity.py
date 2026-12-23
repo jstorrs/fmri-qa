@@ -10,11 +10,13 @@ from pathlib import Path
 import pytest
 from mrqa_scan_kit.convert.runner import find_dcm2niix
 from mrqa_scan_kit.convert.session import import_dicom
+from mrqa_scan_kit.page.naming import name_outputs
+from mrqa_scan_kit.page.series import SeriesReport
 
 import fmriqa_io
 from fmriqa.analysis.record import metric_record
 from fmriqa_launcher import Published, RunRequest, run_session
-from fmriqa_web import SeriesReport, analyze_series, name_outputs
+from fmriqa_web import analyze_series
 
 STUDY = Path(fmriqa_io.__file__).parents[2] / "tests" / "fixtures" / "dicom-qa"
 STEM = "20260909_143012_s002_QA_EPI_ISO"

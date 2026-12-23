@@ -1,10 +1,7 @@
 """The exception contract: every promised error, and its dual catchability."""
 
-from importlib.metadata import PackageNotFoundError
-
 import pytest
 
-from fmriqa_launcher import version as version_module
 from fmriqa_launcher.exceptions import LauncherError, RequestError, SessionError
 from fmriqa_launcher.version import launcher_version
 
@@ -27,13 +24,3 @@ def test_session_error_is_a_launcher_error() -> None:
 
 def test_launcher_version_returns_a_non_empty_string() -> None:
     assert launcher_version()
-
-
-def test_launcher_version_falls_back_when_not_installed(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def _raise(_name: str) -> str:
-        raise PackageNotFoundError
-
-    monkeypatch.setattr(version_module, "version", _raise)
-    assert launcher_version() == "unknown"

@@ -13,11 +13,11 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from mrqa_scan_kit.documents import document_text
 
 import fmriqa as q
 import fmriqa_cli as cli
 import fmriqa_io
-from fmriqa.analysis.record import document_text
 from fmriqa_cli import qa, table
 from fmriqa_cli.arguments import attributed_warnings
 

@@ -47,7 +47,7 @@ From the repo root:
   `scikit-image`, `packaging`, `matplotlib`, `cycler`), from `cdn.jsdelivr.net/pyodide/v314.0.7/full/`, each checked
   against the lock's sha256;
 - nibabel, which Pyodide does not ship, and
-  mr-qa-report-kit and mr-qa-scan-kit, the report and import code
+  mr-qa-report-kit, mr-qa-scan-kit and mr-qa-phantom-kit, the code
   [shared with acr-mr-qa](https://github.com/jstorrs/mr-qa-common): the wheels and sha256s the root `uv.lock` pins;
 - the four workspace wheels (`fmri-qa-core`, `-io`, `-report`, `-web`), built with `uv build`.
 
@@ -89,7 +89,7 @@ The e2e browsers are dicom-util's (`~/.cache/dicom-util/browsers`, same override
    `jsnull`.
 6. `loadPackage` loads every vendored Pyodide package by its lock-file name. It never rejects, so the worker fails the
    `packages` stage itself, naming every package missing from `loadedPackages` and each message `errorCallback`
-   collected. `unpackArchive(…, "whl", {extractDir})` unpacks nibabel, the two shared wheels and the four workspace wheels into site-packages
+   collected. `unpackArchive(…, "whl", {extractDir})` unpacks nibabel, the three shared wheels and the four workspace wheels into site-packages
    (`sysconfig.get_path("purelib")`), where `loadPackage` puts the others. The default is the working directory,
    which is importable only through `sys.path[0] == ""`; an `os.chdir` would break both imports and
    `importlib.metadata` versions. The worker then imports `fmriqa_web.bridge` and touches `fmriqa.analyze` (fmriqa's root
@@ -228,7 +228,7 @@ sequence is web-kit's `drive.ts`, with no DOM, and `src/shell/run.ts` wires it t
 
 1. Each series is converted in turn (`runOne`). A series is `queued`, `converting`, then `converted`, `failed` or
    `cancelled`. A converted series gives one result per NIfTI: the `.nii.gz` with its `<stem>.json` sidecar and any other
-   `<stem>.*` file as a companion, grouped as `fmriqa_io`'s `filing.plan_names` does. A file that belongs to no NIfTI
+   `<stem>.*` file as a companion, grouped as `mrqa_scan_kit`'s `filing.plan_names` does. A file that belongs to no NIfTI
    is dropped, as the native import drops it.
 2. **dcm2niix's `-w 2` suffix.** Native dcm2niix converts a study in one go, and when a series' NIfTI name is taken it
    writes the first free of `<stem>a` .. `<stem>y`, and fails the series when none is ("Too many NIFTI images with the

@@ -2,12 +2,12 @@
 
 This is the deterministic test and doc phantom, shipped so they all measure
 against one definition. It is a uniform disk rendered from its exact k-space
-(see `kspace`, after Guerquin-Kern et al. [1]_), with seeded complex k-space
-noise, so its magnitude image has the edges, Gibbs ringing and Rayleigh air
-background a scanner gives. An N/2 ghost, a linear signal drift and a
-frame-to-frame gain fluctuation can be added the way an acquisition produces
-them, and the disk can be resized. `synthetic_series` is the raw array.
-`phantom_scan` is the `QAScan` that loading the file
+(see `mrqa_phantom_kit.kspace`, after Guerquin-Kern et al. [1]_), with seeded
+complex k-space noise, so its magnitude image has the edges, Gibbs ringing and
+Rayleigh air background a scanner gives. An N/2 ghost, a linear signal drift
+and a frame-to-frame gain fluctuation can be added the way an acquisition
+produces them, and the disk can be resized. `synthetic_series` is the raw
+array. `phantom_scan` is the `QAScan` that loading the file
 `fmriqa_io.testing.write_phantom` writes gives back, built without touching a
 file. A parity test in `fmri-qa-io` pins the two together.
 
@@ -23,11 +23,18 @@ References
 import math
 
 import numpy as np
+from mrqa_phantom_kit.kspace import (
+    Component,
+    Disk,
+    Grid,
+    kspace_noise,
+    object_spectrum,
+    reconstruct,
+)
 
 from ..load.metadata import ScanMeta
 from ..load.scan import QAScan
 from ..types import FloatArray
-from .kspace import Component, Disk, Grid, kspace_noise, object_spectrum, reconstruct
 
 #: Image noise std per real and imaginary part, in signal units, before any
 #: smoothing. Unsmoothed, the magnitude background is then Rayleigh, of mean

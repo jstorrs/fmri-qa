@@ -8,12 +8,9 @@ printing a version would import numpy, scipy and scikit-image. Here it
 imports only `importlib.metadata`.
 """
 
-from importlib.metadata import PackageNotFoundError, version
+from mrqa_scan_kit.versions import installed_version
 
 
 def core_version() -> str:
     """Read the installed `fmri-qa-core` version; "unknown" from a source tree."""
-    try:
-        return version("fmri-qa-core")
-    except PackageNotFoundError:
-        return "unknown"
+    return installed_version("fmri-qa-core")

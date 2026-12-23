@@ -6958,6 +6958,34 @@ the PDDL version 1.0 available at http://opendatacommons.org/licenses/pddl/1.0/
 is courtesy of the University of Massachusetts Medical School, also released
 under the PDDL.
 
+## mr-qa-phantom-kit 0.1.0
+Licence: MIT (License-Expression)
+Source: the licence files in mr_qa_phantom_kit-0.1.0-py3-none-any.whl
+
+### mr_qa_phantom_kit-0.1.0.dist-info/licenses/LICENSE
+
+MIT License
+
+Copyright (c) 2026 Judd Storrs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## mr-qa-report-kit 0.1.0
 Licence: MIT (License-Expression)
 Source: the licence files in mr_qa_report_kit-0.1.0-py3-none-any.whl
@@ -6986,11 +7014,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## mr-qa-scan-kit 0.1.0
+## mr-qa-scan-kit 0.2.0
 Licence: MIT (License-Expression)
-Source: the licence files in mr_qa_scan_kit-0.1.0-py3-none-any.whl
+Source: the licence files in mr_qa_scan_kit-0.2.0-py3-none-any.whl
 
-### mr_qa_scan_kit-0.1.0.dist-info/licenses/LICENSE
+### mr_qa_scan_kit-0.2.0.dist-info/licenses/LICENSE
 
 MIT License
 

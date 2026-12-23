@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from mrqa_phantom_kit.kspace import Component, Disk, Grid, object_spectrum, reconstruct
 
 import fmriqa as q
 from fmriqa.testing import (
@@ -11,7 +12,6 @@ from fmriqa.testing import (
     phantom_scan,
     synthetic_series,
 )
-from fmriqa.testing.kspace import Component, Disk, Grid, object_spectrum, reconstruct
 
 
 def test_the_series_is_float64_in_the_requested_shape() -> None:

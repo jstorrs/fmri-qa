@@ -3,13 +3,14 @@
 import warnings
 
 import pytest
+from mrqa_scan_kit.page.series import SeriesFailure, SeriesReport
 
 import fmriqa
 from fmriqa import AnalysisSettings
 from fmriqa.analysis.record import metric_record
 from fmriqa.validation import MIN_ANALYSIS_FRAMES
 from fmriqa_io.decode import scan_from_bytes
-from fmriqa_web import SeriesFailure, SeriesReport, analyze_series
+from fmriqa_web import analyze_series
 
 # The 32-pixel phantom is too small for the default 21x21 ROI to fit its disc.
 _SMALL_ROI = AnalysisSettings(roi_size=9)
