@@ -2,8 +2,8 @@
 
 from collections.abc import Mapping
 
-from fmriqa_io.convert import filing
-from fmriqa_io.paths import NIFTI_SUFFIXES, nifti_stem
+from mrqa_scan_kit.convert import filing
+from mrqa_scan_kit.paths import NIFTI_SUFFIXES, nifti_stem
 
 from .exceptions import NameCollisionError
 

@@ -23,13 +23,14 @@ usable without a filesystem. This package is only the container they travel in.
 import json
 from pathlib import Path
 
+from mrqa_scan_kit.rename import atomic_file
+
 from fmriqa.analysis.serialize.compose import compose
 from fmriqa.analysis.serialize.decompose import decompose
 from fmriqa.analysis.validation import validate_analysis, validate_document
 from fmriqa.analysis.values import QAAnalysis
 from fmriqa.exceptions import InvalidAnalysisFileError
 
-from ..rename import atomic_file
 from . import netcdf
 
 __all__ = ["load_analysis", "save_analysis"]

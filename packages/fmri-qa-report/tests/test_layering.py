@@ -117,11 +117,11 @@ def test_the_check_would_catch_any_io_import() -> None:
     tree = ast.parse(
         "import fmriqa_io\n"
         "from fmriqa_io import load_analysis\n"
-        "from fmriqa_io.rename import atomic_file\n"
+        "from fmriqa_io.analysis_file import load_analysis\n"
     )
     assert _fmriqa_imports(tree) - ALLOWED == {
         "fmriqa_io",
-        "fmriqa_io.rename",
+        "fmriqa_io.analysis_file",
     }
 
 
@@ -235,8 +235,8 @@ def test_the_runtime_probe_would_see_a_forbidden_module(tmp_path: Path) -> None:
     stub = tmp_path / "fmriqa_io"
     stub.mkdir()
     (stub / "__init__.py").write_text("")
-    (stub / "rename.py").write_text("")
+    (stub / "load.py").write_text("")
 
-    probed = _probe("fmriqa_io.rename", path=tmp_path)
+    probed = _probe("fmriqa_io.load", path=tmp_path)
 
-    assert "fmriqa_io.rename" in probed["forbidden"]
+    assert "fmriqa_io.load" in probed["forbidden"]

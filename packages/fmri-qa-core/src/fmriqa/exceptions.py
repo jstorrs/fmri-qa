@@ -1,49 +1,26 @@
 """Exception hierarchy for fmriqa.
 
-`FmriqaError` is the error contract: catch it to catch anything the package
-raises, including future subclasses. Each subclass also inherits the natural
-stdlib type (`ValueError`) so code that already catches that keeps working (see
+`MrQaError` is the error contract: catch it to catch anything the package
+raises, including future subclasses. It comes from `mrqa_scan_kit`, with the
+errors acr-mr-qa raises too. Each subclass also inherits the natural stdlib type
+(`ValueError`) so code that already catches that keeps working (see
 style/exceptions.md).
 """
 
-from collections.abc import Sequence
 from pathlib import Path
 
+from mrqa_scan_kit.exceptions import InvalidChoiceError, InvalidScanError, MrQaError
 
-class FmriqaError(Exception):
-    """Base exception for fmriqa; catch it to catch any error the package raises."""
-
-
-class InvalidChoiceError(FmriqaError, ValueError):
-    """A parameter was given a value outside its permitted set.
-
-    Also a `ValueError`, the natural stdlib type for a bad argument value.
-    Carries the offending `name`/`value` and the permitted `choices` so a caller
-    can react programmatically, not only print.
-    """
-
-    def __init__(self, name: str, value: object, choices: Sequence[object]) -> None:
-        super().__init__(f"unknown {name} {value!r}; choose from {tuple(choices)}")
-        self.name = name
-        self.value = value
-        self.choices = tuple(choices)
+__all__ = [
+    "IncompatibleScansError",
+    "InvalidAnalysisFileError",
+    "InvalidChoiceError",
+    "InvalidScanError",
+    "MrQaError",
+]
 
 
-class InvalidScanError(FmriqaError, ValueError):
-    """A scan or analysis parameter cannot produce valid QA metrics.
-
-    ``field`` identifies the invalid input, ``value`` preserves the value a
-    caller may want to inspect, and ``reason`` states the violated contract.
-    """
-
-    def __init__(self, field: str, value: object, reason: str) -> None:
-        super().__init__(f"invalid {field} {value!r}: {reason}")
-        self.field = field
-        self.value = value
-        self.reason = reason
-
-
-class IncompatibleScansError(FmriqaError, ValueError):
+class IncompatibleScansError(MrQaError, ValueError):
     """A high/low flip-angle scan pair cannot be combined.
 
     Raised when the two scans differ in geometry or acquisition settings, or
@@ -68,7 +45,7 @@ class IncompatibleScansError(FmriqaError, ValueError):
         self.reason = reason
 
 
-class InvalidAnalysisFileError(FmriqaError, ValueError):
+class InvalidAnalysisFileError(MrQaError, ValueError):
     """An analysis file on disk cannot be read back, or would not be.
 
     Raised by `fmriqa_io.load_analysis` for a file that is not an analysis file

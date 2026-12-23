@@ -1,7 +1,7 @@
 # fmri-qa-io
 
 The file formats and filesystem IO for [fmri-qa](../../README.md): reading
-scans, the `.qa.nc` analysis file, and DICOM import.
+scans and the `.qa.nc` analysis file.
 
 [`fmri-qa-core`](../fmri-qa-core) stays pure, with no filesystem or
 native-library dependency, so it can run in the browser under Pyodide. Anything
@@ -29,25 +29,25 @@ same = fmriqa_io.load_analysis("qa.nc")
   sidecar with the same stem, and return a `fmriqa.QAScan`.
 - `scan_from_bytes(nifti, sidecar)`: the same decode from bytes. It is what a
   browser page calls with the bytes of a dropped file. `fmriqa_io.decode` imports
-  only the standard library, numpy, nibabel and core, so it works under Pyodide.
+  only the standard library, numpy, nibabel, core and the pure modules of
+  `mrqa_scan_kit`, so it works under Pyodide.
 - `save_analysis(analysis, path)` and `load_analysis(path)`: the analysis file as one
   netCDF-4 file, written through `netCDF4`. The analysis file's schema (compose,
   decompose, validation) is core's. This package is only the container.
-- `import_dicom(source, destination, ...)`: run dcm2niix over a DICOM directory
-  and file each series under `destination`, named from its metadata. It raises
-  `ConversionError` when conversion fails.
 
-Also here: `fmriqa_io.rename` (atomic file writes and directory moves, retried where Windows refuses a rename),
-`fmriqa_io.paths` (the NIfTI stem and sidecar rules), `fmriqa_io.path_arguments`
-(wildcard expansion for command lines), and `fmriqa_io.testing.write_phantom`
-(a synthetic phantom NIfTI and sidecar for tests and docs).
+Also here: `fmriqa_io.testing.write_phantom` (a synthetic phantom NIfTI and
+sidecar for tests and docs).
+
+DICOM import, NIfTI decoding, atomic file writes and the path helpers are in
+[mr-qa-scan-kit](https://github.com/jstorrs/mr-qa-common/tree/main/packages/mr-qa-scan-kit),
+shared with acr-mr-qa.
 
 ## Dependencies
 
-numpy, nibabel and `fmri-qa-core`. `netCDF4` and `dcm2niix` are native, so both
-are declared with `sys_platform != 'emscripten'` and a browser install skips
-them. There the analysis file container and DICOM import are unavailable, and
-`scan_from_bytes` still works.
+numpy, nibabel, `mr-qa-scan-kit` and `fmri-qa-core`. `netCDF4` is native, so it is
+declared with `sys_platform != 'emscripten'` and a browser install skips it.
+There the analysis file container is unavailable, and `scan_from_bytes` still
+works.
 
 The package root is lazy. Importing a Pyodide-safe submodule never imports the
 filesystem-bound ones.

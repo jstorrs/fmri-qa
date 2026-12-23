@@ -5,7 +5,7 @@ that provides the last-resort estimate. The BIDS sidecar comes first (see the
 project notes). Within it, dcm2niix's own conclusions (`PhaseEncodingDirection`,
 then `PhaseEncodingAxis`) come before the raw DICOM row/col tag. The NIfTI
 `dim_info` phase field is the last header answer, read by
-`fmriqa_io.decode.nifti.pe_axis_from_header`. `fmriqa_io.decode.scan` tries them
+`fmriqa_io.decode.header.pe_axis_from_header`. `fmriqa_io.decode.scan` tries them
 in that order and leaves the axis unresolved if none answers, for
 `pipeline.run_qa` to estimate from the Nyquist ghost.
 
@@ -14,8 +14,10 @@ legitimately name the through-plane axis. `fmriqa.types.in_plane` is the single
 point that narrows one to the `PeAxis` the pipeline measures on.
 """
 
+from mrqa_scan_kit.types import Sidecar
+
 from ..exceptions import InvalidScanError
-from ..types import PeAxis, PeLabel, Sidecar
+from ..types import PeAxis, PeLabel
 
 __all__ = [
     "pe_axis_from_sidecar",
@@ -53,7 +55,7 @@ _BIDS_AXES: dict[str, int] = {"i": 0, "i-": 0, "j": 1, "j-": 1, "k": 2, "k-": 2}
 # Both outrank `InPlanePhaseEncodingDirectionDICOM`, DICOM (0018,1312) verbatim
 # in row/col image terms. Turning that into an array axis needs the mapping
 # `PE_ROWCOL` records as verified on one vendor and orientation. Preferring
-# dcm2niix's fields is the same choice `fmriqa_io.convert` makes. The synthetic
+# dcm2niix's fields is the same choice `mrqa_scan_kit.convert` makes. The synthetic
 # study in fmri-qa-io's `tests/fixtures/dicom` has only `PhaseEncodingAxis`, since
 # it has no CSA header to determine polarity from.
 _SIDECAR_PE_FIELDS = ("PhaseEncodingDirection", "PhaseEncodingAxis")

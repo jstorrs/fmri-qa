@@ -67,6 +67,13 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **DICOM import, NIfTI decoding and the error classes now come from
+  `mr-qa-scan-kit`**, a package shared with acr-mr-qa. Import from
+  `mrqa_scan_kit` what `fmriqa.convert`, `fmriqa.warn`, `fmriqa_io.convert`,
+  `fmriqa_io.paths`, `fmriqa_io.path_arguments` and `fmriqa_io.rename` held.
+  `MrQaError` replaces `FmriqaError`.
+- **An import stops when a sidecar it finds cannot be read**, instead of
+  ignoring the sidecar.
 - **Saved files are read only in their current format.** An analysis file
   (`.qa.nc`), a record (`.qa.json`) or a saved browser session from another
   version is refused with its version number. Analyze the scans again to replace

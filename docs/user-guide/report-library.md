@@ -5,14 +5,14 @@ The `fmri-qa-report` command loads an analysis file, renders it with
 returns. `fmriqa_report` itself neither reads nor writes any file, so loading
 and writing are left to the caller. An analysis file is loaded with
 `fmriqa_io.load_analysis`, which reads every file the command accepts (see
-{doc}`/user-guide/analysis-file`). `fmriqa_io.rename.write_text_atomically`
+{doc}`/user-guide/analysis-file`). `mrqa_scan_kit.rename.write_text_atomically`
 writes the page as the command does: through a temporary file that is moved into
 place, with missing parent directories created, so that a reader never observes
 a partial page.
 
 ```python
 from fmriqa_io import load_analysis
-from fmriqa_io.rename import write_text_atomically
+from mrqa_scan_kit.rename import write_text_atomically
 from fmriqa_report import Theme, render_run_page
 
 analysis = load_analysis("qa.nc")

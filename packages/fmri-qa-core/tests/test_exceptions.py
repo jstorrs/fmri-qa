@@ -7,9 +7,9 @@ import pytest
 
 import fmriqa as q
 from fmriqa.exceptions import (
-    FmriqaError,
     IncompatibleScansError,
     InvalidChoiceError,
+    MrQaError,
 )
 from fmriqa.hilo.compatibility import require_compatible_scans
 from fmriqa.prep.detrend import Detrender
@@ -35,7 +35,7 @@ def test_resolve_roi_rejects_unknown_center() -> None:
 
 
 def test_invalid_choice_is_fmriqa_error_and_value_error() -> None:
-    with pytest.raises(FmriqaError) as info:
+    with pytest.raises(MrQaError) as info:
         Detrender.for_series(np.zeros((2, 2, 10)), 2.0, "bogus")  # type: ignore[arg-type]
     assert isinstance(info.value, ValueError)
 

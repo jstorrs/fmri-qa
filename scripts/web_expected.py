@@ -19,8 +19,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import fmriqa_io
-from fmriqa_io.convert.dcm2niix import find_dcm2niix
+from mrqa_scan_kit.convert.runner import find_dcm2niix
+from mrqa_scan_kit.convert.session import import_dicom
+
 from fmriqa_web import SeriesReport, analyze_series, name_outputs
 
 __all__ = ["OUTPUT", "STUDIES", "main", "render"]
@@ -41,7 +42,7 @@ def expected(study: Path, binary: Path) -> list[dict[str, object]]:
     """
     with TemporaryDirectory() as tmp:
         raw = Path(tmp)
-        fmriqa_io.import_dicom(study, raw, binary=binary, names="dcm2niix")
+        import_dicom(study, raw, binary=binary, names="dcm2niix")
         files = {path.name: path.read_bytes() for path in sorted(raw.iterdir())}
     filed = name_outputs(files)
     renamed = {filed.get(name, name): data for name, data in files.items()}

@@ -9,10 +9,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from mrqa_scan_kit.testing import fake_dcm2niix_script
 
 import fmriqa as q
 from fmriqa.testing import phantom_scan
-from fmriqa_io.testing import fake_dcm2niix_script, write_phantom
+from fmriqa_io.testing import write_phantom
 
 WriteScan = Callable[..., str]
 FakeDcm2niix = Callable[..., Path]

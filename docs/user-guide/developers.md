@@ -12,7 +12,7 @@ kept separate, and the applications are built on both.
 | Package | Import | Does | Needs |
 | --- | --- | --- | --- |
 | `fmri-qa-core` | `fmriqa` | the metrics, the pipeline, and the analysis file they produce. Pure calculation: it reads no files | numpy, scipy, scikit-image |
-| `fmri-qa-io` | `fmriqa_io` | scans (`load_scan`), the analysis file's netCDF-4 file (`save_analysis`, `load_analysis`), and DICOM import through dcm2niix (`import_dicom`) | core, nibabel, numpy; netCDF4 and dcm2niix outside a browser |
+| `fmri-qa-io` | `fmriqa_io` | scans (`load_scan`) and the analysis file's netCDF-4 file (`save_analysis`, `load_analysis`) | core, mr-qa-scan-kit, nibabel, numpy; netCDF4 outside a browser |
 | `fmri-qa-cli` | `fmriqa_cli` | the `fmri-qa`, `fmri-qa-hilo`, `fmri-qa-import` and `fmri-qa-report` commands | core, io, report |
 | `fmri-qa-report` | `fmriqa_report` | the figures and the HTML report, rendered from an analysis file. A library: its command is in `fmri-qa-cli` | core, matplotlib |
 | `fmri-qa-launcher` | `fmriqa_launcher` | `fmri-qa-run` and the desktop panel | cli, core, io, report; the standard library's `tkinter` for the panel |
@@ -138,7 +138,7 @@ wording, `panels` draws the matplotlib figures, and `formats/` holds one driver
 per output format, of which HTML is at present the only one. `theme` supplies
 the `Theme` with which the figures are drawn. The package writes no file:
 `render_run_page` returns the page as a string, and the commands write it with
-`fmriqa_io.rename.write_text_atomically`.
+`mrqa_scan_kit.rename.write_text_atomically`.
 
 **The launcher.** `fmri-qa-launcher` neither computes nor draws anything itself.
 It sequences the import and then the analysis, archiving, rendering and

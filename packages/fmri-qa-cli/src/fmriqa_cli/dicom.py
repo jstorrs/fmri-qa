@@ -5,7 +5,7 @@ paths as positional arguments and a subcommand parser would change every
 existing invocation.
 
 It adds two things that are easy to get wrong running dcm2niix by hand: the
-flags that keep a series checkable (`convert.dcm2niix`, where `-l o` decides
+flags that keep a series checkable (`convert.flags`, where `-l o` decides
 whether the saturation check can see an ADC rail at all) and names that sort and
 read (`convert.naming`). `--filename` keeps dcm2niix's template language, and
 `--dcm2niix-arg` passes anything through.
@@ -16,10 +16,14 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-import fmriqa as q
-from fmriqa.convert.dcm2niix import DEFAULT_ANONYMIZE, DEFAULT_DEPTH, DEFAULT_TEMPLATE
-from fmriqa_io.convert.session import DEFAULT_NAMES, ImportResult, import_dicom
-from fmriqa_io.paths import NIFTI_SUFFIXES
+from mrqa_scan_kit.convert.flags import (
+    DEFAULT_ANONYMIZE,
+    DEFAULT_DEPTH,
+    DEFAULT_TEMPLATE,
+)
+from mrqa_scan_kit.convert.session import DEFAULT_NAMES, ImportResult, import_dicom
+from mrqa_scan_kit.paths import NIFTI_SUFFIXES
+from mrqa_scan_kit.types import ANONYMIZE_MODES, NAME_STYLES
 
 from .arguments import PrintVersion, attributed_warnings, positive_int
 
@@ -47,7 +51,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--names",
-        choices=q.NAME_STYLES,
+        choices=NAME_STYLES,
         default=DEFAULT_NAMES,
         help="'qa': <date>_<time>_s<NNN>_<description>, which sorts "
         "chronologically and pads the series number. 'dcm2niix': whatever "
@@ -67,7 +71,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--anonymize",
-        choices=q.ANONYMIZE_MODES,
+        choices=ANONYMIZE_MODES,
         default=DEFAULT_ANONYMIZE,
         help="Sidecar content: 'pii' strips the patient and keeps the dates "
         "(default, and what 'qa' names need), 'all' strips the dates too, "

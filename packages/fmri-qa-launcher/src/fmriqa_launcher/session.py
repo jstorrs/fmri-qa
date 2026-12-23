@@ -11,7 +11,7 @@ Staging is the system's temporary directory, not `output_dir`, which is often
 watched (OneDrive, a lab share with a sync client). A watcher uploads
 everything written there: dcm2niix's raw output, a scan under its pre-filing
 name, every `.tmp` before its rename. None of that is a result, and a busy
-watcher also refuses the next rename (see `fmriqa_io.rename`). So `output_dir`
+watcher also refuses the next rename (see `mrqa_scan_kit.rename`). So `output_dir`
 receives finished files only, once each. Staging is on another filesystem, so
 they arrive by copy, which is not atomic. The copy goes into a hidden sibling
 of the series directory, and that is renamed into place. This keeps the
@@ -34,11 +34,13 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from mrqa_scan_kit.convert.session import ImportedSeries, import_dicom
+from mrqa_scan_kit.exceptions import ConversionError
+from mrqa_scan_kit.paths import nifti_stem, sidecar_path
+from mrqa_scan_kit.rename import replace_patiently, write_text_atomically
+
 import fmriqa
 import fmriqa_io
-from fmriqa_io import ConversionError, ImportedSeries
-from fmriqa_io.paths import nifti_stem, sidecar_path
-from fmriqa_io.rename import replace_patiently, write_text_atomically
 from fmriqa_report.formats.html import render_run_page
 
 from .exceptions import SessionError
@@ -154,7 +156,7 @@ def _require_writable(output_dir: Path, notice: CleanupNoticeCallback) -> None:
     front with the operation publishing will use.
 
     Only the `mkdir` decides. In a watched directory removing the probe can be
-    refused for the reason a rename can (see `fmriqa_io.rename`), but the `mkdir`
+    refused for the reason a rename can (see `mrqa_scan_kit.rename`), but the `mkdir`
     already proved the directory writable, so that must not stop the run. It
     is logged by name like any other leftover.
     """
@@ -171,7 +173,7 @@ def _discard(directory: Path, notice: CleanupNoticeCallback) -> None:
 
     `ignore_errors` lets this run while an exception unwinds but would make a
     failure silent. Whatever holds a file open refuses an unlink as it refuses
-    a rename (see `fmriqa_io.rename`), leaving a randomly named directory that
+    a rename (see `mrqa_scan_kit.rename`), leaving a randomly named directory that
     nothing removes, holding a scan if it is staging. Nothing finished is ever
     in one, so the notice says it is safe to delete.
     """
@@ -205,7 +207,7 @@ def _run_in_staging(
     progress(Progress(Stage.IMPORT))
     import_dir = staging / "import"
     try:
-        result = fmriqa_io.import_dicom(
+        result = import_dicom(
             request.dicom_dir,
             import_dir,
             binary=request.dcm2niix,

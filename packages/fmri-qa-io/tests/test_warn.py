@@ -1,9 +1,9 @@
 """A warning core raises on io's behalf still names the caller's line.
 
 Loading a scan reads its sidecar through core's rules, which warn through
-`fmriqa.warn`. The call passes through
-`fmriqa_io` on the way, so its frames must be skipped as well as core's for the
-warning to land on the line that loaded the file.
+`mrqa_scan_kit.warn`. The call passes through `fmriqa_io` on the way, so its
+frames must be skipped as well as core's for the warning to land on
+the line that loaded the file.
 """
 
 import json

@@ -12,7 +12,7 @@ Pyodide's lock) and the four workspace wheels. This collects them into
 - The Pyodide packages are the dependency closure of `ROOTS` in that
   package's `pyodide-lock.json`, less `EXCLUDED`, downloaded from the matching
   CDN release and checked against the lock's sha256.
-- nibabel and mr-qa-report-kit (the report code shared with the sibling project)
+- nibabel, mr-qa-report-kit and mr-qa-scan-kit (shared with the sibling project)
   are the wheels `uv.lock` pins, checked against their hashes there.
 - The workspace wheels are built with `uv build`.
 
@@ -74,7 +74,7 @@ ROOTS = ("numpy", "scipy", "scikit-image", "packaging", "matplotlib", "cycler")
 # (web/THIRD_PARTY_NOTICES.md).
 EXCLUDED = frozenset({"setuptools"})
 # The other wheels the page runs, taken from the url and hash in `uv.lock`.
-LOCKED = ("nibabel", "mr-qa-report-kit")
+LOCKED = ("nibabel", "mr-qa-report-kit", "mr-qa-scan-kit")
 # The workspace distributions the page runs, in the order they are unpacked.
 WORKSPACE = ("fmri-qa-core", "fmri-qa-io", "fmri-qa-report", "fmri-qa-web")
 # The runtime files `loadPyodide` reads, and whether the page stores each

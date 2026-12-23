@@ -3,9 +3,10 @@
 from collections.abc import Sequence
 from importlib.metadata import PackageNotFoundError, version
 
+from mrqa_scan_kit.convert import flags
+
 from fmriqa import AnalysisSettings
 from fmriqa.analysis.record import JSON_SCHEMA_VERSION, ScanError, record_document
-from fmriqa.convert import dcm2niix
 
 from .series import SeriesFailure, SeriesReport, scan_name
 
@@ -50,7 +51,7 @@ def contract() -> dict[str, object]:
     each distribution ("unknown" from a bare source tree).
     """
     return {
-        "dcm2niix_flags": dcm2niix.flags(),
+        "dcm2niix_flags": flags.flags(),
         "json_schema_version": JSON_SCHEMA_VERSION,
         "versions": {name: _version(name) for name in _DISTRIBUTIONS},
     }

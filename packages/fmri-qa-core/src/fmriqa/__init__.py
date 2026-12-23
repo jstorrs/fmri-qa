@@ -40,11 +40,11 @@ if TYPE_CHECKING:
         build_analysis,
     )
     from .exceptions import (
-        FmriqaError,
         IncompatibleScansError,
         InvalidAnalysisFileError,
         InvalidChoiceError,
         InvalidScanError,
+        MrQaError,
     )
     from .hilo import (
         HILO_ERODE,
@@ -91,15 +91,11 @@ if TYPE_CHECKING:
     from .prep.scale import VoxelSize
     from .settings import AnalysisSettings
     from .types import (
-        ANONYMIZE_MODES,
         DETREND_METHODS,
         FBIRN_ROI_SIZE,
-        NAME_STYLES,
         PE_AXES,
         ROI_CENTER_MODES,
-        Anonymize,
         DetrendMethod,
-        NameStyle,
         PeAxis,
         RoiCenter,
     )
@@ -110,23 +106,19 @@ logging.getLogger(__name__).addHandler(logging.NullHandler())
 
 __all__ = [
     "ANALYSIS_SCHEMA_VERSION",
-    "ANONYMIZE_MODES",
     "DETREND_METHODS",
     "FBIRN_ROI_SIZE",
     "GHOST_RADIUS",
     "HILO_ERODE",
-    "NAME_STYLES",
     "PE_AXES",
     "ROI",
     "ROI_CENTER_MODES",
     "AnalysisSettings",
-    "Anonymize",
     "CenterOfMassResult",
     "ClipRail",
     "Curves",
     "DetrendMethod",
     "Detrender",
-    "FmriqaError",
     "GhostRegions",
     "GhostResult",
     "HiLoResult",
@@ -136,7 +128,7 @@ __all__ = [
     "InvalidScanError",
     "Measurements",
     "MotionResult",
-    "NameStyle",
+    "MrQaError",
     "OutlierResult",
     "PeAxis",
     "PhantomGeometry",
@@ -198,7 +190,7 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "build_analysis",
     ),
     ".exceptions": (
-        "FmriqaError",
+        "MrQaError",
         "IncompatibleScansError",
         "InvalidAnalysisFileError",
         "InvalidChoiceError",
@@ -248,15 +240,11 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
     ".settings": ("AnalysisSettings",),
     ".version": ("core_version",),
     ".types": (
-        "ANONYMIZE_MODES",
         "DETREND_METHODS",
         "FBIRN_ROI_SIZE",
-        "NAME_STYLES",
         "PE_AXES",
         "ROI_CENTER_MODES",
-        "Anonymize",
         "DetrendMethod",
-        "NameStyle",
         "PeAxis",
         "RoiCenter",
     ),

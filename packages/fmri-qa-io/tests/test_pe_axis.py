@@ -16,7 +16,7 @@ import pytest
 
 import fmriqa as q
 from fmriqa_io import load_scan
-from fmriqa_io.decode.nifti import pe_axis_from_header
+from fmriqa_io.decode.header import pe_axis_from_header
 
 
 def test_pe_axis_from_header_reads_dim_info_phase() -> None:

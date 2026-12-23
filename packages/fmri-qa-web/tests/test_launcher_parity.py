@@ -8,10 +8,11 @@ result is compared with `fmriqa_launcher.run_session` on the same study.
 from pathlib import Path
 
 import pytest
+from mrqa_scan_kit.convert.runner import find_dcm2niix
+from mrqa_scan_kit.convert.session import import_dicom
 
 import fmriqa_io
 from fmriqa.analysis.record import metric_record
-from fmriqa_io.convert.dcm2niix import find_dcm2niix
 from fmriqa_launcher import Published, RunRequest, run_session
 from fmriqa_web import SeriesReport, analyze_series, name_outputs
 
@@ -21,7 +22,7 @@ STEM = "20260909_143012_s002_QA_EPI_ISO"
 
 def test_the_browser_path_matches_the_launcher(tmp_path: Path) -> None:
     raw = tmp_path / "raw"
-    fmriqa_io.import_dicom(STUDY, raw, binary=find_dcm2niix(), names="dcm2niix")
+    import_dicom(STUDY, raw, binary=find_dcm2niix(), names="dcm2niix")
     files = {path.name: path.read_bytes() for path in sorted(raw.iterdir())}
 
     filed = name_outputs(files)

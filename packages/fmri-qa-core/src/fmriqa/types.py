@@ -1,7 +1,7 @@
-"""Shared types: array dtypes, Literals, the sidecar and the ROI size.
+"""Shared types: array dtypes, Literals and the ROI size.
 
-The type primitives every layer uses: the three numpy array aliases, the
-`Literal` sets passed and published as options, and the `Sidecar` mapping type.
+The type primitives every layer uses: the three numpy array aliases and
+the `Literal` sets passed and published as options.
 Nearly every module annotates against them, and a closed option set defined once
 can't drift. `FBIRN_ROI_SIZE` is here because both the layer that resolves an
 ROI and the analysis file that records the requested size use it, and the analysis file
@@ -19,22 +19,17 @@ The frozen dataclass value objects live with the operation that produces them:
 module, and the aggregate `QAMetrics`/`QAResult` in `pipeline`.
 """
 
-from collections.abc import Mapping
 from typing import Literal, get_args
 
 import numpy as np
 from numpy.typing import NDArray
 
 __all__ = [
-    "ANONYMIZE_MODES",
     "DETREND_METHODS",
     "FBIRN_ROI_SIZE",
-    "NAME_STYLES",
     "PE_AXES",
     "ROI_CENTER_MODES",
-    "Anonymize",
     "DetrendMethod",
-    "NameStyle",
     "PeAxis",
     "RoiCenter",
     "in_plane",
@@ -49,10 +44,6 @@ __all__ = [
 FloatArray = NDArray[np.float64]
 BoolArray = NDArray[np.bool_]
 IntArray = NDArray[np.intp]
-
-# A sidecar value, as `json.load` hands it over. An external tool writes the
-# sidecar, so nothing here assumes a field has its usual type.
-Sidecar = Mapping[str, object]
 
 # Closed sets of option strings, modeled as Literal so a bad value is a type
 # error at the call site (see style/architecture.md). The runtime tuple each CLI
@@ -141,28 +132,6 @@ def in_plane(axis: object) -> PeAxis | None:
             return 1
         case _:
             return None
-
-
-# How much of the DICOM identity dcm2niix keeps in the BIDS sidecar it writes
-# (`convert.dcm2niix`). "pii" strips the patient and keeps the dates, which a QA
-# import wants: `convert.naming` builds the file name from the series'
-# acquisition date and time, and "all" throws that date away. Named here instead
-# of using dcm2niix's own `-ba o/y/n` so the choice reads as what it means.
-#: Sidecar anonymization level: ``"pii"`` (strip the patient, keep the dates),
-#: ``"all"`` or ``"none"``.
-Anonymize = Literal["pii", "all", "none"]
-#: Every `Anonymize` level, as a tuple.
-ANONYMIZE_MODES: tuple[Anonymize, ...] = get_args(Anonymize)
-
-# Which name an imported series is filed under: the one `convert.naming` builds
-# from the sidecar (date, time, zero-padded series, description), or whatever
-# dcm2niix's own `-f` template produced. See `convert.naming` for how they
-# differ.
-#: How an imported series is named: ``"qa"`` (date, time, series, description) or
-#: ``"dcm2niix"``.
-NameStyle = Literal["qa", "dcm2niix"]
-#: Every `NameStyle`, as a tuple.
-NAME_STYLES: tuple[NameStyle, ...] = get_args(NameStyle)
 
 
 #: Default side of the square summary ROI, in voxels (FBIRN uses 21).

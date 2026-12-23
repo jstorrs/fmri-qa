@@ -3,10 +3,10 @@
 import json
 
 import pytest
+from mrqa_scan_kit.convert import flags
 
 from fmriqa import AnalysisSettings
 from fmriqa.analysis.record import JSON_SCHEMA_VERSION, document_text, record_document
-from fmriqa.convert import dcm2niix
 from fmriqa_web import (
     SeriesFailure,
     SeriesReport,
@@ -49,7 +49,7 @@ def test_the_envelope_uses_the_settings_it_is_given() -> None:
 def test_the_contract_pins_the_flags_schema_and_versions() -> None:
     result = contract()
 
-    assert result["dcm2niix_flags"] == dcm2niix.flags()
+    assert result["dcm2niix_flags"] == flags.flags()
     assert result["json_schema_version"] == JSON_SCHEMA_VERSION
     versions = result["versions"]
     assert isinstance(versions, dict)

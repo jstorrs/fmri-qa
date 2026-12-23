@@ -11,10 +11,11 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from mrqa_scan_kit.path_arguments import expand_globs, same_file
+from mrqa_scan_kit.rename import write_text_atomically
+
 from fmriqa.analysis import InvalidAnalysisFileError, QAAnalysis
 from fmriqa_io.analysis_file import load_analysis
-from fmriqa_io.path_arguments import expand_globs, same_file
-from fmriqa_io.rename import write_text_atomically
 from fmriqa_report.summary import package_version
 
 

@@ -19,17 +19,12 @@ RANKS = {
     "exceptions": 0,
     "_arrays": 0,
     "version": 0,
-    "warn": 0,
     "_records": 0,
     "settings": 0,
     "load": 1,
     # The shipped phantom builds a `QAScan`, so it sits on `load`. It is for
     # tests and docs; no module in the package should import it.
     "testing": 1,
-    # `convert` sits beside `load`: its rules (flags, names) describe the files
-    # load reads. It imports only rank 0 today, so it could sit lower, but a
-    # rank beside load keeps the two halves of getting data in together.
-    "convert": 1,
     "prep": 2,
     "validation": 2,
     "metrics": 3,

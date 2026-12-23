@@ -2,8 +2,7 @@
 
 `analysis` runs the whole pipeline over `fmriqa.testing.phantom_scan` once per
 session. `read_netcdf` and `encode` reach a stored analysis below
-`load_analysis` and `save_analysis`. `fake_dcm2niix` builds the stub converter
-the import tests drive.
+`load_analysis` and `save_analysis`.
 """
 
 import dataclasses
@@ -18,9 +17,6 @@ import pytest
 import fmriqa as q
 from fmriqa.testing import phantom_scan
 from fmriqa_io.analysis_file import netcdf
-from fmriqa_io.testing import fake_dcm2niix_script
-
-FakeDcm2niix = Callable[..., Path]
 
 
 def _arrays(obj: object) -> Iterator[np.ndarray]:
@@ -89,13 +85,3 @@ def encode() -> Callable[[dict, dict[str, np.ndarray]], netcdf._NetcdfContent]:
         return netcdf.encode(json.loads(json.dumps(document)), arrays)
 
     return run
-
-
-@pytest.fixture
-def fake_dcm2niix(tmp_path: Path) -> FakeDcm2niix:
-    """Return a builder of a stub dcm2niix in `tmp_path`; see `fake_dcm2niix_script`."""
-
-    def build(outputs, returncode=0, name="dcm2niix", **kwargs) -> Path:
-        return fake_dcm2niix_script(tmp_path, outputs, returncode, name, **kwargs)
-
-    return build

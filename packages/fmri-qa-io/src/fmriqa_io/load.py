@@ -6,10 +6,11 @@ which a browser calls directly with the bytes it was handed.
 
 from pathlib import Path
 
+from mrqa_scan_kit.paths import sidecar_path
+
 from fmriqa.load.scan import QAScan
 
 from .decode import scan_from_bytes
-from .paths import sidecar_path
 
 __all__ = [
     "load_scan",

@@ -12,6 +12,7 @@ without loading this module.
 
 from dataclasses import dataclass, replace
 
+from mrqa_scan_kit.warn import warn
 from skimage.morphology import isotropic_dilation
 
 from .load.metadata import ScanMeta
@@ -48,7 +49,6 @@ from .prep.scale import UNKNOWN_VOXEL_SIZE, VoxelSize
 from .settings import AnalysisSettings
 from .types import PeAxis, RoiCenter
 from .validation import validate_qa_run
-from .warn import warn
 
 
 @dataclass(frozen=True, slots=True)

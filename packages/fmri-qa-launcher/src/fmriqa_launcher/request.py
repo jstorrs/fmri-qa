@@ -15,14 +15,14 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from fmriqa.convert.dcm2niix import DEFAULT_ANONYMIZE
+from mrqa_scan_kit.convert.flags import DEFAULT_ANONYMIZE
+from mrqa_scan_kit.types import ANONYMIZE_MODES, Anonymize
+
 from fmriqa.exceptions import InvalidScanError
 from fmriqa.settings import AnalysisSettings
 from fmriqa.types import (
-    ANONYMIZE_MODES,
     DETREND_METHODS,
     ROI_CENTER_MODES,
-    Anonymize,
     DetrendMethod,
     RoiCenter,
 )
@@ -177,7 +177,7 @@ class RunRequest:
     Build one directly or through `parse_form`. `session.run_session` checks
     none of this again. `dcm2niix` is not checked here: a missing or
     non-executable one surfaces when `run_session` runs it, as a `SessionError`
-    (`find_dcm2niix`'s complaint, by way of `fmriqa_io.import_dicom`). `settings`
+    (`find_dcm2niix`'s complaint, by way of `import_dicom`). `settings`
     and `anonymize` default to `fmriqa`'s own defaults.
     """
 
