@@ -1,8 +1,8 @@
-// Step 5: dist/fmri-qa.html takes DICOM (files, a .zip), shows the Patient > Study > Series tree, and converts a
+// dist/fmri-qa.html takes DICOM (files, a .zip), shows the series by scanner and date, and converts a
 // selected series with dcm2niix WASM to the same outputs native dcm2niix writes. Python boots in the background the whole
 // time; the last test waits for it and checks that nothing in the whole flow was blocked or fetched.
 // The conversion is the first part of a run (e2e/run.test.mjs has the rest): each test reads the names dcm2niix gave
-// from the run table, cancels the run, then checks the files through its downloads, under the dcm2niix or the QA name
+// from the series' row, cancels the run, then checks the files through its downloads, under the dcm2niix or the QA name
 // (the run names them as soon as Python is ready). The fixtures are the repo's own, read from their paths.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -78,25 +78,18 @@ for (const name of selectedBrowsers()) {
           checked: r.querySelector('input').checked,
         })),
       );
-    /** Start a run and wait until every series is converted (or failed); the run goes on to Python afterwards. */
+    /** Start a run and wait until the series is converted (or failed); the run goes on to Python afterwards. */
     const convert = async () => {
       await page.click('#run');
-      await page.waitFor(
-        () => {
-          const rows = [...document.querySelectorAll('#results-body tr')];
-          return rows.length > 0 && rows.every((r) => r.dataset.status !== 'queued' && r.dataset.status !== 'converting');
-        },
-        undefined,
-        60_000,
-      );
+      await page.waitFor(() => document.querySelector('#tree .stage[data-job]') !== null &&
+        !['Queued', 'Converting'].includes(document.querySelector('#tree .stage').textContent), undefined, 60_000);
       return page.evaluate(() =>
-        [...document.querySelectorAll('#results-body tr')].map((tr) => ({
-          kind: tr.className,
-          series: tr.dataset.series,
-          status: tr.dataset.status,
-          dcm2niixFiles: tr.dataset.dcm2niixFiles,
-          actions: [...tr.querySelectorAll('button[data-action]')].map((b) => b.dataset.action),
-          text: tr.textContent,
+        [...document.querySelectorAll('#tree .result')].map((el) => ({
+          series: el.dataset.series,
+          status: el.dataset.status,
+          dcm2niixFiles: el.dataset.dcm2niixFiles,
+          actions: [...el.querySelectorAll('button[data-action]')].map((b) => b.dataset.action),
+          text: el.closest('tr').textContent,
         })),
       );
     };
@@ -109,10 +102,11 @@ for (const name of selectedBrowsers()) {
       assert.equal(d.error, undefined, `download failed: ${d.error}`);
       return { name: d.name, bytes: Buffer.from(d.b64, 'base64') };
     };
-    /** Cancel the run if it is still going (waiting for Python, most likely), and wait for the page to be ready again. */
+    /** Cancel the run if it is still going (waiting for Python, most likely), wait for the page to be ready and unfold the files. */
     const stopRun = async () => {
       await page.evaluate(() => document.body.dataset.state === 'working' && document.getElementById('cancel').click());
       await page.waitFor(() => document.body.dataset.state === 'ready', undefined, 120_000);
+      await page.evaluate(() => document.querySelectorAll('#tree .outputs').forEach((d) => { d.open = true; }));
     };
 
     /** Convert the single series of the opened set; its outputs must be native dcm2niix's, byte for byte once gunzipped. */
@@ -124,17 +118,16 @@ for (const name of selectedBrowsers()) {
       const results = await convert();
       assert.equal(results.length, 1, 'exactly one NIfTI');
       const [r] = results;
-      assert.equal(r.kind, 'result', r.text);
       assert.notEqual(r.status, 'failed', r.text);
       assert.equal(r.series, uid);
       assert.deepEqual(r.actions.filter((a) => a === 'nifti' || a === 'sidecar'), ['nifti', 'sidecar'], 'one .nii.gz and one .json');
       const names = Object.keys(native);
       assert.deepEqual(JSON.parse(r.dcm2niixFiles), names, 'the names native dcm2niix gives');
       assert.match(names.find((n) => n.endsWith('.nii.gz')), /^\d+_2_QA_EPI_ISO\.nii\.gz$/);
-      await stopRun(); // the table no longer changes under the clicks below
+      await stopRun(); // the rows no longer change under the clicks below
 
       const niiName = names.find((n) => n.endsWith('.nii.gz'));
-      const niiFile = await download('#results-body tr.result button[data-action="nifti"]');
+      const niiFile = await download('#tree .result button[data-action="nifti"]');
       assert.ok([niiName, `${QA_STEM}.nii.gz`].includes(niiFile.name), `downloaded as ${niiFile.name}`);
       const nii = gunzipSync(niiFile.bytes);
       const dv = new DataView(nii.buffer, nii.byteOffset, nii.byteLength);
@@ -147,7 +140,7 @@ for (const name of selectedBrowsers()) {
       assert.ok(nii.equals(gunzipSync(native[niiName])), 'the wasm NIfTI differs from native dcm2niix\'s');
 
       const jsonName = names.find((n) => n.endsWith('.json'));
-      const jsonFile = await download('#results-body tr.result button[data-action="sidecar"]');
+      const jsonFile = await download('#tree .result button[data-action="sidecar"]');
       assert.ok([jsonName, `${QA_STEM}.json`].includes(jsonFile.name), `downloaded as ${jsonFile.name}`);
       const sidecarBytes = jsonFile.bytes;
       const sidecar = JSON.parse(sidecarBytes.toString('utf8'));
@@ -170,7 +163,7 @@ for (const name of selectedBrowsers()) {
       assert.deepEqual([pair('-l'), pair('-b'), pair('-ba')], ['o', 'y', 'o']);
     });
 
-    test('the QA series (36 files): the tree shows 1 patient, 1 study, 1 series; convert gives native outputs', { timeout: 240_000 }, async () => {
+    test('the QA series (36 files): 1 patient, 1 study, 1 series; convert gives native outputs', { timeout: 240_000 }, async () => {
       await open(qaFiles, 36);
       assert.deepEqual(await counts(), {
         countPatients: '1', countStudies: '1', countSeries: '1', countInstances: '36', countSkipped: '0', countRejected: '0', countDuplicates: '0', state: 'ready',

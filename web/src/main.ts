@@ -1,11 +1,9 @@
-/**
- * The page: boots Python in its worker in the background (the DOM data attributes are what e2e/boot.test.mjs reads) while
- * the user opens DICOM, looks at the series tree (e2e/intake.test.mjs) and runs QA on a selection (e2e/run.test.mjs).
- */
-import { mountAbout } from './shell/about';
+/** Intake runs alongside Python startup. A fatal error closes intake and preserves prepared downloads. */
+import { mountAbout } from '@mr-qa/web-kit/shell/about';
+import { BOOT_STAGES, baseArguments, isBridgeFn, type BootStage, type BridgeCall } from '@mr-qa/web-kit/shell/pyodide-protocol';
+import { startPython, type BootEvent } from '@mr-qa/web-kit/shell/python';
 import { mountIntake } from './shell/intake-ui';
-import { BRIDGE_FNS, type BridgeFn } from './shell/pyodide-protocol';
-import { startPython, type BootEvent } from './shell/python';
+import PyodideWorker from './shell/pyodide.worker.ts?worker&inline';
 import { mountRun } from './shell/run';
 
 const $ = (id: string): HTMLElement => {
@@ -16,7 +14,18 @@ const $ = (id: string): HTMLElement => {
 
 const status = $('python-status');
 const stages = $('python-stages');
+const startup = $('startup');
+const progress = $('python-progress') as HTMLProgressElement;
+const area = mountIntake();
 const diagnostics = { refused: [] as string[], violations: [] as string[] };
+const nextStage: Record<BootStage, string> = {
+  decode: 'Starting the local analysis engine…',
+  runtime: 'Loading image-processing tools…',
+  packages: 'Preparing the QA tools…',
+  wheels: 'Initializing the analysis tools…',
+  import: 'Finishing setup…',
+  ready: 'Finishing setup…',
+};
 
 const show = (event: BootEvent): void => {
   switch (event.type) {
@@ -28,23 +37,29 @@ const show = (event: BootEvent): void => {
       row.dataset.elapsedMs = String(Math.round(event.elapsedMs));
       row.textContent = `${event.name}: ${(event.elapsedMs / 1000).toFixed(1)} s`;
       stages.append(row);
+      progress.value = Math.min(BOOT_STAGES.indexOf(event.name) + 1, BOOT_STAGES.length - 1);
+      status.textContent = nextStage[event.name];
       return;
     }
     case 'ready':
       $('python-contract').textContent = event.contract;
-      status.textContent = 'Python is ready.';
-      document.body.dataset.python = 'ready';
-      return;
+      status.textContent = 'Analysis tools ready.';
+      progress.value = progress.max;
+      startup.hidden = true;
+      break;
     case 'failed':
-      $('python-error').textContent = event.message;
-      status.textContent = 'Python failed to start.';
-      document.body.dataset.python = 'failed';
-      return;
+      $('python-error').textContent = event.reason.message;
+      status.textContent = 'The analysis tools could not start.';
+      $('python-help').textContent = 'Reload the page to try again. Startup details are available below.';
+      progress.hidden = true;
+      break;
     case 'crashed':
-      $('python-error').textContent = event.message;
+      $('python-error').textContent = event.reason.message;
       status.textContent = 'Python stopped. Reload the page to start it again.';
-      document.body.dataset.python = 'crashed';
-      return;
+      startup.hidden = false;
+      progress.hidden = true;
+      $('python-help').textContent = 'You can still download files already prepared below.';
+      break;
     case 'refused':
       diagnostics.refused.push(event.url);
       return;
@@ -52,19 +67,23 @@ const show = (event: BootEvent): void => {
       diagnostics.violations.push(`${event.directive} ${event.blocked}`);
       return;
   }
+  document.body.dataset.python = event.type;
+  // Also refreshes the run controls on every lifecycle transition.
+  area.setEnabled(event.type === 'ready');
 };
 
-const python = startPython(show);
+const python = startPython(() => new PyodideWorker(), show);
 python.ready.catch(() => {}); // reported through `show`
 
-mountRun(mountIntake(), python);
+mountRun(area, python);
+$('workflow').hidden = false;
 mountAbout($('about') as HTMLDetailsElement, $('notices'));
 
 /** Test-facing: the e2e tests run one bridge call and read the worker's diagnostics. Not an API of the page. */
 const testHooks = {
-  call: (fn: BridgeFn, args: readonly unknown[]): Promise<string> => {
-    if (!BRIDGE_FNS.includes(fn)) return Promise.reject(new Error(`unknown bridge function ${String(fn)}`));
-    return python.call(fn, args);
+  call: (...call: BridgeCall): Promise<string> => {
+    if (!isBridgeFn(call[0], baseArguments)) return Promise.reject(new Error(`unknown bridge function ${String(call[0])}`));
+    return python.call(...call);
   },
   diagnostics: () => structuredClone(diagnostics),
 };

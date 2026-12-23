@@ -16,6 +16,12 @@ PINS: dict[str, str] = json.loads((WEB / "package.json").read_text("utf-8"))[
 HEADINGS = re.findall(r"^## (.+)$", NOTICES, re.MULTILINE)
 
 
+def _version(pin: str) -> str:
+    """Return the version a pin names: itself, or the one in a tarball URL."""
+    tarball = re.search(r"-(\d+\.\d+\.\d+)\.tgz$", pin)
+    return tarball[1] if tarball else pin
+
+
 def test_every_npm_dependency_has_a_heading_at_its_pinned_version() -> None:
     for name, pin in PINS.items():
         if name == "pyodide":
@@ -27,7 +33,12 @@ def test_every_npm_dependency_has_a_heading_at_its_pinned_version() -> None:
                 for h in HEADINGS
             ), f"no dcm2niix heading via {name} {pin}"
         else:
-            assert f"{name} {pin}" in HEADINGS, f"{name} {pin}"
+            expected = f"{name} {_version(pin)}"
+            assert expected in HEADINGS, expected
+
+
+def test_the_viewer_notices_include_its_bundled_niivue() -> None:
+    assert any(h.startswith("@niivue/niivue ") for h in HEADINGS)
 
 
 def test_the_pyodide_asm_replacement_is_the_one_vite_config_applies() -> None:

@@ -14,19 +14,31 @@ Chrome and Firefox are tested. Safari is not.
 
 1. **Wait for Python to start.** Startup takes about a minute, and the page
    reports each stage. DICOM can be added in the meantime.
-2. **Add DICOM.** Use "Open folder" or "Open files" (DICOM files or `.zip`
-   archives), or drop files, folders or archives onto the page. The page lists
-   what it found by patient, study and series, together with the files it
-   skipped.
-3. **Select the series** and press **Run QA on selected**. Each series is
-   converted with dcm2niix and analyzed in turn. **Cancel** stops a conversion
-   immediately. An analysis that is already running completes and keeps its
-   report, and no further series is started.
-4. **Review the results.** The table has one row per series. A finished series
-   can display its report on the page, and each of its files can be downloaded:
-   the NIfTI, its sidecar, the HTML report, and the numerical results as JSON
-   (`<series>.qa.json`). The Zip button on a row saves the files of that series
-   together, and **Download all** saves every series as a single `.zip`.
+2. **Open your scans.** Use **Open folder** or **Open files**, or drop files,
+   folders or `.zip` archives onto the page. It takes DICOM files, and existing
+   NIfTI images (`.nii`, `.nii.gz`) with their JSON sidecars. Open DICOM and
+   NIfTI in separate sets. The series are grouped by scanner and date, with
+   their TR and TE. Files that are not MR images are listed as skipped.
+3. **Check the series to process** and press **Process**. Each DICOM series is
+   converted with dcm2niix and analyzed. A NIfTI image is analyzed as it is.
+   **Cancel** stops a conversion immediately. An analysis that is already
+   running completes and keeps its report, and no further series is started.
+   Pressing **Process** again skips the series that are finished. **Reprocess
+   all** discards their results and starts over.
+4. **Review the results.** The result appears in the row of its series, with the
+   SNR and SFNR. The report can be shown on the page, and the image can be opened
+   in a viewer. Under **Files and reports** each file can be downloaded: the
+   NIfTI, its sidecar, the HTML report, and the numerical results as JSON
+   (`<series>.qa.json`). **Zip** saves the files of that series together.
+5. **Download** the checked series as one `.zip`. The original DICOM files, the
+   NIfTI images, the results and the reports can each be included or left out. An
+   index page lists the reports with their main measurements. Original DICOM
+   files may contain patient identifiers.
+
+The page can open that `.zip` again and shows the series with their saved results.
+A series that failed can be processed again.
+
+The page reports measurements and applies no pass or fail limits.
 
 Series are named as {doc}`fmri-qa-run <run-output>` names them. Patient
 identifiers are omitted from the sidecar and the dates are retained, as under
@@ -45,7 +57,7 @@ browser's memory fails with "dcm2niix crashed, probably out of memory", and the
 remaining series still run. If Python itself exhausts its memory, the page
 reports this and must be reloaded.
 
-In Firefox and Safari, "Download all" assembles the archive in memory, and the
+In Firefox and Safari, **Download ZIP** assembles the archive in memory, and the
 page asks for confirmation when the archive would exceed 2 GB. Chrome writes it
 directly to disk.
 

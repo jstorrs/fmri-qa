@@ -85,7 +85,7 @@ web/dist/fmri-qa.html is a single file that bundles the components below, compil
 How this was determined (scripts/web_notices.py writes this file; web/notices/README.md records how each hand-kept text was verified):
 - The Pyodide runtime is version {pyodide} from the pyodide npm package. Its lock file gives CPython {python} and Emscripten {emscripten}, which Pyodide's Makefile.envs and changelog confirm. The libraries linked into pyodide.asm.wasm are those Pyodide's cpython/Makefile and Makefile.envs build and link at that tag.
 - Each wheel's section is built from the wheel itself: every licence file in it (PEP 639 licenses/ entries, and LICENSE*, COPYING* and NOTICE* files anywhere in the wheel, each text once), and its License-Expression or License metadata. Where a Pyodide build links or ships code its own files leave out (scipy's OpenBLAS, Pillow's image libraries, matplotlib's Agg, qhull, FreeType and fonts), a supplement follows, taken from upstream at the version Pyodide's recipe pins.
-- The npm packages are those with code in the page, read from the bundler's module list (web/scripts/vite-notices.mjs fails the build if that differs from web/package.json's dependencies). The bundler's own runtime helpers and Vite's empty browser stub are not listed. dcm2niix and what its jpeg build links come from dicom-util's notices, verified there against upstream; the other packages' texts are their own LICENSE files.
+- The npm packages are those with code in the page, read from the bundler's module list (web/scripts/vite-notices.mjs fails the build if that differs from web/package.json's dependencies). The bundler's own runtime helpers and Vite's empty browser stub are not listed. dcm2niix and what its jpeg build links come from dicom-util's notices, verified there against upstream; the viewer includes its own third-party notices for NiiVue and its dependencies. The other packages supply their own LICENSE files.
 - {excluded_line}
 """  # noqa: E501 - one line per paragraph, as the page shows it
 
@@ -352,8 +352,8 @@ def _workspace_section(inputs: Inputs, wheels: Sequence[Wheel]) -> str:
         f"## fmri-qa {', '.join(versions)} ({names})\n"
         "Licence: MIT\n"
         "Source: LICENSE at the root of this repository, which each wheel ships\n"
-        "The code copied from dicom-util into web/ (web/VENDORED.md) is by the same "
-        "author and is included under this licence.\n\n"
+        "The code in web/ and in @mr-qa/web-kit comes in part from dicom-util, by the "
+        "same author and included under this licence.\n\n"
         f"{inputs.repo_licence}"
     )
 
@@ -448,6 +448,9 @@ def _read_npm(name: str) -> NpmPackage:
     files = sorted(
         p for p in directory.iterdir() if p.is_file() and LICENCE_NAME.match(p.name)
     )
+    if name == "@qa-shell/nifti-viewer" and files:
+        # The standalone viewer bundles NiiVue and its dependencies.
+        files.append(directory / "THIRD_PARTY_NOTICES.md")
     text = "\n\n".join(_text(p.read_bytes()) for p in files) or None
     return NpmPackage(name, package["version"], package.get("license", "?"), text)
 

@@ -1,49 +1,26 @@
-import type { Instance } from '../../src/core/types';
-import { fileSource } from '../../src/shell/source';
+import { seriesKey, type NiftiSeries, type SeriesNode } from '@mr-qa/web-kit/core/types';
+import { fileSource } from '@mr-qa/web-kit/shell/source';
+import type { Report } from '../../src/core/run';
+import expected from '../fixtures/expected.json';
 
-export interface Spec {
-  name?: string;
-  pid?: string;
-  pname?: string;
-  study?: string;
-  date?: string | null;
-  time?: string | null;
-  sdesc?: string;
-  acc?: string;
-  series?: string;
-  num?: number | null;
-  desc?: string;
-  mod?: string;
-  sop?: string | null;
-  inst?: number | null;
-  echo?: number | null;
-  rel?: string;
-  frames?: number;
-  size?: number;
-  window?: { center: number; width: number } | null;
-}
+/** A record as Python writes it (test/fixtures/expected.json), under any scan name. */
+export const record = (stem: string, changes: Record<string, unknown> = {}): Record<string, unknown> =>
+  ({ ...expected['packages/fmri-qa-io/tests/fixtures/dicom-qa'][0]!.record, scan: `${stem}.nii.gz`, ...changes });
 
-export const mk = (s: Spec = {}): Instance => ({
-  source: fileSource(new File([new Uint8Array(s.size ?? 0)], s.name ?? 'f')),
-  relPath: s.rel ?? s.name ?? 'f',
-  sopInstanceUid: s.sop === undefined ? (s.name ?? 'f') : s.sop,
-  transferSyntax: null,
-  patient: { id: s.pid ?? 'P1', name: s.pname ?? 'Doe^Jane' },
-  study: {
-    uid: s.study ?? 'S1',
-    date: s.date === undefined ? '20260101' : s.date,
-    time: s.time === undefined ? '100000' : s.time,
-    description: s.sdesc ?? 'Brain',
-    accessionNumber: s.acc ?? '',
-  },
-  series: {
-    uid: s.series ?? 'E1',
-    number: s.num === undefined ? 1 : s.num,
-    description: s.desc ?? 'T1',
-    modality: s.mod ?? 'MR',
-  },
-  instanceNumber: s.inst === undefined ? null : s.inst,
-  echoNumber: s.echo === undefined ? null : s.echo,
-  frames: s.frames ?? 1,
-  window: s.window ?? null,
-});
+export const documentText = (stem: string, changes: Record<string, unknown> = {}): string =>
+  `${JSON.stringify({ schema_version: 6, config: {}, requested: [`${stem}.nii.gz`], scans: [record(stem, changes)], errors: [] }, null, 2)}\n`
+    .replace('"tr": 2,', '"tr": 2.0,'); // Python keeps the ".0"
+
+export const report = (stem: string, changes: Record<string, unknown> = {}, warnings: readonly string[] = []): Report =>
+  ({ kind: 'report', stem, html: `<html>${stem}`, documentText: documentText(stem, changes), resultText: '{}', warnings });
+
+export const image = (stem: string): NiftiSeries => ({
+  key: seriesKey('p', 'study', stem, null), uid: stem, number: null, description: stem, modality: 'MR', bytes: 4, slices: 3, volumes: 10, echoTimes: [], warnings: [],
+  stem, study: { uid: 'study', date: null }, mr: null,
+  nifti: { nifti: { name: `${stem}.nii.gz`, buf: new ArrayBuffer(4) }, sidecar: null, companions: [] },
+} as unknown as NiftiSeries);
+
+export const dicom = (uid: string): SeriesNode => ({
+  key: seriesKey('p', 'study', uid, null), uid, number: 2, description: 'EPI', modality: 'MR', bytes: 3,
+  instances: [{ relPath: `in/${uid}.dcm`, source: fileSource(new File(['dcm'], `${uid}.dcm`)), frames: 1 }],
+} as unknown as SeriesNode);

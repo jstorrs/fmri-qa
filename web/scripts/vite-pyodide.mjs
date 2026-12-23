@@ -1,7 +1,7 @@
 // Embeds Pyodide and the wheels in the built page. scripts/web_vendor.py (at the repo root; `make web-vendor`) fills
 // web/vendor/ and lists every file in web/vendor/manifest.json, in boot order. Each one goes into the page as an inert
 // `<script type="application/octet-stream" data-name data-kind [data-gz]>` holding base64, gzipped first where the
-// manifest says so; src/shell/python.ts reads them out and the worker decodes them. An inert element costs the HTML
+// manifest says so; web-kit/src/shell/python.ts reads them out and the worker decodes them. An inert element costs the HTML
 // parser a scan of its text, where a JS string literal would be tokenised (dicom-util's PLAN.md, "Viewer").
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -59,8 +59,8 @@ export const classicPyodideAsm = (scriptUrl) => {
       return { code: code.replaceAll('import.meta.url', JSON.stringify(scriptUrl)), map: null };
     },
     buildEnd(error) {
-      // The worker plugins list is shared by every worker build; only the Pyodide worker's build must have loaded the module.
-      const isPyodideWorker = [...this.getModuleIds()].some((id) => id.endsWith('/src/shell/pyodide.worker.ts'));
+      // The worker plugins list is shared by every worker build; only one that boots Pyodide must have loaded the module.
+      const isPyodideWorker = [...this.getModuleIds()].some((id) => id.endsWith('/src/shell/pyodide-boot.ts'));
       if (!error && isPyodideWorker && !transformed) throw new Error('classic-pyodide-asm: the worker build never loaded node_modules/pyodide/pyodide.asm.mjs');
     },
   };

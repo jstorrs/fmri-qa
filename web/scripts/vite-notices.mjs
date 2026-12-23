@@ -1,7 +1,7 @@
 // The third-party notices (web/THIRD_PARTY_NOTICES.md, written by scripts/web_notices.py at the repo root), in the page:
 //  - `noticesBlock()` (page): the file as one inert, gzipped, base64 block (`#notices-data`), like the dcm2niix wasm
 //    (scripts/vite-dcm2niix.mjs). It is about 350 KB of text, so it is unpacked only when "About & licences" is opened
-//    (src/shell/about.ts). Before anything is bundled it runs `scripts/web_notices.py --check`, so no build, `make web`
+//    (web-kit/src/shell/about.ts). Before anything is bundled it runs `scripts/web_notices.py --check`, so no build, `make web`
 //    or a bare `npm run build`, ships notices that are stale or missing.
 //  - `bundledPackages()` (page and every worker build): the npm packages with code in the output must be exactly
 //    web/package.json's `dependencies`, the set scripts/web_notices.py writes a notice for. A package that slips in
@@ -15,7 +15,7 @@ const WEB = fileURLToPath(new URL('../', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const NOTICES = `${WEB}THIRD_PARTY_NOTICES.md`;
 
-/** The `id` of the page's block; src/shell/about.ts reads it. */
+/** The `id` of the page's block; web-kit/src/shell/about.ts reads it. */
 export const NOTICES_BLOCK_ID = 'notices-data';
 
 export const noticesBlock = () => ({

@@ -49,11 +49,16 @@ export default defineConfig({
     },
   },
   // The Pyodide and dcm2niix workers are classic: ES-module blob workers fail on file:// in Chrome (web/README.md, "Boot path").
-  // Must match ASSET_BASE in src/core/asset-fetch.ts.
+  // Must match ASSET_BASE in web-kit/src/core/asset-fetch.ts.
   worker: {
     format: 'iife',
     plugins: () => [classicPyodideAsm('https://pyodide.invalid/pyodide.asm.mjs'), classicDcm2niixGlue(), packages.worker],
     rolldownOptions: { output: { strict: true } }, // "use strict" at the top of the worker script
   },
-  test: { include: ['test/unit/**/*.test.ts'], environment: 'node', testTimeout: 30_000 },
+  test: {
+    include: ['test/unit/**/*.test.ts'],
+    environment: 'node',
+    testTimeout: 30_000,
+    server: { deps: { inline: ['@mr-qa/web-kit'] } }, // it ships TypeScript source
+  },
 });

@@ -1,13 +1,13 @@
-// Step 6: dist/fmri-qa.html runs selected series through dcm2niix WASM, names them with Python's names_json and
-// analyzes each with analyze_json, and the stems, records and failures equal a native run's
-// (test/fixtures/expected.json, written by scripts/web_expected.py). The report shows in an inert sandboxed iframe, and
-// every file downloads under its QA name. A row's Zip and "Download all (.zip)" give the layouts of src/core/bundle.ts
-// with the single downloads' bytes, through the save picker where the browser has one (a fake, e2e/init-hooks.js) and
-// through a Blob elsewhere; the run's fmri-qa.json is Python's batch envelope. Nothing in the whole flow is blocked,
-// refused or fetched, as far as the page and the Pyodide worker can see: a CSP violation inside the srcdoc preview is
-// not observed.
+// dist/fmri-qa.html runs selected series through dcm2niix WASM, names them with Python's names_json and analyzes each
+// with analyze_json, and the stems, records and failures equal a native run's (test/fixtures/expected.json, written by
+// scripts/web_expected.py). The report shows in an inert sandboxed iframe, and every file downloads under its QA name. A
+// row's Zip and "Download ZIP" hold the single downloads' bytes, through the save picker where the browser has one (a
+// fake, e2e/init-hooks.js) and through a Blob elsewhere. The exported ZIP opens again with its results, and an image
+// opened as NIfTI gives the same record as its DICOM. Nothing in the whole flow is blocked, refused or fetched, as far
+// as the page and the Pyodide worker can see: a CSP violation inside the srcdoc preview is not observed.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -90,39 +90,49 @@ for (const name of selectedBrowsers()) {
     });
     after(() => browser?.close());
 
-    /** Open `dir`, select every series, run, and wait for the run to end; the rows of the table. */
-    const runStudy = async (dir, instances) => {
-      await page.setFiles('#open-files', files(dir));
+    /** Open `paths` and wait until the page holds `count` images or DICOM files. */
+    const open = async (paths, count) => {
+      await page.setFiles('#open-files', paths);
       await page.waitFor(
         (n) => document.body.dataset.state === 'ready' && document.getElementById('counts').dataset.countInstances === String(n),
-        instances,
+        count,
         60_000,
       );
-      // A click is aimed at where the button is, and while Python boots the stages above keep moving it, so a click
-      // then can land beside it (as in about.test.mjs). Once booted the page holds still.
+    };
+    /** The outputs shown under the series, with their folded files opened so that a click can reach them. */
+    const results = () =>
+      page.evaluate(() => {
+        for (const details of document.querySelectorAll('#tree .outputs:not([hidden])')) details.open = true;
+        return [...document.querySelectorAll('#tree .result')].map((el) => ({
+          ...el.dataset,
+          warnings: [...el.querySelectorAll('.notes li')].map((li) => li.textContent),
+          actions: [...el.querySelectorAll('button[data-action]')].map((b) => b.dataset.action),
+          text: el.textContent,
+        }));
+      });
+    /** Process every series of the open set and wait for the run to end. */
+    const processAll = async () => {
+      // A click is aimed at where the button is, and the startup notes above can move it. Once booted the page holds still.
       await page.waitFor(() => document.body.dataset.python !== 'booting', undefined, BOOT_TIMEOUT_MS);
       await page.click('#select-all');
       await page.waitFor(() => !document.getElementById('run').disabled, undefined, 10_000);
       await page.click('#run');
-      // Rows appear as the click lands, so a missed click fails here rather than as an empty table.
-      await page.waitFor(() => document.querySelectorAll('#results-body tr').length > 0, undefined, 10_000);
+      // The stage is filled in as the click lands, so a missed click fails here rather than as an empty table.
+      await page.waitFor(() => document.querySelectorAll('#tree .stage[data-job]').length > 0, undefined, 10_000);
       await page.waitFor(() => document.body.dataset.state === 'ready', undefined, BOOT_TIMEOUT_MS + 120_000);
-      return page.evaluate(() =>
-        [...document.querySelectorAll('#results-body tr')].map((tr) => ({
-          ...tr.dataset,
-          kind: tr.className,
-          warnings: [...tr.querySelectorAll('td:nth-child(3) li')].map((li) => li.textContent),
-          actions: [...tr.querySelectorAll('button[data-action]')].map((b) => b.dataset.action),
-          text: tr.textContent,
-        })),
-      );
+      return results();
     };
-    /** Click each download of the row for `stem`; the saved files by name. */
+    const runStudy = async (dir, instances) => {
+      await open(files(dir), instances);
+      return processAll();
+    };
+    const button = (stem, action) => `#tree .result[data-stem="${stem}"] button[data-action="${action}"]`;
+    /** Click each download of the output `stem`; the saved files by name. */
     const downloads = async (stem, actions) => {
       const saved = {};
       for (const action of actions) {
         const before = await page.evaluate(() => window.__downloads.length);
-        await page.click(`#results-body tr[data-stem="${stem}"] button[data-action="${action}"]`);
+        await page.click(button(stem, action));
         await page.waitFor((n) => window.__downloads.length > n, before, 10_000);
         const d = await page.evaluate(() => window.__downloads.at(-1));
         assert.equal(d.error, undefined, `${action}: ${d.error}`);
@@ -135,33 +145,44 @@ for (const name of selectedBrowsers()) {
       const before = await page.evaluate(() => window.__downloads.length);
       await page.click(selector);
       await page.waitFor((n) => window.__downloads.length > n && document.body.dataset.state === 'ready', before, 60_000);
-      const d = await page.evaluate(() => ({ ...window.__downloads.at(-1), outcome: document.getElementById('outcome').textContent }));
+      const d = await page.evaluate(() => window.__downloads.at(-1));
       assert.equal(d.error, undefined, `${selector}: ${d.error}`);
       // Chrome must stream through the (fake) save picker, so that path cannot fall back to the Blob unseen.
       const picker = name === 'chrome' || (await page.evaluate(() => typeof window.showSaveFilePicker === 'function'));
       assert.equal(d.via, picker ? 'picker' : 'anchor', 'the save picker where there is one, else a Blob');
-      return { name: d.name, outcome: d.outcome, entries: unzip(Buffer.from(d.b64, 'base64')) };
+      const bytes = Buffer.from(d.b64, 'base64');
+      return { name: d.name, bytes, entries: unzip(bytes) };
     };
-    /** The run's ZIP: every folder, and the fmri-qa.json Python wrote, parsed and as text. */
-    const zipAll = async () => {
-      assert.equal(await page.evaluate(() => document.getElementById('download-all').getAttribute('aria-disabled')), 'false');
+    /** Download the selection with every kind of file. */
+    const exportAll = async () => {
+      await page.waitFor(() => document.getElementById('download-all').getAttribute('aria-disabled') === 'false', undefined, 10_000);
       const z = await zipDownload('#download-all');
-      assert.match(z.name, /^fmri-qa-\d{8}-\d{4}\.zip$/);
-      assert.match(z.outcome, /with fmri-qa\.json/);
-      const text = z.entries['fmri-qa.json'].toString('utf8');
-      return { ...z, text, document: JSON.parse(text) };
+      assert.match(z.name, /^fMRI-QA_.*2026-09-09\.zip$/);
+      return z;
     };
+    /** The export's entries without the DICOM files, which are counted apart. */
+    const exported = (expected, done) =>
+      ['fmri-qa-session.json', ...(done ? ['reports/index.html'] : []), ...expected.flatMap((e) => [
+        ...e.files.map((f) => `NIfTI/${f}`), ...(done ? [`reports/${e.stem}.html`, `results/${e.stem}.qa.json`] : []),
+      ])].sort();
+    const withoutDicom = (entries) => Object.keys(entries).filter((n) => !n.startsWith('DICOM/')).sort();
+    let scratch;
+    before(() => { scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'fmriqa-run-')); });
+    after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+    const [want] = EXPECTED[QA];
+    let study; // what the first test saved, for the two that open it again
 
     test('the QA study gives the native stem and record, an inert preview and every download', { timeout: BOOT_TIMEOUT_MS + 180_000 }, async () => {
       const t0 = Date.now();
       const rows = await runStudy(QA, 36);
       console.log(`${name}: the QA run took ${Date.now() - t0} ms, the Python boot included`);
-      const expected = EXPECTED[QA];
-      assert.deepEqual(rows.map((r) => [r.kind, r.stem, r.status]).sort(), expected.map((e) => ['result', e.stem, 'done']).sort(), JSON.stringify(rows));
-      const [want] = expected;
-      const row = rows.find((r) => r.stem === want.stem);
+      assert.deepEqual(rows.map((r) => [r.stem, r.status]), [[want.stem, 'done']], JSON.stringify(rows));
+      const [row] = rows;
       assert.deepEqual(row.warnings, want.warnings);
-      assert.deepEqual(row.actions, ['preview', 'nifti', 'sidecar', 'html', 'record', 'zip']);
+      assert.deepEqual(row.actions, ['preview', 'view-nifti', 'nifti', 'sidecar', 'html', 'record', 'zip']);
+      const series = await page.evaluate(() => document.querySelector('#tree tr.series').textContent);
+      assert.match(series, /2000\.0/, 'the TR column');
+      assert.match(series, new RegExp(`SNR ${want.record.snr.toFixed(1)} · SFNR ${want.record.sfnr.toFixed(1)}`));
 
       const saved = await downloads(want.stem, ['nifti', 'sidecar', 'html', 'record']);
       assert.deepEqual(Object.keys(saved).sort(), [...want.files, `${want.stem}.html`, `${want.stem}.qa.json`].sort());
@@ -182,7 +203,7 @@ for (const name of selectedBrowsers()) {
       assert.equal(html.match(/<title>([^<]*)<\/title>/)?.[1], `${escapeHtml(want.stem)} · fMRI QA`, 'the page title is the stem');
       assert.equal(html.match(/<script>/g)?.length, 1, 'the review script is the only one');
 
-      await page.click(`#results-body tr[data-stem="${want.stem}"] button[data-action="preview"]`);
+      await page.click(button(want.stem, 'preview'));
       const frame = await page.evaluate(() => {
         const f = document.getElementById('preview');
         return { hidden: f.hidden, sandbox: f.getAttribute('sandbox'), tokens: f.sandbox.length, stem: f.dataset.stem, srcdoc: f.srcdoc.length };
@@ -190,58 +211,98 @@ for (const name of selectedBrowsers()) {
       assert.deepEqual(frame, { hidden: false, sandbox: '', tokens: 0, stem: want.stem, srcdoc: html.length });
 
       // The row's ZIP: its folder, with the single downloads' bytes.
-      const one = await zipDownload(`#results-body tr[data-stem="${want.stem}"] button[data-action="zip"]`);
+      const one = await zipDownload(button(want.stem, 'zip'));
       assert.equal(one.name, `${want.stem}.zip`);
       assert.deepEqual(Object.keys(one.entries).sort(), folder(want, true).sort());
       for (const [n, bytes] of Object.entries(saved)) assert.ok(one.entries[`${want.stem}/${n}`].equals(bytes), `${want.stem}.zip: ${n}`);
 
-      // The run's ZIP: fmri-qa.json and every folder; the batch envelope `fmri-qa --json` writes.
-      const all = await zipAll();
-      assert.deepEqual(Object.keys(all.entries).sort(), ['fmri-qa.json', ...expected.flatMap((e) => folder(e, true))].sort());
-      for (const [n, bytes] of Object.entries(saved)) assert.ok(all.entries[`${want.stem}/${n}`].equals(bytes), `run ZIP: ${n}`);
-      assert.equal(all.document.schema_version, CONTRACT.json_schema_version);
-      assert.deepEqual([...all.document.requested].sort(), expected.map((e) => `${e.stem}.nii.gz`).sort());
-      assert.equal(all.document.scans.length, expected.length);
-      for (const e of expected)
-        assertClose(
-          all.document.scans.find((s) => s.scan === `${e.stem}.nii.gz`),
-          e.record,
-          `fmri-qa.json scans ${e.stem}`,
-        );
-      assert.deepEqual(all.document.errors, []);
-      assert.match(all.text, /\n {6}"tr": 2\.0,\n/);
+      // The selection's ZIP: the originals, every file above, the report index and what reopening needs.
+      const all = await exportAll();
+      assert.deepEqual(withoutDicom(all.entries), exported([want], true));
+      const originals = Object.entries(all.entries).filter(([n]) => n.startsWith('DICOM/')).map(([, b]) => b.toString('base64')).sort();
+      assert.deepEqual(originals, files(QA).map((f) => fs.readFileSync(f).toString('base64')).sort());
+      for (const [n, bytes] of Object.entries(saved)) {
+        const dir = n.endsWith('.html') ? 'reports' : n.endsWith('.qa.json') ? 'results' : 'NIfTI';
+        assert.ok(all.entries[`${dir}/${n}`].equals(bytes), `export: ${n}`);
+      }
+      const index = all.entries['reports/index.html'].toString('utf8');
+      assert.ok(index.includes(`<a href="${want.stem}.html">`), 'the index links the report');
+      assert.ok(index.includes(`<td>${want.record.snr.toFixed(1)}</td>`), 'the index holds the SNR');
+      study = { zip: all, saved };
+    });
+
+    test('Process leaves finished series alone, and Reprocess all runs them again', { timeout: 120_000 }, async () => {
+      await page.click('#run');
+      assert.match(await page.evaluate(() => document.getElementById('outcome').textContent), /already processed/);
+      await page.click('#reprocess');
+      await page.waitFor(() => document.body.dataset.state === 'working', undefined, 10_000);
+      await page.waitFor(() => document.body.dataset.state === 'ready', undefined, 120_000);
+      assert.deepEqual((await results()).map((r) => [r.stem, r.status]), [[want.stem, 'done']]);
+    });
+
+    test('the exported ZIP opens again with its report and record', { timeout: 60_000 }, async () => {
+      assert.ok(study, 'the first test saved no export');
+      const file = path.join(scratch, study.zip.name);
+      fs.writeFileSync(file, study.zip.bytes);
+      await open([file], 36);
+      await page.waitFor(() => document.querySelectorAll('#tree .result').length > 0, undefined, 10_000);
+      const [row] = await results();
+      assert.deepEqual([row.stem, row.status], [want.stem, 'done']);
+      const again = await downloads(want.stem, ['nifti', 'sidecar', 'html', 'record']);
+      for (const [n, bytes] of Object.entries(study.saved)) assert.ok(again[n].equals(bytes), `reopened ${n}`);
+    });
+
+    test('the same image opened as NIfTI gives the same record', { timeout: 120_000 }, async () => {
+      assert.ok(study, 'the first test saved no image');
+      const paths = want.files.map((f) => path.join(scratch, f));
+      for (const p of paths) fs.writeFileSync(p, study.saved[path.basename(p)]);
+      await open(paths, 1);
+      const [row] = await processAll();
+      assert.deepEqual([row.stem, row.status, row.dcm2niixFiles], [want.stem, 'done', '[]']);
+      const saved = await downloads(want.stem, ['record']);
+      assertClose(JSON.parse(saved[`${want.stem}.qa.json`]).scans[0], want.record, 'scans[0]');
+    });
+
+    test('the viewer opens an image over the page and closes', { timeout: 60_000 }, async () => {
+      await page.click('#tree .result button[data-action="view-nifti"]');
+      await page.waitFor(() => {
+        const dialog = document.activeElement?.shadowRoot?.querySelector('dialog.viewer[open]');
+        return dialog && (!dialog.querySelector('.viewer-tools').hidden || dialog.querySelector('[role=status]').textContent.startsWith('Unable to display image'));
+      }, undefined, 20_000);
+      const viewer = await page.evaluate(() => {
+        const dialog = document.activeElement.shadowRoot.querySelector('dialog.viewer[open]');
+        const [title, status] = ['#viewer-title', '[role=status]'].map((selector) => dialog.querySelector(selector).textContent);
+        dialog.querySelector('#close-viewer').click();
+        return { title, status, closed: !dialog.isConnected };
+      });
+      assert.ok(viewer.closed, 'Close removes the viewer');
+      assert.ok(viewer.title.startsWith(`${want.stem}.nii.gz`), viewer.title);
+      // Headless Firefox can lack WebGL2. Chrome must render with SwiftShader.
+      if (name === 'chrome' || (await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) {
+        assert.match(viewer.status, /Voxel.*Intensity/);
+      }
     });
 
     test('the two-volume study: both series fail with the native frame-count reason, and their files download', { timeout: 180_000 }, async () => {
       const rows = await runStudy(SHORT, 8);
       const expected = EXPECTED[SHORT];
       assert.deepEqual(rows.map((r) => r.stem).sort(), expected.map((e) => e.stem).sort(), JSON.stringify(rows));
-      const savedByStem = {};
       for (const want of expected) {
         const row = rows.find((r) => r.stem === want.stem);
-        assert.deepEqual([row.kind, row.status, row.stage, row.reason], ['result', 'failed', want.stage, want.reason], row.text);
+        assert.deepEqual([row.status, row.stage, row.reason], ['failed', want.stage, want.reason], row.text);
         assert.match(want.reason, /frame count 2/);
         assert.deepEqual(row.warnings, want.warnings);
-        assert.deepEqual(row.actions, ['nifti', 'sidecar', 'zip'], 'no preview, report or record for a failure');
+        assert.deepEqual(row.actions, ['view-nifti', 'nifti', 'sidecar', 'zip'], 'no preview, report or record for a failure');
         const saved = await downloads(want.stem, ['nifti', 'sidecar']);
-        savedByStem[want.stem] = saved;
         assert.deepEqual(Object.keys(saved).sort(), want.files);
 
-        const one = await zipDownload(`#results-body tr[data-stem="${want.stem}"] button[data-action="zip"]`);
+        const one = await zipDownload(button(want.stem, 'zip'));
         assert.equal(one.name, `${want.stem}.zip`);
         assert.deepEqual(Object.keys(one.entries).sort(), folder(want, false).sort());
         for (const [n, bytes] of Object.entries(saved)) assert.ok(one.entries[`${want.stem}/${n}`].equals(bytes), `${want.stem}.zip: ${n}`);
       }
-
-      const all = await zipAll();
-      assert.deepEqual(Object.keys(all.entries).sort(), ['fmri-qa.json', ...expected.flatMap((e) => folder(e, false))].sort());
-      for (const [stem, saved] of Object.entries(savedByStem))
-        for (const [n, bytes] of Object.entries(saved)) assert.ok(all.entries[`${stem}/${n}`].equals(bytes), `run ZIP: ${stem}/${n}`);
-      assert.equal(all.document.schema_version, CONTRACT.json_schema_version);
-      assert.deepEqual([...all.document.requested].sort(), expected.map((e) => `${e.stem}.nii.gz`).sort());
-      assert.deepEqual(all.document.scans, []);
-      const errors = (list) => list.map((e) => [e.scan, e.source, e.error]).sort();
-      assert.deepEqual(errors(all.document.errors), errors(expected.map((e) => ({ scan: `${e.stem}.nii.gz`, source: `${e.stem}.nii.gz`, error: e.reason }))));
+      const all = await exportAll();
+      assert.deepEqual(withoutDicom(all.entries), exported(expected, false));
     });
 
     test('nothing was blocked, refused or fetched during the whole flow', async () => {
