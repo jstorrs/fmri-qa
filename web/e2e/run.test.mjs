@@ -2,7 +2,7 @@
 // with analyze_json, and the stems, records and failures equal a native run's (test/fixtures/expected.json, written by
 // scripts/web_expected.py). The report shows in an inert sandboxed iframe, and every file downloads under its QA name. A
 // row's Zip and "Download ZIP" hold the single downloads' bytes, through the save picker where the browser has one (a
-// fake, e2e/init-hooks.js) and through a Blob elsewhere. The exported ZIP opens again with its results, and an image
+// fake, web-kit's e2e/init-hooks.js) and through a Blob elsewhere. The exported ZIP opens again with its results, and an image
 // opened as NIfTI gives the same record as its DICOM. Nothing in the whole flow is blocked, refused or fetched, as far
 // as the page and the Pyodide worker can see: a CSP violation inside the srcdoc preview is not observed.
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { unzipSync } from 'fflate';
-import { hooksSource, launch, selectedBrowsers } from './browsers.mjs';
+import { hooksSource, launch, selectedBrowsers } from '@mr-qa/web-kit/e2e/browsers.mjs';
 
 const WEB = fileURLToPath(new URL('../', import.meta.url));
 const ROOT = path.resolve(WEB, '..');

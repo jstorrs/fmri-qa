@@ -21,13 +21,17 @@
 [tool.uv.workspace]
 members = ["packages/*"]
 
+[tool.uv.sources]
+mr-qa-web-build = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.1.0/mr_qa_web_build-0.1.0-py3-none-any.whl" }
+
 [dependency-groups]
+# The browser page's build tooling, shared with acr-mr-qa. CI's Pages job installs it alone.
+web-build = ["mr-qa-web-build==0.1.0"]
 dev = [
+    { include-group = "web-build" },
     "hypothesis>=6.100",
     "mypy>=1.18",
-    # Evaluates dependency markers: fmri-qa-io's `tests/test_packaging.py`, and
-    # `scripts/web_vendor.py`, which checks the browser page's wheels against
-    # Pyodide's interpreter.
+    # Evaluates dependency markers in fmri-qa-io's `tests/test_packaging.py`.
     "packaging>=25",
     # Only the git hook uses it (`uv run pre-commit install`).
     "pre-commit>=4",

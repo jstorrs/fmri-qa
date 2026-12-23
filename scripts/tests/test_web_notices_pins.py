@@ -39,10 +39,3 @@ def test_every_npm_dependency_has_a_heading_at_its_pinned_version() -> None:
 
 def test_the_viewer_notices_include_its_bundled_niivue() -> None:
     assert any(h.startswith("@niivue/niivue ") for h in HEADINGS)
-
-
-def test_the_pyodide_asm_replacement_is_the_one_vite_config_applies() -> None:
-    config = (WEB / "vite.config.mjs").read_text(encoding="utf-8")
-    (url,) = re.findall(r"classicPyodideAsm\('([^']*)'\)", config)
-
-    assert f"replaced with the string literal `{json.dumps(url)}`" in NOTICES

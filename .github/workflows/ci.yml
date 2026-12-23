@@ -55,7 +55,7 @@ jobs:
 
       # The other wheels require them, and they are not on PyPI.
       - name: Fetch the shared wheels pinned in uv.lock
-        run: PYTHONPATH=scripts uv run --no-sync python -c "from pathlib import Path; from web_vendor import fetch_locked_wheel; [fetch_locked_wheel(name, Path('dist')) for name in ('mr-qa-phantom-kit', 'mr-qa-report-kit', 'mr-qa-scan-kit')]"
+        run: uv run --no-sync python -m mrqa_web_build fetch dist mr-qa-phantom-kit mr-qa-report-kit mr-qa-scan-kit
 
       # Exercise the artifacts users install, independently of the editable
       # environment used by the source-tree gate above. The core wheel is
@@ -214,15 +214,15 @@ jobs:
       - name: Install the npm dependencies
         run: npm --prefix web ci
 
-      # web_vendor.py keeps a download whose sha256 matches, so the cache saves the Pyodide
+      # The vendoring keeps a download whose sha256 matches, so the cache saves the Pyodide
       # packages and nibabel. The workspace wheels are rebuilt (and the stale ones deleted)
       # on every run, so the package sources are deliberately not in the key.
       - name: Cache web/vendor
         uses: actions/cache@v6
         with:
           path: web/vendor
-          key: web-vendor-${{ runner.os }}-${{ hashFiles('uv.lock', 'web/package-lock.json', 'scripts/web_vendor.py') }}
-          # Safe fallback: web_vendor.py keeps a cached download only if its sha256 matches the lock.
+          key: web-vendor-${{ runner.os }}-${{ hashFiles('uv.lock', 'web/package-lock.json', 'web/build.json') }}
+          # Safe fallback: the vendoring keeps a cached download only if its sha256 matches the lock.
           restore-keys: web-vendor-${{ runner.os }}-
 
       - name: Cache Firefox
@@ -241,7 +241,7 @@ jobs:
       - name: Type-check and unit-test the page
         run: make web-check
 
-      # Includes the size budget (web/scripts/size-check.mjs) and the notices check.
+      # Includes the size budget (web/build.json) and the notices check.
       - name: Build the page
         run: make web
 
@@ -299,11 +299,16 @@ jobs:
           name: page
           path: web/dist
 
-      # Both scripts are standard library only, so the runner's Python will do.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.3  # no floating major tag since v8
+        with:
+          version: "0.9.8"
+          enable-cache: true
+
       - name: Put the site together
         run: |
           python3 scripts/pages_site.py build/site web/dist/fmri-qa.html build/pages
-          python3 scripts/check_site_links.py build/pages
+          uv run --locked --only-group web-build python -m mrqa_web_build links build/pages
 
       - uses: actions/configure-pages@v6
 

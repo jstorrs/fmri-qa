@@ -1,7 +1,8 @@
 # Hand-kept licence texts
 
-`scripts/web_notices.py` builds `web/THIRD_PARTY_NOTICES.md` from the wheels and npm packages themselves, and from the
-texts here for what they leave out. Each file starts with `For: <name> <version>`: the component and version it was
+[`mrqa_web_build notices`](https://github.com/jstorrs/mr-qa-common/blob/main/packages/mr-qa-web-build/README.md) builds `web/THIRD_PARTY_NOTICES.md` from the wheels and npm packages themselves, and from the
+texts here for what they leave out. `intro.md` opens the file and `provenance.md` says where the code in `web/` comes
+from. Every other file starts with `For: <name> <version>`: the component and version it was
 verified against. The script fails when the page bundles another version, so a bump means verifying the file again,
 then changing that line. A wheel supplement (`wheels/<name>.md`, the normalized distribution name) is added after the
 licence files the wheel ships. Its header goes on with `Pyodide: <version>` and `Emscripten: <version>`: what it

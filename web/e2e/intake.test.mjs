@@ -13,7 +13,7 @@ import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { zipSync } from 'fflate';
-import { hooksSource, launch, selectedBrowsers } from './browsers.mjs';
+import { hooksSource, launch, selectedBrowsers } from '@mr-qa/web-kit/e2e/browsers.mjs';
 
 const WEB = fileURLToPath(new URL('../', import.meta.url));
 const ROOT = path.resolve(WEB, '..');

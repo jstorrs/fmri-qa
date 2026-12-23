@@ -32,14 +32,18 @@ From the repo root:
 
 | Command | What it does |
 |---|---|
-| `make web-vendor` | `npm ci` in `web/` (only when `package-lock.json` is newer than the install), then `uv run python scripts/web_vendor.py`: fills the gitignored `web/vendor/` (about 56 MB, downloaded once and cached) and writes `web/vendor/manifest.json` |
+| `make web-vendor` | `npm ci` in `web/` (only when `package-lock.json` is newer than the install), then `uv run python -m mrqa_web_build vendor`: fills the gitignored `web/vendor/` (about 56 MB, downloaded once and cached) and writes `web/vendor/manifest.json` |
 | `make web-check` | the same `npm ci` if needed, then `tsc --noEmit` for the app and the tests, then the vitest unit tests (`test/unit/`) |
-| `make web-notices` | `make web-vendor`, then `uv run python scripts/web_notices.py`: rewrites the committed `web/THIRD_PARTY_NOTICES.md` ("Notices" below) |
-| `make web` | `make web-vendor`, then `vite build` to `web/dist/fmri-qa.html`; the build first runs `scripts/web_notices.py --check` and fails if the notices are stale, and `scripts/size-check.mjs` then fails it over 72 MB ("Limits" below) |
+| `make web-notices` | `make web-vendor`, then `uv run python -m mrqa_web_build notices`: rewrites the committed `web/THIRD_PARTY_NOTICES.md` ("Notices" below) |
+| `make web` | `make web-vendor`, then `vite build` to `web/dist/fmri-qa.html`; the build first runs `mrqa_web_build notices --check` and fails if the notices are stale, and `mr-qa-size-check` then fails it over 72 MB ("Limits" below) |
 | `make web-e2e` | `make web`, then `node --test e2e/**/*.test.mjs` (`boot.test.mjs`, `intake.test.mjs`, `run.test.mjs`, `about.test.mjs`) in Chrome and Firefox (`E2E_BROWSERS=chrome,firefox,webkit` to choose) |
 | `make pages` | `make docs` and `make web`, then `scripts/pages_site.py` puts them together in `build/pages`: the documentation at the root, the page at `app/fmri-qa.html` with a landing page at `app/index.html` ("Publishing" below) |
 
-`scripts/web_vendor.py` collects:
+The build's tooling is shared with acr-mr-qa: [mr-qa-web-build](https://github.com/jstorrs/mr-qa-common/blob/main/packages/mr-qa-web-build/README.md) for the Python half and
+web-kit's [`build/`](https://github.com/jstorrs/mr-qa-common/blob/main/packages/web-kit/README.md) for the Vite half. [build.json](build.json) says what page there is and what
+it carries.
+
+`mrqa_web_build vendor` collects:
 
 - Pyodide's runtime files (`pyodide.asm.wasm`, `python_stdlib.zip`, `pyodide-lock.json`) from the `pyodide` npm
   package, whose version `package.json` pins;
@@ -56,7 +60,7 @@ markers evaluated as Pyodide would (`sys_platform == "emscripten"`, Python 3.14)
 package in the closure. The manifest lists every asset in boot order with its sha256, kind and whether the page stores
 it gzipped, and the four workspace versions, which the e2e test compares with `contract_json()`'s.
 
-`scripts/vite-pyodide.mjs` puts each manifest asset in the page as an inert
+`web-kit/build/pyodide.mjs` puts each manifest asset in the page as an inert
 `<script type="application/octet-stream" data-name data-kind [data-gz]>` of base64 (gzipped first for the wasm and the
 lock file), after checking its sha256. A missing manifest fails the build with the command to run.
 
@@ -106,7 +110,7 @@ calls are refused, and the worker is terminated. A `new Worker` that throws also
 
 ### How pyodide.asm.mjs is loaded, and why
 
-**It is bundled into the worker at build time.** `classicPyodideAsm` in `scripts/vite-pyodide.mjs` rewrites
+**It is bundled into the worker at build time.** `classicPyodideAsm` in `web-kit/build/pyodide.mjs` rewrites
 `node_modules/pyodide/pyodide.asm.mjs` before Vite's own plugins run. Its three `import.meta.url` uses become the string
 `https://pyodide.invalid/pyodide.asm.mjs`. The plugin fails the build if that count changes, or if the worker build never
 loaded the file, which would mean the rewrite was silently skipped. None of the three is reached in a browser with the
@@ -134,7 +138,7 @@ of the worker. It runs first for two other reasons:
   time. The build grew to 79.9 MB.
 - The script URL becomes a fixed URL beside `indexURL`, not the worker's `blob:` URL.
 
-`noInlinedWasm` (in `scripts/vite-pyodide.mjs`) fails the build on any `data:application/wasm` in the output.
+`noInlinedWasm` (in `web-kit/build/pyodide.mjs`) fails the build on any `data:application/wasm` in the output.
 
 ### The classic-worker probe
 
@@ -191,7 +195,7 @@ web-kit does both. Python is not involved: it boots in the background and is not
 
 ### dcm2niix's wasm: embedded, handed over as bytes
 
-`scripts/vite-dcm2niix.mjs` puts `dcm2niix.jpeg.wasm` (984 KB) in the page as one inert gzipped base64 block,
+`web-kit/build/dcm2niix.mjs` puts `dcm2niix.jpeg.wasm` (984 KB) in the page as one inert gzipped base64 block,
 `<script type="application/octet-stream" id="dcm2niix-wasm" data-gz="1">` (it has no `data-name`, so the Pyodide
 asset reader ignores it). On the first conversion the page decodes and gunzips it (`web-kit/src/shell/dcm2niix-wasm.ts`) and sends
 each dcm2niix worker its own copy in the `run` message; the worker passes it to the Emscripten glue as `wasmBinary`.
@@ -293,7 +297,7 @@ preview and every download under its QA name. Both series of `dicom/`, two volum
 native frame-count reason. For each fixture, a row's ZIP and the selected export are unzipped in node and must hold exactly
 the layout's entries (read in order from the central directory, so a duplicate name fails) with the single downloads'
 bytes and the original DICOM files. The exported ZIP is opened again and must give the same files, and the exported image
-opened as NIfTI must give the native record. In Chrome they must be written through a fake save dialog (`e2e/init-hooks.js`, `fakePicker`), in
+opened as NIfTI must give the native record. In Chrome they must be written through a fake save dialog (`web-kit/e2e/init-hooks.js`, `fakePicker`), in
 Firefox, which has none, through the Blob path. Rows are matched by `data-stem`. The no-violation, no-refusal and no-request checks cover the
 whole flow, in the page and the Pyodide worker (not inside the preview, as above).
 
@@ -301,7 +305,7 @@ whole flow, in the page and the Pyodide worker (not inside the preview, as above
 
 `web/THIRD_PARTY_NOTICES.md` holds the licence texts of everything in the page: Pyodide (MPL-2.0, with the two files
 the build modifies, each change described exactly), CPython, the libraries in `pyodide.asm.wasm`, Emscripten, every wheel,
-fmri-qa itself, dcm2niix and the npm packages. `scripts/web_notices.py` writes it from what is bundled:
+fmri-qa itself, dcm2niix and the npm packages. `mrqa_web_build notices` writes it from what is bundled:
 
 - each wheel's section from the wheel itself: every licence file it ships, each text once, and its licence metadata;
 - the hand-kept texts in `web/notices/` for what the wheels and npm packages do not ship. These are the runtime
@@ -311,17 +315,16 @@ fmri-qa itself, dcm2niix and the npm packages. `scripts/web_notices.py` writes i
   names the Pyodide and Emscripten whose build it describes, so a Pyodide upgrade fails every one until it is checked
   again. `web/notices/README.md` records how each was verified. The script fails, naming the component, when a bundled
   version no longer matches, when anything bundled has no licence text, or on a file in `web/notices/` it does not read;
-- the npm packages' own LICENSE files. The build (`scripts/vite-notices.mjs`) fails unless the npm packages with code
+- the npm packages' own LICENSE files. The build (`web-kit/build/notices.mjs`) fails unless the npm packages with code
   in the page, read from the bundler's module list for the page and both workers, are exactly `package.json`'s
   `dependencies`.
 
-The file is committed and reviewed like code. The build only checks it: `scripts/vite-notices.mjs` runs
-`scripts/web_notices.py --check` before bundling, so `make web` and a bare `npm run build` both fail if it is stale.
+The file is committed and reviewed like code. The build only checks it: `web-kit/build/notices.mjs` runs
+`mrqa_web_build notices --check` before bundling, so `make web` and a bare `npm run build` both fail if it is stale.
 After changing the vendored set or the npm dependencies, run `make web-notices`, check that the diff is right, and
 commit it. `packages/fmri-qa-web/tests/test_notices.py` checks the same in `pytest`; it skips when `web/vendor/` or
 `web/node_modules/` is missing. `scripts/tests/test_web_notices_pins.py` needs neither: it checks that the committed file
-has a heading for each npm dependency at its pinned version, and states the `pyodide.asm.mjs` replacement that
-`vite.config.mjs` applies.
+has a heading for each npm dependency at its pinned version.
 
 The page embeds the file as one inert, gzipped, base64 block (`#notices-data`). It is about 350 KB as text and 73 KB
 gzipped, over the size at which it would be inlined plainly. `web-kit/src/shell/about.ts` unpacks it with `DecompressionStream`
@@ -331,7 +334,7 @@ unpacked before then, opens the section in Chrome and Firefox and checks the tex
 **If you pass `fmri-qa.html` on, keep the "About & licences" footer, or ship `THIRD_PARTY_NOTICES.md` next to it.**
 Many of the bundled licences require their notices to go with every copy.
 
-setuptools is left out of the page (`EXCLUDED` in `scripts/web_vendor.py`, also removed from the vendored lock).
+setuptools is left out of the page (`excluded` in `build.json`, also removed from the vendored lock).
 Pyodide's lock lists it under networkx, but nothing bundled needs it, and it vendors autocommand, which is LGPL-3.0.
 
 ## Boot timings
@@ -379,11 +382,10 @@ worker is terminated). If Python's worker dies, the page says "Python stopped. R
 the results so far stay on screen until the reload. Memory use is not measured; see "Known gaps".
 
 **Size budget.** `dist/fmri-qa.html` must be at most 72 MB, where MB is 1 000 000 bytes (every size in this file is in
-that unit). `web/scripts/size-check.mjs` runs after `vite build` in `npm run build`, so `make web` fails over the budget.
+that unit). `mr-qa-size-check` (web-kit) runs after `vite build` in `npm run build`, so `make web` fails over the budget.
 It prints each embedded asset (the `<script type="application/octet-stream">` blocks: every Pyodide asset by name,
-`dcm2niix-wasm`, `notices-data`, and the JS), the total and the headroom. The page is 66.84 MB, 5.16 MB under. The unit tests
-for its parsing and arithmetic are `test/unit/size-check.test.ts`. The budget is `BUDGET_BYTES` in the script; raise it
-there and here together, with a reason.
+`dcm2niix-wasm`, `notices-data`, and the JS), the total and the headroom. The page is 69.21 MB, 2.79 MB under. The budget is
+`budgetMB` in `build.json`; raise it there and here together, with a reason.
 
 **Browsers.** Chrome and Firefox are tested on every `make web-e2e` and in CI: locally Chrome 149 and Firefox 159; in CI the
 runner's current Chrome (unpinned) and Firefox `FIREFOX_BUILD` (pinned). WebKit is opt-in
@@ -406,7 +408,7 @@ same site locally in `build/pages`.
 The page's footer says which build it is: `fmri-qa <version>, built from <commit> (<date>)`, where the version is
 fmri-qa-web's and the date the commit's, so two builds of one commit are the same file. "With local changes" follows the
 date when tracked files differed from that commit. It links that commit, the latest page on the site, the documentation
-and the repository, each opening in a new tab so the work on the page is kept. `scripts/vite-build-info.mjs` writes it
+and the repository, each opening in a new tab so the work on the page is kept. `web-kit/build/build-info.mjs` writes it
 in place of `<!--build-info-->` in `index.html`; someone with a saved copy compares it with the footer of the one on
 the site.
 

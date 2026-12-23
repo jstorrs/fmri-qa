@@ -542,9 +542,9 @@ What the page assumes about Python is committed, and a test fails when the two d
 |---|---|---|
 | `web/src/generated/contract.json` | the dcm2niix flags and schema versions the app reads, as `fmriqa_web.contract()` returns them (regenerate with `scripts/web_contract.py`) | `packages/fmri-qa-web/tests/test_contract.py` |
 | `web/test/fixtures/expected.json` | native dcm2niix and fmri-qa results for the fixtures, which the e2e tests compare the page against (`scripts/web_expected.py`) | `packages/fmri-qa-web/tests/test_expected.py` |
-| `web/THIRD_PARTY_NOTICES.md` | the licence of everything the page bundles (`scripts/web_notices.py`) | `packages/fmri-qa-web/tests/test_notices.py`, and `--check` in `vite build` |
+| `web/THIRD_PARTY_NOTICES.md` | the licence of everything the page bundles (`mrqa_web_build notices`) | `packages/fmri-qa-web/tests/test_notices.py`, and `--check` in `vite build` |
 
-`test_notices.py` skips without `web/vendor` and `web/node_modules`, so CI's `web` job runs it after `make web`. The size budget is checked by `web/scripts/size-check.mjs` in `npm run build`.
+`test_notices.py` skips without `web/vendor` and `web/node_modules`, so CI's `web` job runs it after `make web`. The size budget is checked by web-kit's `mr-qa-size-check` in `npm run build`.
 
 ## Example: Complete Pattern
 

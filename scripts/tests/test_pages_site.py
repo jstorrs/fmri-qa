@@ -7,7 +7,7 @@ under `tmp_path`.
 from pathlib import Path
 
 import pytest
-from check_site_links import broken_links
+from mrqa_web_build.links import broken_links
 from pages_site import assemble, build_info, main
 
 PAGE = (

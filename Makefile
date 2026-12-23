@@ -44,7 +44,7 @@ SPHINX := uv run --group docs sphinx-build -W --keep-going -b html
 
 docs:
 	$(SPHINX) -d build/sphinx/doctrees docs $(SITE)
-	uv run python scripts/check_site_links.py $(SITE)
+	uv run python -m mrqa_web_build links $(SITE)
 
 docs-clean:
 	rm -rf $(SITE) build/sphinx
@@ -114,8 +114,7 @@ bundle:
 # file is newer than the install: npm writes node_modules/.package-lock.json on
 # every install, so that file is the stamp.
 # `web-notices` rewrites the committed web/THIRD_PARTY_NOTICES.md from what
-# web/vendor and the npm install hold (scripts/web_notices.py). The build only
-# checks it (web/scripts/vite-notices.mjs runs `web_notices.py --check` first)
+# web/vendor and the npm install hold. The build checks it first
 # and fails if it is stale, so a page cannot ship with notices nobody reviewed.
 # Run `web-notices` and commit the result after a change to the vendored set or
 # the npm dependencies.
@@ -125,13 +124,13 @@ $(WEB_NPM): web/package.json web/package-lock.json
 	npm --prefix web ci
 
 web-vendor: $(WEB_NPM)
-	uv run python scripts/web_vendor.py
+	uv run python -m mrqa_web_build vendor
 
 web-check: $(WEB_NPM)
 	npm --prefix web run check && npm --prefix web test
 
 web-notices: web-vendor
-	uv run python scripts/web_notices.py
+	uv run python -m mrqa_web_build notices
 
 web: web-vendor
 	npm --prefix web run build
@@ -148,7 +147,7 @@ PAGES := build/pages
 pages: docs web
 	rm -rf $(PAGES)
 	uv run python scripts/pages_site.py $(SITE) web/dist/fmri-qa.html $(PAGES)
-	uv run python scripts/check_site_links.py $(PAGES)
+	uv run python -m mrqa_web_build links $(PAGES)
 
 # CI-style gate: check each package ships the right LICENSE, then fail on any
 # formatting drift or lint hit, then run both type checkers and the tests with a
