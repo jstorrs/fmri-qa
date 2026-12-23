@@ -10,14 +10,11 @@ import subprocess
 import sys
 from dataclasses import replace
 
-import pytest
-
 import fmriqa as q
 from fmriqa.analysis.record import (
     JSON_SCHEMA_VERSION,
     ScanError,
     config_record,
-    document_text,
     metric_record,
     record_document,
 )
@@ -123,17 +120,6 @@ def test_importing_the_record_does_not_load_the_pipeline() -> None:
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     assert result.stdout.strip() == "False", result.stdout + result.stderr
-
-
-def test_document_text_is_two_space_indented_and_ends_in_one_newline() -> None:
-    assert document_text({"a": [1, {"b": None}]}) == (
-        '{\n  "a": [\n    1,\n    {\n      "b": null\n    }\n  ]\n}\n'
-    )
-
-
-def test_document_text_rejects_a_non_finite_float() -> None:
-    with pytest.raises(ValueError, match="not JSON compliant"):
-        document_text({"snr": float("nan")})
 
 
 def test_record_document_passes_scan_errors_through_unchanged() -> None:

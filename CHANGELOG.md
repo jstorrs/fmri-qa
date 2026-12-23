@@ -72,6 +72,11 @@ versioning when the first stable public interface is released.
   `mrqa_scan_kit` what `fmriqa.convert`, `fmriqa.warn`, `fmriqa_io.convert`,
   `fmriqa_io.paths`, `fmriqa_io.path_arguments` and `fmriqa_io.rename` held.
   `MrQaError` replaces `FmriqaError`.
+  `document_text` moved from `fmriqa.analysis.record` to
+  `mrqa_scan_kit.documents`.
+- **The synthetic phantom's k-space simulator now comes from
+  `mr-qa-phantom-kit`**, also shared with acr-mr-qa. Import from
+  `mrqa_phantom_kit.kspace` what `fmriqa.testing.kspace` held.
 - **An import stops when a sidecar it finds cannot be read**, instead of
   ignoring the sidecar.
 - **Saved files are read only in their current format.** An analysis file

@@ -4,17 +4,12 @@ import json
 
 import pytest
 from mrqa_scan_kit.convert import flags
+from mrqa_scan_kit.documents import document_text
+from mrqa_scan_kit.page.series import SeriesFailure, SeriesReport
 
 from fmriqa import AnalysisSettings
-from fmriqa.analysis.record import JSON_SCHEMA_VERSION, document_text, record_document
-from fmriqa_web import (
-    SeriesFailure,
-    SeriesReport,
-    analyze_series,
-    batch_document,
-    bridge,
-    contract,
-)
+from fmriqa.analysis.record import JSON_SCHEMA_VERSION, record_document
+from fmriqa_web import analyze_series, batch_document, bridge, contract
 
 
 def test_the_envelope_lists_every_scan_and_each_failure() -> None:
@@ -78,11 +73,6 @@ def test_analyze_json_is_strict_json_for_a_failure() -> None:
     assert parsed["kind"] == "failure"
     assert parsed["stage"] == "decode"
     assert parsed["warnings"] == []
-
-
-def test_a_non_finite_float_is_refused_not_written() -> None:
-    with pytest.raises(ValueError, match="Out of range float"):
-        bridge._dumps({"x": float("nan")})
 
 
 def test_the_bridge_takes_memoryviews_as_pyodide_hands_them_over(phantom_bytes) -> None:

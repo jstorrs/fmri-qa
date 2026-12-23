@@ -4,8 +4,8 @@ The calculation half of [fmri-qa](../../README.md): phantom fMRI quality-assuran
 metrics (SNR, SFNR, RDC/Weisskoff, Nyquist ghost, spikes, motion, smoothness) and
 the **analysis file** they are published in.
 
-Core is pure calculation. It reads no files, so it depends only on numpy, scipy
-and scikit-image and runs under Pyodide in a browser. Loading a scan from disk,
+Core is pure calculation. It reads no files, so it depends only on numpy, scipy,
+scikit-image and two small shared packages, and runs under Pyodide in a browser. Loading a scan from disk,
 and saving an analysis file, are [`fmri-qa-io`](../fmri-qa-io)'s job. This package
 ships a synthetic phantom, so the quick start needs no data:
 

@@ -31,11 +31,14 @@ dependencies = [
     "scipy>=1.16.2",
     # The error classes, warnings and sidecar type shared with acr-mr-qa. The
     # base package needs only the standard library.
-    "mr-qa-scan-kit==0.1.0",
+    "mr-qa-scan-kit==0.2.0",
+    # The k-space simulator behind `fmriqa.testing`. numpy and scipy only.
+    "mr-qa-phantom-kit==0.1.0",
 ]
 
 [tool.uv.sources]
-mr-qa-scan-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.1.0/mr_qa_scan_kit-0.1.0-py3-none-any.whl" }
+mr-qa-phantom-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.1.0/mr_qa_phantom_kit-0.1.0-py3-none-any.whl" }
+mr-qa-scan-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" }
 
 [build-system]
 requires = ["hatchling"]

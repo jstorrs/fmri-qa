@@ -9,7 +9,8 @@ ghost and a linear signal drift can be added as an acquisition produces them.
 loading the file `fmriqa_io.testing.write_phantom` writes gives back, built
 without touching a file. A parity test in `fmri-qa-io` pins the two together.
 
-The phantom lives in `series.py` and the analytic k-space kernel in `kspace.py`.
+The phantom lives in `series.py`. The analytic k-space kernel is
+`mrqa_phantom_kit.kspace`, shared with acr-mr-qa.
 
 Pure: no file IO. Import it as `fmriqa.testing`. It is not part of the
 `fmriqa` public surface.

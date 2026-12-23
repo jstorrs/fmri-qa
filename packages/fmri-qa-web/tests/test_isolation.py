@@ -34,8 +34,10 @@ _ALLOWED = (
     "warnings",
     "fmriqa",
     "fmriqa_io.decode",
-    "mrqa_scan_kit.convert.filing",
     "mrqa_scan_kit.convert.flags",
+    "mrqa_scan_kit.documents",
+    "mrqa_scan_kit.page",
+    "mrqa_scan_kit.versions",
     "mrqa_scan_kit.paths",
     "mrqa_scan_kit.types",
     "fmriqa_report.formats.html",
@@ -60,14 +62,16 @@ _FORBIDDEN_AT_RUNTIME = (
 _PROBE = """
 import importlib, pkgutil, sys
 import fmriqa_web
+from mrqa_scan_kit.page.naming import name_outputs
+from mrqa_scan_kit.page.series import SeriesReport
 for info in pkgutil.iter_modules(fmriqa_web.__path__):
     importlib.import_module("fmriqa_web." + info.name)
 fmriqa_web.contract()
 with open(sys.argv[1], "rb") as f:
     nifti = f.read()
 result = fmriqa_web.analyze_series(nifti, None, stem="p")
-assert isinstance(result, fmriqa_web.SeriesReport), result
-assert fmriqa_web.name_outputs({"a.nii.gz": b"", "a.json": b"{}"}) == {
+assert isinstance(result, SeriesReport), result
+assert name_outputs({"a.nii.gz": b"", "a.json": b"{}"}) == {
     "a.nii.gz": "a.nii.gz",
     "a.json": "a.json",
 }
@@ -91,7 +95,7 @@ def _offenders(tree: ast.Module) -> set[str]:
             found |= {a.name for a in node.names if not _allowed(a.name)}
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
             module = node.module or ""
-            # `from mrqa_scan_kit.convert import filing` names a module, not a name.
+            # `from mrqa_scan_kit.convert import flags` names a module, not a name.
             names = [f"{module}.{a.name}" for a in node.names]
             if not _allowed(module) and not all(_allowed(n) for n in names):
                 found.add(module)
@@ -116,7 +120,7 @@ def _run_probe(phantom: Path, extra: str = "") -> str:
 
 def test_every_source_imports_only_the_allowlist() -> None:
     sources = sorted(_ROOT.rglob("*.py"))
-    assert len(sources) >= 6
+    assert len(sources) >= 4
     offenders = {
         path.name: sorted(_offenders(ast.parse(path.read_text()))) for path in sources
     }
@@ -129,7 +133,7 @@ def test_the_scan_would_catch_a_forbidden_import() -> None:
         "import subprocess\n"
         "import json\n"
         "from fmriqa_io.analysis_file import save_analysis\n"
-        "from mrqa_scan_kit.convert import filing\n"
+        "from mrqa_scan_kit.convert import flags\n"
         "from mrqa_scan_kit.convert import session\n"
         "from fmriqa_launcher import session\n"
         "from .series import x\n"

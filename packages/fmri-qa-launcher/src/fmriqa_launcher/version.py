@@ -4,12 +4,9 @@ Mirrors `fmriqa.version`. It reads installed package metadata and needs
 nothing else, so it stays a leaf module.
 """
 
-from importlib.metadata import PackageNotFoundError, version
+from mrqa_scan_kit.versions import installed_version
 
 
 def launcher_version() -> str:
     """Read the installed `fmri-qa-launcher` version; "unknown" from a bare tree."""
-    try:
-        return version("fmri-qa-launcher")
-    except PackageNotFoundError:
-        return "unknown"
+    return installed_version("fmri-qa-launcher")

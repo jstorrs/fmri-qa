@@ -1,14 +1,13 @@
 """What the page checks itself against, and the `--json` envelope it writes."""
 
 from collections.abc import Sequence
-from importlib.metadata import PackageNotFoundError, version
 
 from mrqa_scan_kit.convert import flags
+from mrqa_scan_kit.page.series import SeriesFailure, SeriesReport, scan_name
+from mrqa_scan_kit.versions import installed_version
 
 from fmriqa import AnalysisSettings
 from fmriqa.analysis.record import JSON_SCHEMA_VERSION, ScanError, record_document
-
-from .series import SeriesFailure, SeriesReport, scan_name
 
 __all__ = ["batch_document", "contract"]
 
@@ -53,12 +52,5 @@ def contract() -> dict[str, object]:
     return {
         "dcm2niix_flags": flags.flags(),
         "json_schema_version": JSON_SCHEMA_VERSION,
-        "versions": {name: _version(name) for name in _DISTRIBUTIONS},
+        "versions": {name: installed_version(name) for name in _DISTRIBUTIONS},
     }
-
-
-def _version(distribution: str) -> str:
-    try:
-        return version(distribution)
-    except PackageNotFoundError:
-        return "unknown"

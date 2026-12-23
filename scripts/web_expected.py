@@ -21,8 +21,10 @@ from tempfile import TemporaryDirectory
 
 from mrqa_scan_kit.convert.runner import find_dcm2niix
 from mrqa_scan_kit.convert.session import import_dicom
+from mrqa_scan_kit.page.naming import name_outputs
+from mrqa_scan_kit.page.series import SeriesReport
 
-from fmriqa_web import SeriesReport, analyze_series, name_outputs
+from fmriqa_web import analyze_series
 
 __all__ = ["OUTPUT", "STUDIES", "main", "render"]
 

@@ -12,7 +12,6 @@ analysis file, settings and version modules are imported, so importing this does
 load the pipeline (see `fmriqa.analysis`).
 """
 
-import json
 import math
 from collections.abc import Mapping, Sequence
 from typing import TypedDict
@@ -140,19 +139,3 @@ def record_document(
         "scans": list(scans),
         "errors": list(errors),
     }
-
-
-def document_text(document: Mapping[str, object]) -> str:
-    """Return the envelope as the text `fmri-qa --json` writes.
-
-    The text is indented two spaces and ends with one newline. The command line
-    and the browser page both serialize through this function, so their output is
-    the same bytes.
-
-    Raises
-    ------
-    ValueError
-        If the document holds a non-finite float, which strict JSON cannot
-        represent.
-    """
-    return json.dumps(document, indent=2, allow_nan=False) + "\n"

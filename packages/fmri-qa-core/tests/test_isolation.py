@@ -115,9 +115,15 @@ def test_the_probe_would_see_a_loaded_file_format() -> None:
     assert _run_probe(planted) == "['nibabel']"
 
 
-def test_core_declares_only_the_numeric_stack_and_the_shared_kit() -> None:
+def test_core_declares_only_the_numeric_stack_and_the_shared_kits() -> None:
     declared = _names(requires("fmri-qa-core") or [])
-    assert declared == {"numpy", "scipy", "scikit-image", "mr-qa-scan-kit"}
+    assert declared == {
+        "numpy",
+        "scipy",
+        "scikit-image",
+        "mr-qa-phantom-kit",
+        "mr-qa-scan-kit",
+    }
 
 
 def test_declared_names_are_compared_canonically() -> None:
