@@ -28,21 +28,8 @@ from .._records import coerce_float_fields
 from ..settings import AnalysisSettings
 from ..types import BoolArray, FloatArray, LengthUnit, PeAxis, PeLabel
 
-# Bumped whenever the on-disk layout changes incompatibly (see `serialize`).
-# 2: added the `phantom_fraction` / `roi_inside_phantom` localization diagnostics.
-# 3: added `phantom_mask_ok`, the verdict on `phantom_fraction`.
-# 4: added `Provenance.n_trimmed`, the warm-up volumes dropped before analysis.
-# 5: added `Provenance.slice_index`/`n_slices` (the plane analyzed) and
-#    `Measurements.phantom_contrast` (the second half of the mask verdict);
-#    `AnalysisSettings.roi_size` is the side requested, no longer the clamped one.
-# 6: added `Measurements.displacement_unit`; `max_translation` and
-#    `max_com_displacement` are now mm when the voxel size is known (previously
-#    always voxels), the same convention `fwhm`/`fwhm_unit` already used.
-# 7: the whole clipping block is now optional. `n_clipped_kept`,
-#    `n_clipped_pre`, `clipped_kept` and `clipped_any` are None together when
-#    the series was not stored as integers and the rail test could not be run.
 #: On-disk schema version of the analysis file. Bumped on every incompatible layout
-#: change.
+#: change. A reader refuses any other version.
 ANALYSIS_SCHEMA_VERSION = 7
 
 
@@ -65,8 +52,8 @@ class Provenance:
     metric describe: the middle one under `center="image"`, the largest phantom
     cross-section under `center="phantom"`.
 
-    `None` on `n_trimmed`, `slice_index` or `n_slices` means not recorded. The
-    analysis file was migrated from a schema that predates the field. `scan`,
+    `None` on `slice_index` or `n_slices` means the images were analyzed without
+    saying which plane of a volume they are. `scan`,
     `source`, `created`, `core_version`, `tr` and `n_frames` are required. The
     rest is acquisition metadata from the BIDS sidecar and NIfTI header, all
     optional because a scan without a sidecar still analyzes.
@@ -81,9 +68,9 @@ class Provenance:
     core_version: str
     tr: float
     n_frames: int
-    n_trimmed: int | None = None  # warm-up volumes dropped; None = not recorded
-    slice_index: int | None = None  # plane analyzed, 0-based; None = not recorded
-    n_slices: int | None = None  # planes in the volume; None = not recorded
+    n_trimmed: int = 0  # warm-up volumes dropped
+    slice_index: int | None = None  # plane analyzed, 0-based; None = not stated
+    n_slices: int | None = None  # planes in the volume; None = not stated
     voxel_mm: tuple[float, float, float] | None = None
     matrix: tuple[int, int] | None = None
     te: float | None = None  # s
@@ -103,10 +90,7 @@ class Provenance:
         """Refuse a provenance record with out-of-range or inconsistent fields."""
         coerce_float_fields(self)
         _require(self.n_frames > 0, "invalid provenance.n_frames")
-        _require(
-            self.n_trimmed is None or self.n_trimmed >= 0,
-            "invalid provenance.n_trimmed",
-        )
+        _require(self.n_trimmed >= 0, "invalid provenance.n_trimmed")
         _require(
             self.n_slices is None or self.n_slices > 0, "invalid provenance.n_slices"
         )
@@ -151,26 +135,17 @@ class Measurements:
     another distribution cannot import. The two numbers stay so a report can say
     which test failed.
 
-    Both verdicts are `None`, and the fraction and contrast NaN, in an analysis file
-    migrated from a schema that predates them (see `serialize`). That means "not
-    recorded", neither a pass nor a failure. `analyze` never produces it.
-
     The clipping block has three answers. `clipped_any` False means the rail test
     ran and found no pile-up. **None** means it could not run, because the series
     was not stored as the scanner's integers and an ADC rail is an integer
     artifact (see `metrics.saturation`). The other three clipping fields are None
     with it. `clip_ceiling` and `clip_bits` are also None for a determinable
     series with no rail, so test `clipped_any` first. Treating None as "clean"
-    reports a scanner verified by a check that never ran. An analysis file from
-    schema <= 6 always answers True or False here, because the build that wrote
-    it always answered. That False means "found no rail", not "the storage was
-    checked".
+    reports a scanner verified by a check that never ran.
 
     `displacement_unit` covers both `max_translation` and `max_com_displacement`,
-    since `run_qa` gives both estimators the same in-plane `VoxelSize`. A migrated
-    analysis file can differ from `fwhm_unit`: schema <= 5 published these peaks in
-    voxels even when the voxel size was known, so `displacement_unit` is "vox"
-    beside a `fwhm_unit` of "mm" (see `serialize.migrate`).
+    and equals `fwhm_unit`, since `run_qa` gives every length estimator the same
+    in-plane `VoxelSize`.
 
     The constructor enforces these pairings with `ValueError`, so
     `replace(m, pe_axis=None)` alone fails; the directional FWHMs must travel
@@ -213,22 +188,25 @@ class Measurements:
     fwhm_pe: float | None
     fwhm_ro: float | None
     fwhm_unit: LengthUnit  # "mm" when the voxel size is known, else "vox"
-    # localization sanity (see the class docstring); None = not recorded
+    # localization sanity (see the class docstring)
     phantom_fraction: float  # share of the frame the phantom mask covers, [0, 1]
     phantom_contrast: float  # mask interior over background; inf = zero background
-    phantom_mask_ok: bool | None  # a phantom: plausible share, real contrast
-    roi_inside_phantom: bool | None  # the ROI lies wholly within the phantom
+    phantom_mask_ok: bool  # a phantom: plausible share, real contrast
+    roi_inside_phantom: bool  # the ROI lies wholly within the phantom
 
     def __post_init__(self) -> None:
         """Refuse measurements whose fields disagree or fall out of range."""
         coerce_float_fields(self)
-        # `fwhm_pe`/`fwhm_ro` are None exactly when no axis resolved (the
-        # builder derives both from the axis), in every build since schema 1, and no
-        # migration touches them. That is one fact stored twice. `pe_label` is
-        # deliberately not held to `pe_axis`: builds before the label was
-        # derived from the axis took it from the sidecar's DICOM wording, which
-        # could name another axis (a through-plane `k`, a self-contradicting
-        # sidecar) or none. Those archives keep what their build recorded.
+        # `pe_label`, `fwhm_pe` and `fwhm_ro` all follow from `pe_axis`, and the
+        # two units from the voxel size. Each is one fact stored twice.
+        _require(
+            (self.pe_label == "?") == (self.pe_axis is None),
+            "measurements.pe_label disagrees with measurements.pe_axis",
+        )
+        _require(
+            self.displacement_unit == self.fwhm_unit,
+            "measurements.displacement_unit disagrees with measurements.fwhm_unit",
+        )
         _require(
             (self.fwhm_pe is None) == (self.pe_axis is None),
             "measurements.fwhm_pe disagrees with measurements.pe_axis",
@@ -237,10 +215,7 @@ class Measurements:
             (self.fwhm_ro is None) == (self.pe_axis is None),
             "measurements.fwhm_ro disagrees with measurements.pe_axis",
         )
-        _require(
-            math.isnan(self.phantom_contrast) or self.phantom_contrast >= 0,
-            "invalid measurements.phantom_contrast",
-        )
+        _require(self.phantom_contrast >= 0, "invalid measurements.phantom_contrast")
         self._check_clipping()
 
     def _check_clipping(self) -> None:

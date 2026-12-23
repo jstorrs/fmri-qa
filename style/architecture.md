@@ -419,7 +419,7 @@ fmriqa/
     prep/               # preprocessing: raw-array ops -> the analysis images
     metrics/            # the domain operations, one family per module
     pipeline.py         # aggregation: orchestrate the operations + the combined result
-    analysis/           # publication: the artifact and its schema (compose, decompose, migrate)
+    analysis/           # publication: the artifact and its schema (compose, decompose)
 ```
 
 `fmriqa` is pure: it reads no files and runs under Pyodide. The file boundary is a

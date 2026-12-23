@@ -274,9 +274,9 @@ stored uncompressed (`.nii.gz` already is), with the single downloads' bytes.
   original files), `NIfTI/`, `results/` (`<stem>.qa.json`) and `reports/` (`<stem>.html` and `index.html`), and
   `fmri-qa-session.json`.
 
-`fmri-qa-session.json` records which files belong to which series, so that opening the ZIP again shows the series with
-their saved reports and records. **Its format is an interface**: a ZIP saved by one version must open in later ones. It
-does not record why a series failed, so such a series comes back converted and can be processed again.
+`fmri-qa-session.json` records which files belong to which series and why any failed, so that opening the ZIP again shows
+the series with their saved results. The page reads only the current version of the index (`SESSION_VERSION` in web-kit)
+and names the version of any other. Images without the index open as ordinary files.
 
 **The preview** is `<iframe id="preview" sandbox="" srcdoc>`: no `allow-scripts`, no `allow-same-origin`, so the report
 runs no script and has an opaque origin. The inspector review needs the saved file. It inherits the page's CSP, which its inline styles and `data:` images fit. A

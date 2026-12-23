@@ -409,9 +409,6 @@ def test_localization_flag_names_every_failure(analysis) -> None:
     assert table.localization_flag(replace(m, roi_inside_phantom=False)) == "ROI"
     both = replace(m, phantom_mask_ok=False, roi_inside_phantom=False)
     assert table.localization_flag(both) == "MASK+ROI"
-    # an analysis migrated from a schema without the check: not a pass
-    unrecorded = replace(m, phantom_mask_ok=None, roi_inside_phantom=None)
-    assert table.localization_flag(unrecorded) == "?"
 
 
 def test_json_document_is_strict_json(tmp_path, write_scan, capsys) -> None:

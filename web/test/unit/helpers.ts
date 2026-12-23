@@ -12,7 +12,7 @@ export const documentText = (stem: string, changes: Record<string, unknown> = {}
     .replace('"tr": 2,', '"tr": 2.0,'); // Python keeps the ".0"
 
 export const report = (stem: string, changes: Record<string, unknown> = {}, warnings: readonly string[] = []): Report =>
-  ({ kind: 'report', stem, html: `<html>${stem}`, documentText: documentText(stem, changes), resultText: '{}', warnings });
+  ({ kind: 'report', stem, html: `<html>${stem}`, documentText: documentText(stem, changes), warnings });
 
 export const image = (stem: string): NiftiSeries => ({
   key: seriesKey('p', 'study', stem, null), uid: stem, number: null, description: stem, modality: 'MR', bytes: 4, slices: 3, volumes: 10, echoTimes: [], warnings: [],

@@ -445,8 +445,7 @@ def test_every_array_is_compressed_and_checksummed(tmp_path, analysis) -> None:
     `test_the_coordinates_are_stored_plain`). They are a few hundred bytes, and a
     filter pipeline costs more metadata than they hold.
 
-    The checksum is the one the zip container gave the `.npz` for free and
-    netCDF-3 would have dropped. Without it, a flipped byte in an image reads
+    netCDF-3 has no checksum. Without it, a flipped byte in an image reads
     back as a plausible number.
 
     The test asserts that `shuffle` is on for the floats and off for the byte

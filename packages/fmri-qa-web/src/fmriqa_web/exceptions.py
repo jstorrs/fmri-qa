@@ -2,7 +2,7 @@
 
 from fmriqa.exceptions import FmriqaError
 
-__all__ = ["InvalidResultError", "NameCollisionError"]
+__all__ = ["NameCollisionError"]
 
 
 class NameCollisionError(FmriqaError, ValueError):
@@ -20,15 +20,3 @@ class NameCollisionError(FmriqaError, ValueError):
             for filed, sources in sorted(collisions.items())
         )
         super().__init__(f"files would be filed under the same name: {detail}")
-
-
-class InvalidResultError(FmriqaError, ValueError):
-    """A string handed to `bridge.document_json` is not an `analyze_json` result.
-
-    `index` is the item's position and `problem` says what is wrong with it.
-    """
-
-    def __init__(self, index: int, problem: str) -> None:
-        self.index = index
-        self.problem = problem
-        super().__init__(f"result {index} is not an analyze_json result: {problem}")

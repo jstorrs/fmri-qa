@@ -121,7 +121,8 @@ export const buildTreeView = (studies: readonly StudySeries[][], initial: Select
       const cell = job.series.source && cells.get(job.series.source.key);
       if (!cell) return;
       // An image reopened without a report waits for Process like any other.
-      if (job.status === 'converted' && job.results[0]?.preflight.kind === 'deferred') return;
+      const first = job.status === 'converted' ? job.results[0] : undefined;
+      if (first?.status === 'ready-to-analyze' && first.preflight.kind === 'deferred') return;
       const stage = jobStage(job);
       cell.stage.dataset['job'] = 'true';
       // No image needs a manual choice here, and an opened NIfTI image was never converted.

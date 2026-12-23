@@ -97,15 +97,12 @@ def test_a_collapsed_phantom_mask_is_called_out(analysis) -> None:
 def test_a_bad_mask_note_shows_the_contrast_when_the_analysis_has_it(analysis) -> None:
     """The note shows which test the mask failed.
 
-    A collapse shows in the share, noise in the contrast. An analysis migrated
-    from before the contrast was recorded shows the share alone, not a NaN.
+    A collapse shows in the share, noise in the contrast.
     """
     noisy = _clipped(
         analysis, phantom_fraction=0.54, phantom_contrast=1.7, phantom_mask_ok=False
     )
     assert "(54% of frame, 1.7× contrast)" in summary.acquisition_notes(noisy)
-    migrated = _clipped(noisy, phantom_contrast=float("nan"))
-    assert "(54% of frame)" in summary.acquisition_notes(migrated)
 
 
 def test_acquisition_notes_flag_an_analysis_of_background() -> None:
@@ -131,13 +128,3 @@ def test_an_off_phantom_roi_is_called_out(analysis) -> None:
 
 def test_a_well_localized_run_carries_no_localization_note(analysis) -> None:
     assert summary._localization_note(analysis) == ""
-
-
-def test_an_unrecorded_localization_is_noted_without_alarm(analysis) -> None:
-    """A migrated analysis predating the check is neither vouched for nor damned.
-
-    The page must not read as though the checks passed, and there is nothing to
-    condemn, so it says so in lower case, apart from the failures in capitals.
-    """
-    migrated = _clipped(analysis, phantom_mask_ok=None, roi_inside_phantom=None)
-    assert summary._localization_note(migrated) == "localization not recorded"

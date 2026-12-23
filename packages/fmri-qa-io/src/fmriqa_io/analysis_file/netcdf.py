@@ -9,9 +9,7 @@ netCDF is used because a QA archive outlives the Python environment that wrote
 it and is read at sites that may have none. A `.npz` needs third-party code in
 MATLAB (npy-matlab) and R (RcppCNPy, numeric-only). netCDF opens with what those
 sites already have: MATLAB's built-in `ncread`/`ncinfo`/`ncdisp` (no toolbox), R's
-`ncdf4` on CRAN, `ncdump`, and xarray. This completes the `uint8` document
-member's move: that made the document readable by a reader that could open the
-archive, and this makes the archive openable.
+`ncdf4` on CRAN, `ncdump`, and xarray.
 
     >> ncdisp('scan.qa.nc')                        % MATLAB: the whole layout
     >> sfnr = ncread('scan.qa.nc', 'images.sfnr');
@@ -31,9 +29,9 @@ wheel is ~10 MB (libhdf5 and libnetcdf). Version 4 over classic version 1 buys:
   against 346,767 B (+30%) at 128x128x300. Shuffle stays on, and every size this
   package publishes was measured with it on.
 * **A checksum per variable.** `fletcher32` is verified on every read, so a
-  flipped bit in an array is an error, not a plausible number. The `.npz` had
-  this through its zip CRC. In netCDF-3 a single corrupted byte loads as a valid
-  analysis file with wrong data almost half the time.
+  flipped bit in an array is an error, not a plausible number. In netCDF-3
+  a single corrupted byte loads as a valid analysis file with wrong data almost
+  half the time.
 * **Zero-length dimensions.** `images.phantom_hull` is `(0, 2)` when the mask is
   too small to outline. netCDF-3 spells a zero-length dimension as the unlimited
   one, and a file may have only one.
@@ -100,12 +98,6 @@ CF's. The dotted variable names deviate from CF (letters, digits and
 underscores), so that a reader who learns `images.sfnr` from `ncdisp` can find
 it in this package's docs.
 
-**No schema bump.** `ANALYSIS_SCHEMA_VERSION` pins the document's layout, and no
-field changed; only the envelope did, as with the `uint8` member. The loader
-sniffs leading bytes because the version lives inside the file. A bump would tell
-older builds "this file is from the future" about a document they understand,
-and add a migration step that changes no field.
-
 Costs:
 
 * HDF5 takes an advisory lock on open. On an NFS or SMB share with locking
@@ -161,9 +153,7 @@ _FORMAT: Literal["NETCDF4"] = "NETCDF4"
 # the size is the byte shuffle and the fact that the masks are bytes.
 _COMPLEVEL: Final = 4
 
-# The global attribute carrying the JSON document. It is named for what it holds,
-# not `__document__`. The npz member name was chosen to sort away from the arrays
-# beside it, and a global attribute is not beside them.
+# The global attribute carrying the JSON document. It is named for what it holds.
 _DOCUMENT = "document"
 
 # The rest of the global attributes, for a reader that never decodes the JSON.
@@ -555,8 +545,8 @@ def _index_coordinate(axis: str, length: int, declared: _Index) -> _Variable:
 def _global_attributes(stored: dict[str, Any]) -> dict[str, _AttributeValue]:
     """Build the whole file's attributes: the JSON document, plus what it says.
 
-    The document is the analysis file's own record, unchanged from the `.npz` layout
-    and still the only one `read` consults. Beside it are two conveniences for a
+    The document is the analysis file's own record,
+    and the only one `read` consults. Beside it are two conveniences for a
     reader that never decodes JSON: a cheap header, so it can tell what the file
     is and refuse a version it does not know, and every scalar the document
     holds as an attribute of its own.

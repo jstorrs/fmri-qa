@@ -260,24 +260,12 @@ libhdf5, a C library that was not written to distrust its input. The checksum
 ensures that damage to the bytes of an array is reported. It does not make the
 file tamper-proof.
 
-## Versions and older files
+## Versions
 
-The file records the schema under which it was written. A later build upgrades
-an older layout on load, with a warning, and any field that the older schema
-lacked is returned as *not recorded*, not as a value that nothing measured. Only
-an analysis file from a build **newer** than the reader is refused, because its
-layout cannot be known.
-
-Analysis files that earlier builds wrote as compressed `.qa.npz` archives can
-still be loaded. The container is identified from the leading bytes of the file
-and not from its name, so a directory populated before the change to netCDF
-remains readable. No current code writes an `.npz`.
-
-`ANALYSIS_SCHEMA_VERSION` fixes the layout of the *document* (which fields exist
-and what they mean) and not the container. The change from `.npz` to netCDF
-altered no field, and so the version was not incremented. Incrementing it would
-have caused older builds to refuse files as originating from a later version
-when they understand the document fully.
+The file records the schema under which it was written, `ANALYSIS_SCHEMA_VERSION`,
+which fixes the fields of the document and their meaning. A build reads only its own
+version and refuses any other by number. To move to a new version, analyze the
+scan again.
 
 ## References
 

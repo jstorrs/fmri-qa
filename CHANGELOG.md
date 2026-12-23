@@ -67,6 +67,13 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **Saved files are read only in their current format.** An analysis file
+  (`.qa.nc`), a record (`.qa.json`) or a saved browser session from another
+  version is refused with its version number. Analyze the scans again to replace
+  it. `.qa.npz` files are no longer read.
+- **A saved browser session keeps the reason a series failed.** Reopening the ZIP
+  shows the series as failed, with its reason.
+
 - **The browser page groups series by scanner and date**, shows TR and TE, skips
   DICOM files that are not MR images, and shows each result in the row of its
   series. **Process** replaces "Run QA on selected" and leaves finished series
@@ -443,11 +450,9 @@ versioning when the first stable public interface is released.
   surrogate, which has no UTF-8 form at all, rides as its `\udcff` escape in the
   attribute, with the document beside it still spelling the name exactly. No schema
   change — the document's fields and their meanings are identical, only the
-  envelope differs — and `load_analysis` still opens every `.qa.npz` an earlier
-  build wrote, telling the two containers apart by the file's leading bytes
-  rather than by its suffix, since the schema version lives *inside* the
-  container and cannot be consulted first. Nothing a site already has on disk is
-  orphaned. Three costs, stated plainly. `fmri-qa-core` now depends on
+  envelope differs — and the loader
+  tells the container by the file's leading bytes, not its suffix. Three costs,
+  stated plainly. `fmri-qa-core` now depends on
   `netCDF4`, a ~10 MB wheel carrying libhdf5 and libnetcdf — the Unidata C
   library MATLAB, R and Octave are themselves linked against, which is what
   makes "the file opens there" a claim and not a hope. A netCDF-4 file is an
@@ -492,9 +497,8 @@ versioning when the first stable public interface is released.
   No schema change — the document's content and layout are identical, only the
   envelope differs — and `load_analysis` reads both forms, telling them apart by
   dtype, because the schema version lives *inside* the document and cannot be
-  consulted first. Archives written by earlier builds load unchanged. The
-  container has since changed again — the document now rides in a netCDF global
-  attribute (above) — but an `.npz` written in either form still reads.
+  consulted first. The container has since changed
+  again: the document now rides in a netCDF global attribute (above).
 
 - **`fmri-qa` and `fmri-qa-report` expand their own wildcards**, so the
   command lines this project prints work in PowerShell and cmd. A POSIX shell
@@ -823,7 +827,7 @@ versioning when the first stable public interface is released.
 - `Provenance.slice_index` / `n_slices` record which plane of the volume the
   analysis file describes, and `Measurements.phantom_contrast` the mask's
   interior-over-background ratio beside the verdict reached from it. Analysis file
-  schema version 5; an older archive reads them back as unknown. The report's
+  schema version 5. The report's
   acquisition line shows the slice, and its BAD PHANTOM MASK note names the
   contrast so a reader can see which test the mask failed. `fmri-qa --json`
   records carry `slice_index` and `phantom_contrast`.
@@ -845,7 +849,7 @@ versioning when the first stable public interface is released.
   unit; a disagreement between the two warns and names both values.
 - `Provenance.n_trimmed` records how many warm-up volumes the analysis dropped,
   so `outlier_worst_frame` and the curve time axis map back to acquired volume
-  numbers. Analysis file schema version 4; older archives read it back as unknown.
+  numbers. Analysis file schema version 4.
 - `fmri-qa --json` records now carry `source`, `datetime`, `tr`, `n_frames`,
   `n_trimmed`, `outlier_worst_frame`, the combined `fwhm`, and `fwhm_unit`.
   JSON schema version 3.
@@ -875,12 +879,6 @@ versioning when the first stable public interface is released.
   fields (`phantom_fraction`, `phantom_mask_ok`, `roi_inside_phantom`) so a
   trend database can tell a measurement from a measurement of air. Analysis file
   schema version 3; JSON schema version 2.
-- Analysis files written under an older schema are migrated forward on read, with a
-  warning, instead of being refused: a QA archive outlives the build that wrote
-  it. Fields the older schema did not carry come back as "not recorded" — `None`
-  for the localization verdicts, which `fmri-qa` shows as `loc ?` and a report
-  as a quiet note — never as a fabricated pass. Only an analysis file from a *newer*
-  build, whose layout this one cannot know, is still refused.
 - `python -m fmriqa_report`, matching `python -m fmriqa`.
 
 ### Fixed

@@ -70,14 +70,14 @@ rg "import mypackage" src/
 
 ## Data Format Stability
 
-**Data lives outside the repository.** Users' files on disk must stay readable.
+**Data lives outside the repository.** Once the project has a stable release, users' files on disk must stay
+readable.
 
 ### What Requires Care
 
 - The `.qa.nc` analysis artifact. It is the seam between the two distributions and the file
-  a user keeps. Its container changed once (a compressed `.npz` before netCDF-4). The
-  promise did not: new code reads every old file. The container is recognized from the
-  file's leading bytes, not its name
+  a user keeps. Until the first stable release its layout can change: a file from another
+  version is refused by number, and the scan is analyzed again
 - The JSON the CLI emits, and the per-scan table it prints
 - Configuration and input file schemas
 - Any binary or serialization format a later run has to read back
@@ -89,34 +89,17 @@ as `schema_version`. The mapping between the dataclasses and the file's variable
 out field by field, not derived by reflection. Adding a field is therefore an explicit edit
 to the format.
 
-Always provide a migration when changing the schema. `analysis/serialize/migrate.py` keeps one step
-per version, so a file two versions old is walked forward one step at a time:
-
-```python
-_MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
-    1: _v1_to_v2,
-    2: _v2_to_v3,
-}
-```
-
-An artifact outlives the build that wrote it. A version this build has no route from is
-refused with an error naming both versions. So is a version from a newer build.
+While the project has no stable release, a schema change needs no migration. Bump the
+version, and the reader refuses any other with an error naming both. Don't add readers
+for old versions or fallbacks for fields they lacked.
 
 ### File Format Changes
 
 When changing file formats:
 
-1. **Increment version numbers** - Embed version in the file itself
-2. **Support reading old versions** - New code reads old files, warning as it migrates them
-3. **Write new version only** - Don't maintain old writers
-4. **Document migrations** - If manual migration needed, document it
-
-A change of *container* is not a schema change and does not bump the version. An example is
-the artifact's move from `.npz` to netCDF-4: same document, different envelope. The version
-pins the document's layout, and bumping it would make older builds refuse a document they
-understand. Tell containers apart by the file's leading bytes, because a version stored
-inside a file can't be read until the container is open. The old container keeps a reader
-and loses its writer.
+1. **Increment version numbers** - Embed the version in the file itself
+2. **Read and write one version** - Refuse any other with a clear error
+3. **Say so in the changelog** - Tell users what to run again
 
 ## CLI and Output Interfaces
 
@@ -150,7 +133,7 @@ loudly, with a clear error naming the removed flag. A silent behavior change is 
 | CLI flags / arguments | Aliases for renames; loud failures over silent changes |
 | stdout output formats | Semi-stable - users pipe to other tools |
 | Exit codes | Stable - scripts check these |
-| The `.qa.nc` analysis artifact | Versioned; new code migrates old files forward, and still reads the retired `.npz` container |
-| On-disk / binary formats | Versioned; new code reads old; document migrations |
+| The `.qa.nc` analysis artifact | Versioned; only the current version is read, any other is refused by number |
+| On-disk / binary formats | Versioned; only the current version is read |
 
 **Code is cheap, data is precious.** Be bold with code changes, careful with anything a user has on disk or in a script.

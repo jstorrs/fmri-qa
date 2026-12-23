@@ -43,9 +43,7 @@ def metric_record(analysis: QAAnalysis) -> dict[str, object]:
     A directional FWHM the run could not name (no phase-encode axis) is `null`,
     with the combined `fwhm` and its `fwhm_unit` alongside. `motn` and `com`
     carry their unit in `displacement_unit`: "mm" when the header's voxel size
-    is known, else "vox". An analysis file migrated from schema <= 5 always reads
-    "vox", since those schemas published both peaks in voxels whatever the voxel
-    size (see `analysis.serialize.migrate`).
+    is known, else "vox".
 
     The record carries more than the table because a stored row outlives the
     terminal. The source path and acquisition timestamp key and date it, and
@@ -64,8 +62,8 @@ def metric_record(analysis: QAAnalysis) -> dict[str, object]:
         "datetime": prov.datetime,
         "tr": prov.tr,
         "n_frames": prov.n_frames,  # frames analyzed, after the warm-up trim
-        "n_trimmed": prov.n_trimmed,  # warm-up volumes dropped; null = unrecorded
-        "slice_index": prov.slice_index,  # plane analyzed, 0-based; null = unrecorded
+        "n_trimmed": prov.n_trimmed,  # warm-up volumes dropped
+        "slice_index": prov.slice_index,  # plane analyzed, 0-based; null = not stated
         "pe": m.pe_label,
         "pe_axis": m.pe_axis,
         # Localization first: these say whether the rest of the row means
