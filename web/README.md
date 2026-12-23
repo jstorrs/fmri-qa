@@ -213,7 +213,7 @@ The e2e test (`e2e/intake.test.mjs`) opens the repo fixtures `packages/fmri-qa-i
 1 series) and `dicom/` (2 series, 8 DICOM files and one `generate.py` that is skipped as not DICOM) through the file
 input, and a `.zip` of `dicom-qa` built in the test. It runs the QA series and requires the outputs to be exactly
 one `.nii.gz` and one `.json` whose dcm2niix names (the result's `data-dcm2niix-files`), decompressed NIfTI bytes and
-sidecar equal what native dcm2niix writes for the same series (`fmriqa_io.import_dicom(..., names="dcm2niix")`, run in
+sidecar equal what native dcm2niix writes for the same series (`import_dicom(..., names="dcm2niix")` from `mrqa_scan_kit`, run in
 the test's setup with `uv run python`). It then cancels the run and reads the files through the result's download
 buttons (the init script captures `a[download]` blob downloads into `window.__downloads`), under the dcm2niix name or
 the QA one (the run names them as soon as Python is ready). It checks the datatype is an integer type, `scl_slope` is 1, and the sidecar has no `PatientName` or
