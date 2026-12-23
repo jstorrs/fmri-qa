@@ -7,7 +7,6 @@ Tile labels and value formatting live in `content`; a format driver (see
 `formats`) lays everything out.
 """
 
-import math
 from importlib.metadata import PackageNotFoundError, version
 
 from fmriqa.analysis import Provenance, QAAnalysis
@@ -71,25 +70,19 @@ def _localization_note(analysis: QAAnalysis) -> str:
     infer from a NaN. The verdict comes from the analysis file (`phantom_mask_ok`); the
     bounds belong to the segmentation in the calculation half, which isn't
     importable from here.
-
-    A verdict of `None` means the analysis file was migrated from a schema that
-    predates the check. It is reported quietly, since nothing is known to be
-    wrong, but the page must not imply the checks ran and passed.
     """
     m = analysis.measurements
     notes = []
-    if m.phantom_mask_ok is False:
+    if not m.phantom_mask_ok:
         # Show both numbers so the reader sees which failed: a collapse shows in
-        # the share, a segmentation of noise in the contrast. Analysis files that
-        # predate the contrast don't have it.
-        why = f"{100 * m.phantom_fraction:.0f}% of frame"
-        if not math.isnan(m.phantom_contrast):
-            why += f", {m.phantom_contrast:.3g}× contrast"
+        # the share, a segmentation of noise in the contrast.
+        why = (
+            f"{100 * m.phantom_fraction:.0f}% of frame, "
+            f"{m.phantom_contrast:.3g}× contrast"
+        )
         notes.append(f"BAD PHANTOM MASK ({why})")
-    if m.roi_inside_phantom is False:
+    if not m.roi_inside_phantom:
         notes.append("ROI NOT INSIDE PHANTOM")
-    if not notes and None in (m.phantom_mask_ok, m.roi_inside_phantom):
-        notes.append("localization not recorded")
     return _SEP.join(notes)
 
 

@@ -36,7 +36,8 @@ Chrome and Firefox are tested. Safari is not.
    files may contain patient identifiers.
 
 The page can open that `.zip` again and shows the series with their saved results.
-A series that failed can be processed again.
+A series that failed shows its reason and can be processed again. A `.zip` saved by
+another version of the page may be refused.
 
 The page reports measurements and applies no pass or fail limits.
 

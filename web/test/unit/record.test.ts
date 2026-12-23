@@ -10,7 +10,6 @@ describe('parseSavedReport', () => {
     const saved = parseSavedReport('scan-2', text, '<html>', ['careful']);
     expect(saved).toMatchObject({ scan: 'scan', facts: null, report: { stem: 'scan-2', html: '<html>', warnings: ['careful'] } });
     expect(saved.report.documentText).toBe(text);
-    expect(saved.report.resultText).toContain('"tr": 2.0,');
     expect(metricsOf(saved.report).snr).toBeCloseTo(352.889, 3);
   });
 

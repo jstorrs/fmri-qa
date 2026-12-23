@@ -87,9 +87,9 @@ export const mountRun = (area: IntakeArea, python: Python, flags: readonly strin
     const saved = area.phase() === 'ready' ? area.takeRestored() : null;
     if (saved) {
       epoch++;
-      // Images reopened without any report are only opened: there is no run to show yet.
-      const analyzed = saved.jobs.some((job) => job.status === 'converted' && job.results.some((r) => r.status === 'done'));
-      if (!area.isNifti() || analyzed) run = { jobs: saved.jobs.map(settle) };
+      // Images reopened without any result are only opened: there is no run to show yet.
+      const processed = saved.jobs.some((job) => job.status === 'converted' && job.results.some((r) => r.status === 'done' || r.status === 'failed'));
+      if (!area.isNifti() || processed) run = { jobs: saved.jobs.map(settle) };
       showSavedFiles([...saved.remaining], outcome);
     }
     show();

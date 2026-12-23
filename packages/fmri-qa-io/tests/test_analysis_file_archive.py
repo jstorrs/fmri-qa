@@ -3,9 +3,8 @@
 The other half of the analysis contract (`test_analysis_values.py` pins what goes in
 one). These tests check that `save_analysis`/`load_analysis` preserve every
 section, that the netCDF-4 file says what it holds, that a malformed or foreign
-file is refused instead of half-read, that the `.npz` container of earlier
-builds still opens, and that a file under an older schema is migrated forward
-with the fields that schema lacked marked unknown, not invented.
+file is refused instead of half-read, and that a file under any other schema
+version is refused.
 
 Stored bytes are read through `netCDF4` and `xarray`, not the package's own
 reader, since this container exists so that a reader that knows nothing about
@@ -173,15 +172,6 @@ def test_load_rejects_a_netcdf_file_that_is_not_an_analysis(tmp_path) -> None:
         fmriqa_io.load_analysis(path)
 
 
-def test_load_rejects_an_npz_that_is_not_an_analysis(tmp_path) -> None:
-    plain = tmp_path / "plain.npz"
-    np.savez_compressed(plain, values=np.arange(3))
-    with pytest.raises(
-        q.InvalidAnalysisFileError, match="not an fmri-qa analysis file"
-    ):
-        fmriqa_io.load_analysis(plain)
-
-
 def test_load_rejects_a_document_attribute_that_is_not_text(tmp_path) -> None:
     """The document is JSON text; a numeric attribute of that name is not it."""
     path = tmp_path / "numeric.nc"
@@ -339,7 +329,7 @@ def test_load_rejects_an_array_that_is_not_real_numbers() -> None:
 
     Checked against `compose` directly. The layout stores only float64 and flagged
     bytes and refuses every other dtype at `encode`, so this guard answers only
-    for a hand-built `.npz`, where a foreign array could still arrive.
+    for arrays that reach `compose` some other way.
     """
     for value in (np.full((2, 2), "1"), np.ones((2, 2), dtype=complex)):
         with pytest.raises(ValueError, match="real numeric array"):
@@ -393,210 +383,17 @@ def test_failed_motion_survives_the_analysis_round_trip(tmp_path, analysis) -> N
     assert np.isnan(loaded.measurements.max_translation)
 
 
-def test_load_rejects_an_analysis_from_a_newer_build(
-    tmp_path, analysis, rewrite_document
+@pytest.mark.parametrize(
+    "version", [ANALYSIS_SCHEMA_VERSION - 1, ANALYSIS_SCHEMA_VERSION + 1, "7", None]
+)
+def test_load_rejects_any_other_schema_version(
+    tmp_path, analysis, rewrite_document, version
 ) -> None:
-    """A future layout is refused by name, not misread field by field.
-
-    This direction cannot be migrated: this build does not know what a later
-    schema put in the file, and guessing is worse than refusing.
-    """
     path = fmriqa_io.save_analysis(analysis, tmp_path / "qa.nc")
-    rewrite_document(path, lambda doc: doc | {"schema_version": 99})
-    with pytest.raises(q.InvalidAnalysisFileError, match="schema version 99, newer"):
+    rewrite_document(path, lambda doc: doc | {"schema_version": version})
+    expected = f"schema version {version!r}; this build reads only"
+    with pytest.raises(q.InvalidAnalysisFileError, match=expected):
         fmriqa_io.load_analysis(path)
-
-
-def test_load_rejects_an_old_version_it_cannot_migrate_from(
-    tmp_path, analysis, rewrite_document
-) -> None:
-    """An older version with no route forward is named, not mangled."""
-    path = fmriqa_io.save_analysis(analysis, tmp_path / "qa.nc")
-    rewrite_document(path, lambda doc: doc | {"schema_version": 0})
-    with pytest.raises(q.InvalidAnalysisFileError, match="no migration from 0"):
-        fmriqa_io.load_analysis(path)
-
-
-def test_load_migrates_a_schema_1_analysis(
-    tmp_path, analysis, rewrite_document
-) -> None:
-    """An archive predating the localization diagnostics still reads back.
-
-    An analysis outlives the build that wrote it, so a schema bump must not orphan
-    an archive a trend database has been filling for months. Everything schema 1
-    carried survives. The two diagnostics it lacked are unknown, not invented,
-    since a fabricated pass would vouch for numbers nothing here can vouch for.
-    """
-    path = fmriqa_io.save_analysis(analysis, tmp_path / "qa.nc")
-    rewrite_document(path, _as_schema(1))
-
-    with pytest.warns(UserWarning, match="migrated to"):
-        loaded = fmriqa_io.load_analysis(path)
-
-    assert loaded.schema_version == ANALYSIS_SCHEMA_VERSION
-    assert loaded.measurements.phantom_mask_ok is None
-    assert loaded.measurements.roi_inside_phantom is None
-    assert np.isnan(loaded.measurements.phantom_fraction)
-    # everything schema 1 did carry is untouched
-    assert loaded.measurements.snr == analysis.measurements.snr
-    assert loaded.provenance.scan == analysis.provenance.scan
-    assert loaded.provenance.n_frames == analysis.provenance.n_frames
-    assert np.array_equal(loaded.images.phantom_mask, analysis.images.phantom_mask)
-
-
-def test_load_migrating_a_schema_2_analysis_keeps_what_it_recorded(
-    tmp_path, analysis, rewrite_document
-) -> None:
-    """Only the field the older schema lacked comes back unknown.
-
-    Schema 2 measured the phantom fraction and the ROI fit but had no verdict
-    field. The migration must keep the two it has.
-    """
-    path = fmriqa_io.save_analysis(analysis, tmp_path / "qa.nc")
-    rewrite_document(path, _as_schema(2))
-
-    with pytest.warns(UserWarning, match="schema 2, migrated"):
-        loaded = fmriqa_io.load_analysis(path)
-
-    m, before = loaded.measurements, analysis.measurements
-    assert m.phantom_mask_ok is None  # the one field schema 2 lacked
-    assert m.phantom_fraction == before.phantom_fraction
-    assert m.roi_inside_phantom is True
-
-
-def test_load_migrating_a_schema_3_analysis_leaves_the_trim_unrecorded(
-    tmp_path, analysis, rewrite_document
-) -> None:
-    """Schema 3 trimmed warm-up volumes but never wrote down how many.
-
-    The count is not re-derived from the stored `trim_sec` and `tr`, which would
-    publish this build's rounding as the writing build's decision. A frame index
-    mapped through a guess is worse than one a reader knows it cannot map.
-    Everything schema 3 recorded survives.
-    """
-    path = fmriqa_io.save_analysis(analysis, tmp_path / "qa.nc")
-    rewrite_document(path, _as_schema(3))
-
-    with pytest.warns(UserWarning, match="schema 3, migrated"):
-        loaded = fmriqa_io.load_analysis(path)
-
-    assert loaded.provenance.n_trimmed is None  # the one field schema 3 lacked
-    assert loaded.provenance.n_frames == analysis.provenance.n_frames
-    assert loaded.provenance.tr == analysis.provenance.tr
-    assert loaded.measurements.phantom_mask_ok is True
-
-
-def test_load_migrating_a_schema_4_analysis_leaves_slice_and_contrast_unrecorded(
-    tmp_path, analysis, rewrite_document
-) -> None:
-    """Schema 4 chose a slice and judged a mask without writing either down.
-
-    Neither is re-derived. The slice depends on a volume the analysis does not
-    carry, and a recomputed contrast would pass off this build's definition as
-    the writing build's measurement. The verdict schema 4 recorded is kept.
-    """
-    path = fmriqa_io.save_analysis(analysis, tmp_path / "qa.nc")
-    rewrite_document(path, _as_schema(4))
-
-    with pytest.warns(UserWarning, match="schema 4, migrated"):
-        loaded = fmriqa_io.load_analysis(path)
-
-    assert loaded.provenance.slice_index is None
-    assert loaded.provenance.n_slices is None
-    assert np.isnan(loaded.measurements.phantom_contrast)
-    assert loaded.measurements.phantom_mask_ok is True
-    assert loaded.settings.roi_size == analysis.settings.roi_size
-
-
-def test_load_migrating_a_schema_5_analysis_reports_displacement_in_voxels(
-    tmp_path, analysis, rewrite_document
-) -> None:
-    """Schema 5 always measured peak motion/COM displacement in voxels.
-
-    Unlike other migrated fields this is not "unknown". Schema <= 5 never
-    converted these two peaks to mm even when the voxel size was known, so "vox"
-    is a fact about the old format. This fixture's `fwhm_unit` is "mm", so the
-    two units can disagree on a migrated analysis, never on a fresh one.
-    """
-    path = fmriqa_io.save_analysis(analysis, tmp_path / "qa.nc")
-    rewrite_document(path, _as_schema(5))
-
-    with pytest.warns(UserWarning, match="schema 5, migrated"):
-        loaded = fmriqa_io.load_analysis(path)
-
-    assert loaded.measurements.displacement_unit == "vox"
-    assert loaded.measurements.fwhm_unit == "mm"  # this fixture's voxel size is known
-    # The migration leaves the stored numbers untouched.
-    assert loaded.measurements.max_translation == (
-        analysis.measurements.max_translation
-    )
-    assert loaded.measurements.max_com_displacement == (
-        analysis.measurements.max_com_displacement
-    )
-
-
-def test_load_migrating_a_schema_6_analysis_keeps_its_clipping_answers(
-    tmp_path, analysis, rewrite_document
-) -> None:
-    """Schema 6 always answered the clipping question, and its answers stand.
-
-    Schema 7 lets the block be None, meaning the series was not stored as integers
-    and the rail test could not run. No schema 6 document needs that, since that
-    build ran the test unconditionally and recorded a bool. Rewriting them to
-    unknown would condemn every clean scan along with the uncheckable ones, and
-    the analysis does not record the storage datatype to tell them apart. So the
-    step carries them through untouched, which this pins.
-    """
-    path = fmriqa_io.save_analysis(analysis, tmp_path / "qa.nc")
-    rewrite_document(path, _as_schema(6))
-
-    with pytest.warns(UserWarning, match="schema 6, migrated"):
-        loaded = fmriqa_io.load_analysis(path)
-
-    before, after = analysis.measurements, loaded.measurements
-    assert after.clipped_any == before.clipped_any is not None
-    assert after.clipped_kept == before.clipped_kept is not None
-    assert after.n_clipped_kept == before.n_clipped_kept
-    assert after.n_clipped_pre == before.n_clipped_pre
-
-
-# Fields each schema version introduced, per document section, so a current
-# document can be rewritten as the older one it grew out of (the reverse of
-# `serialize.migrate._MIGRATIONS`). Division of labor with
-# `test_analysis_file_fixtures.py`: this file's migration tests check each step in
-# isolation against this hand-maintained description of the schema history.
-# That file loads real `.npz` archives an old build wrote, which this table
-# cannot stand in for (see its module docstring). Keep both.
-_ADDED_IN = {
-    2: {"measurements": ("phantom_fraction", "roi_inside_phantom")},
-    3: {"measurements": ("phantom_mask_ok",)},
-    4: {"provenance": ("n_trimmed",)},
-    5: {
-        "provenance": ("slice_index", "n_slices"),
-        "measurements": ("phantom_contrast",),
-    },
-    6: {"measurements": ("displacement_unit",)},
-    # 7 added no field. It widened four existing clipping fields to allow None,
-    # so a schema 6 document has the same keys as a current one.
-    7: {},
-}
-
-
-def _as_schema(version: int):
-    """An edit turning a current document into one at `version`."""
-
-    def edit(document):
-        sections = {
-            name: dict(document[name]) for name in ("measurements", "provenance")
-        }
-        for added, removals in _ADDED_IN.items():
-            if added > version:
-                for section, names in removals.items():
-                    for name in names:
-                        del sections[section][name]
-        return {**document, "schema_version": version, **sections}
-
-    return edit
 
 
 def _with_measurement(name: str, value: object):
@@ -674,27 +471,6 @@ def test_load_rejects_a_document_missing_a_section(
 ) -> None:
     path = fmriqa_io.save_analysis(analysis, tmp_path / "qa.nc")
     rewrite_document(path, lambda doc: {**doc, "images": {}})
-    with pytest.raises(q.InvalidAnalysisFileError, match="malformed analysis file"):
-        fmriqa_io.load_analysis(path)
-
-
-def test_load_rejects_a_schema_1_archive_missing_its_measurements(
-    tmp_path, analysis, read_netcdf, rewrite_document
-) -> None:
-    """A migration reads the stored document, so its failures are read failures.
-
-    Bringing a v1 document forward assumes it has the sections v1 had. One that
-    does not is malformed and must be refused as such, not raise the bare
-    KeyError of whichever migration step reached for it.
-    """
-    path = fmriqa_io.save_analysis(analysis, tmp_path / "qa.nc")
-    rewrite_document(
-        path,
-        lambda doc: (
-            {k: v for k, v in doc.items() if k != "measurements"}
-            | {"schema_version": 1}
-        ),
-    )
     with pytest.raises(q.InvalidAnalysisFileError, match="malformed analysis file"):
         fmriqa_io.load_analysis(path)
 

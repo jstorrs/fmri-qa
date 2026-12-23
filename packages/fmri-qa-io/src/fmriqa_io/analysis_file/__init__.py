@@ -11,47 +11,28 @@ image can be read without loading the rest. `netcdf` holds the layout and the
 reasoning behind it.
 
 The document and arrays themselves are the schema, and that stays in
-`fmriqa.analysis.serialize` (`decompose`, `compose`, `migrate`), pure and
+`fmriqa.analysis.serialize` (`decompose`, `compose`), pure and
 usable without a filesystem. This package is only the container they travel in.
-
-Moving to netCDF did not bump the schema version. The version pins the document
-(which fields exist and what they mean), and only the envelope changed, as when
-the `.npz` document member became `uint8`. Every `.qa.npz` an earlier build wrote
-still loads, which is what `npz` is for. The container is decided by sniffing
-leading bytes (HDF5's `\x89HDF\r\n\x1a\n` against a zip's `PK\x03\x04`), never
-by suffix, since the CLI writes whatever name the user asked for and the schema
-version cannot be read until the container is open. Nothing writes an `.npz` any
-more.
 
 `ls` this package to find a concern:
 
 * `netcdf` -- the netCDF-4 file: dimensions, variables, attributes and the
               units a reader is told
-* `npz`    -- the retired NumPy-archive container, read-only
 """
 
 import json
 from pathlib import Path
-from typing import Any
-
-from numpy.typing import NDArray
 
 from fmriqa.analysis.serialize.compose import compose
 from fmriqa.analysis.serialize.decompose import decompose
-from fmriqa.analysis.serialize.migrate import migrated
 from fmriqa.analysis.validation import validate_analysis, validate_document
 from fmriqa.analysis.values import QAAnalysis
 from fmriqa.exceptions import InvalidAnalysisFileError
 
 from ..rename import atomic_file
-from . import netcdf, npz
+from . import netcdf
 
 __all__ = ["load_analysis", "save_analysis"]
-
-# How far a sniff has to read to tell the two containers apart. Each module
-# publishes the bytes its own container starts with, so the signature and the
-# reader that understands it stay in one file.
-_MAGIC_BYTES = max(len(netcdf.MAGIC), len(npz.MAGIC))
 
 # How a malformed analysis file or document fails in decompose, compose, validate or
 # encode: a missing key, a field of the wrong shape or type, a closed-set string
@@ -115,41 +96,26 @@ def save_analysis(analysis: QAAnalysis, path: str | Path) -> Path:
     return out
 
 
-def _read_container(path: Path) -> tuple[str, dict[str, NDArray[Any]]]:
-    """Read the JSON text and arrays from whichever container the file is.
-
-    Decided by the leading bytes, not the suffix. `--analysis-file` writes the name
-    the user asked for, so the suffix is only a convention. The schema version
-    that might otherwise settle it is inside a document that cannot be read
-    until the container holding it has been opened.
-    """
-    with path.open("rb") as fh:
-        magic = fh.read(_MAGIC_BYTES)
-    if magic.startswith(netcdf.MAGIC):
-        return netcdf.read(path)
-    if magic.startswith(npz.MAGIC):
-        return npz.read(path)
-    raise InvalidAnalysisFileError(path, "not an fmri-qa analysis file")
-
-
 def load_analysis(path: str | Path) -> QAAnalysis:
     """Read a `QAAnalysis` back from a file written by `save_analysis`.
 
-    Both containers are read: the netCDF-4 file written now, and the `.npz`
-    every build before it wrote. A file written under an older schema is
-    migrated forward on read (see `migrate`), with a warning. Only a version
-    this build has no route from, or one from a newer build whose layout it
-    cannot know, is refused.
+    Only a file at this build's `ANALYSIS_SCHEMA_VERSION` is read.
 
     Raises
     ------
     InvalidAnalysisFileError
         If the file is not a readable analysis file, is malformed, or carries a
-        `schema_version` this build cannot reach.
+        `schema_version` this build does not read.
     """
     src = Path(path)
     try:
-        text, arrays = _read_container(src)
+        # Decided by the leading bytes, not the suffix: `--analysis-file` writes
+        # the name the user asked for, so a suffix is only a convention.
+        with src.open("rb") as fh:
+            magic = fh.read(len(netcdf.MAGIC))
+        if magic != netcdf.MAGIC:
+            raise InvalidAnalysisFileError(src, "not an fmri-qa analysis file")
+        text, arrays = netcdf.read(src)
         document = json.loads(text)
         if not isinstance(document, dict):
             raise InvalidAnalysisFileError(
@@ -158,17 +124,13 @@ def load_analysis(path: str | Path) -> QAAnalysis:
     except InvalidAnalysisFileError:
         raise
     except (OSError, ValueError, TypeError) as exc:
-        # Each container reader answers a file it cannot read with its own
+        # The container reader answers a file it cannot read with its own
         # `InvalidAnalysisFileError`. What is left here is the file never opening
         # (`OSError`: missing, a directory, unreadable) and the JSON failing to
         # parse.
         raise InvalidAnalysisFileError(src, str(exc)) from exc
 
     try:
-        # Migration reads the stored document too, so a document missing what
-        # its own schema carried fails here. That is malformedness and belongs
-        # under the same guard as composing the current layout.
-        document = migrated(document, src)
         validate_document(document)
         analysis = compose(document, arrays)
         validate_analysis(analysis)

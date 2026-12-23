@@ -7,10 +7,9 @@ the size is known, what it is along an axis, and which unit results, so the
 metrics don't each work that out.
 
 The unit is the part worth centralizing. `Measurements.displacement_unit` exists
-because a build once published these peaks in voxels labeled as millimeters (see
-`analysis.serialize.migrate._v5_to_v6`). The rule was written in several places
-and one was wrong. Now the unit comes from the object that decides it, so a
-caller can't pair a length with the wrong unit.
+because a build once published these peaks in voxels labeled as millimeters. The
+rule was written in several places and one was wrong. Now the unit comes from the
+object that decides it, so a caller can't pair a length with the wrong unit.
 
 `LengthUnit` stays in `types`, like `RoiCenter`: it is a published option set
 that an analysis file reader switches on, and the code acting on it lives here.

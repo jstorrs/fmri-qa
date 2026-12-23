@@ -35,8 +35,7 @@ or a trend database needs, and nothing only the pipeline needs.
 `netCDF4`, which wraps the Unidata C library the other readers use. MATLAB's
 `ncread`/`ncinfo`/`ncdisp`/`ncreadatt` are built in and need no toolbox. R
 reads one through `ncdf4` on CRAN, Python through netCDF4-python or xarray, and
-`ncdump` comes with the netCDF tools. Analysis files written by earlier builds as
-`.qa.npz` still load. Rendering an analysis file into a report is the job of the
+`ncdump` comes with the netCDF tools. Rendering an analysis file into a report is the job of the
 separate [`fmri-qa-report`](../fmri-qa-report) distribution. This package
 depends on nothing that draws and nothing that reads a file.
 

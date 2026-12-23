@@ -1,7 +1,6 @@
 """What the page checks itself against, and the `--json` envelope it writes."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 
 from fmriqa import AnalysisSettings
@@ -10,48 +9,30 @@ from fmriqa.convert import dcm2niix
 
 from .series import SeriesFailure, SeriesReport, scan_name
 
-__all__ = ["Recorded", "Unrecorded", "batch_document", "contract"]
+__all__ = ["batch_document", "contract"]
 
 _DISTRIBUTIONS = ("fmri-qa-core", "fmri-qa-io", "fmri-qa-report", "fmri-qa-web")
 
 
-@dataclass(frozen=True, slots=True)
-class Recorded:
-    """What `batch_document` reads of a series that analyzed: its stem and record."""
-
-    stem: str
-    record: dict[str, object]
-
-
-@dataclass(frozen=True, slots=True)
-class Unrecorded:
-    """What `batch_document` reads of a series that failed: its stem and reason."""
-
-    stem: str
-    reason: str
-
-
 def batch_document(
-    results: Sequence[SeriesReport | SeriesFailure | Recorded | Unrecorded],
+    results: Sequence[SeriesReport | SeriesFailure],
     settings: AnalysisSettings | None = None,
 ) -> dict[str, object]:
     """Wrap a batch's results in the envelope `fmri-qa --json` writes.
 
     Every series is `requested`; reports give `scans`, failures `errors`, as
     `ScanError`s. The scan and its source are both `<stem>.nii.gz`: the page
-    has no path. `Recorded` and `Unrecorded` are the same two cases without
-    what the envelope ignores (a page, warnings), for results that crossed a
-    JSON boundary.
+    has no path.
 
     `settings` (default `AnalysisSettings()`) is only echoed into the
     envelope's `config`. It must be the settings the records were computed
     under; nothing here checks that.
     """
-    scans = [r.record for r in results if isinstance(r, SeriesReport | Recorded)]
+    scans = [r.record for r in results if isinstance(r, SeriesReport)]
     errors = [
         ScanError(scan=scan_name(r.stem), source=scan_name(r.stem), error=r.reason)
         for r in results
-        if isinstance(r, SeriesFailure | Unrecorded)
+        if isinstance(r, SeriesFailure)
     ]
     return record_document(
         settings if settings is not None else AnalysisSettings(),

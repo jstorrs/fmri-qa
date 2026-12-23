@@ -24,15 +24,10 @@ def localization_flag(m: q.Measurements) -> str:
     mask-based number on the row a measurement of background that still looks
     ordinary. No other column shows that, so it gets a column of its own, in
     capitals, ahead of the metrics it invalidates.
-
-    `?` is the third answer. An analysis file migrated from a schema that predates
-    the check carries no verdict, which is not the same as passing it.
     """
     verdicts = (("MASK", m.phantom_mask_ok), ("ROI", m.roi_inside_phantom))
-    failed = [name for name, ok in verdicts if ok is False]
-    if failed:
-        return "+".join(failed)
-    return "?" if any(ok is None for _, ok in verdicts) else "ok"
+    failed = [name for name, ok in verdicts if not ok]
+    return "+".join(failed) or "ok"
 
 
 def fwhm_cell(value: float | None) -> str:

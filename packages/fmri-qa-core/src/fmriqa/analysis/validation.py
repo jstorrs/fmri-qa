@@ -22,6 +22,7 @@ import numpy as np
 from .._records import UNIONS, resolved_annotations
 from ..settings import AnalysisSettings
 from .values import (
+    ANALYSIS_SCHEMA_VERSION,
     Curves,
     Measurements,
     Provenance,
@@ -57,7 +58,18 @@ def _object(value: Any, name: str) -> dict[str, Any]:
 
 
 def validate_document(document: dict[str, Any]) -> None:
-    """Check scalar records before constructors or coercions can conceal errors."""
+    """Check the version and scalar records.
+
+    This runs before constructors or coercions can conceal an error. Raises
+    `ValueError` for any schema version but `ANALYSIS_SCHEMA_VERSION`, a missing or
+    malformed section, or a field of the wrong type.
+    """
+    version = document.get("schema_version")
+    if type(version) is not int or version != ANALYSIS_SCHEMA_VERSION:
+        raise ValueError(
+            f"schema version {version!r}; this build reads only "
+            f"{ANALYSIS_SCHEMA_VERSION}"
+        )
     images = _object(document["images"], "images")
     curves = _object(document["curves"], "curves")
     records = (
@@ -99,9 +111,6 @@ def _validate_parameters(analysis: QAAnalysis) -> None:
     # reads the `PeAxis | None` annotations and refuses any other axis, on save
     # and on load alike. Repeating the domain as a literal `(None, 0, 1)` would
     # be a second place to update when a third axis appears.
-    # A migrated (schema <= 5) analysis file can have a known voxel size with
-    # `displacement_unit` still "vox", since the old peaks were always voxels
-    # (see `serialize.migrate`). "mm" without a known voxel size is never valid.
     _require(
         m.displacement_unit != "mm" or p.voxel_mm is not None,
         "measurements.displacement_unit is mm but provenance.voxel_mm is unknown",

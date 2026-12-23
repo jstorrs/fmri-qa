@@ -417,10 +417,22 @@ def test_a_negative_phantom_contrast_cannot_be_constructed(analysis) -> None:
         replace(analysis.measurements, phantom_contrast=-1.0)
 
 
-def test_an_unrecorded_phantom_contrast_is_legal(analysis) -> None:
-    """NaN is "not recorded": every analysis migrated from schema <= 4 carries it."""
-    unrecorded = replace(analysis.measurements, phantom_contrast=float("nan"))
-    assert np.isnan(unrecorded.phantom_contrast)
+def test_an_undefined_phantom_contrast_cannot_be_constructed(analysis) -> None:
+    """The ratio is always defined: an empty background scores 0 or infinity."""
+    with pytest.raises(ValueError, match="phantom_contrast"):
+        replace(analysis.measurements, phantom_contrast=float("nan"))
+
+
+def test_the_length_units_agree(analysis) -> None:
+    """Every length estimator is given the same voxel size."""
+    other = "vox" if analysis.measurements.fwhm_unit == "mm" else "mm"
+    with pytest.raises(ValueError, match="displacement_unit"):
+        replace(analysis.measurements, displacement_unit=other)
+
+
+def test_the_phase_encode_label_and_axis_agree(analysis) -> None:
+    with pytest.raises(ValueError, match="pe_label"):
+        replace(analysis.measurements, pe_label="?")
 
 
 def test_a_negative_clipping_count_cannot_be_constructed(analysis) -> None:
@@ -476,13 +488,12 @@ def test_a_provenance_that_recorded_no_acquisition_metadata_is_legal(analysis) -
     """A scan with no sidecar still analyzes: every optional field is "unknown"."""
     bare = replace(
         analysis.provenance,
-        n_trimmed=None,
         slice_index=None,
         n_slices=None,
         voxel_mm=None,
     )
     assert bare.voxel_mm is None
-    assert (bare.n_trimmed, bare.slice_index, bare.n_slices) == (None, None, None)
+    assert (bare.slice_index, bare.n_slices) == (None, None)
 
 
 def test_an_roi_box_that_is_not_square_cannot_be_constructed(analysis) -> None:

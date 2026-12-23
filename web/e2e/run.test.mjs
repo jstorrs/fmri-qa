@@ -303,6 +303,17 @@ for (const name of selectedBrowsers()) {
       }
       const all = await exportAll();
       assert.deepEqual(withoutDicom(all.entries), exported(expected, false));
+
+      const file = path.join(scratch, 'failed.zip');
+      fs.writeFileSync(file, all.bytes);
+      await open([file], 8);
+      await page.waitFor((n) => document.querySelectorAll('#tree .result').length === n, expected.length, 10_000);
+      const reopened = await results();
+      for (const want of expected) {
+        const row = reopened.find((r) => r.stem === want.stem);
+        assert.deepEqual([row?.status, row?.stage, row?.reason], ['failed', want.stage, want.reason], 'the reason survives the export');
+        assert.deepEqual(row.warnings, want.warnings);
+      }
     });
 
     test('nothing was blocked, refused or fetched during the whole flow', async () => {

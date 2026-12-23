@@ -32,8 +32,7 @@ same = fmriqa_io.load_analysis("qa.nc")
   only the standard library, numpy, nibabel and core, so it works under Pyodide.
 - `save_analysis(analysis, path)` and `load_analysis(path)`: the analysis file as one
   netCDF-4 file, written through `netCDF4`. The analysis file's schema (compose,
-  decompose, migrate, validation) is core's. This package is only the container.
-  Files an earlier build wrote as `.qa.npz` still load, and nothing writes one.
+  decompose, validation) is core's. This package is only the container.
 - `import_dicom(source, destination, ...)`: run dcm2niix over a DICOM directory
   and file each series under `destination`, named from its metadata. It raises
   `ConversionError` when conversion fails.

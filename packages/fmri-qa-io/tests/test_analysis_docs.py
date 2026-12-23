@@ -32,14 +32,15 @@ Two spellings are checked, for two different mistakes:
 """
 
 import re
-import warnings
 from dataclasses import fields
 from functools import cache
 from pathlib import Path
 
 import fmriqa_io
+from fmriqa import analyze
 from fmriqa.analysis.serialize.decompose import decompose
 from fmriqa.analysis.values import AnalysisSettings, Measurements, Provenance
+from fmriqa.testing import phantom_scan
 from fmriqa_io.analysis_file.netcdf import _COORDINATES, _LAYOUT, _leaves
 
 DOCS = Path(fmriqa_io.__file__).parents[4] / "docs" / "user-guide"
@@ -97,15 +98,10 @@ def _document_scalars() -> set[str]:
     """The `curves.*` and `images.*` attributes, as the serializer names them.
 
     Read off a real document, since these are leaves of nested blocks whose
-    flattening is the serializer's rule. The newest committed fixture is loaded
-    and decomposed, which is the document a fresh analysis writes, at no
-    pipeline cost.
+    flattening is the serializer's rule.
     """
-    fixtures = Path(__file__).parent / "fixtures"
-    newest = max(fixtures.glob("schema_v*.qa.npz"), key=lambda p: int(p.stem[8:-3]))
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")  # an older schema migrates, with a note
-        document, _ = decompose(fmriqa_io.load_analysis(newest))
+    settings = AnalysisSettings(roi_size=9)
+    document, _ = decompose(analyze(phantom_scan(), settings, name="scan"))
     return {
         path
         for section in ("curves", "images")

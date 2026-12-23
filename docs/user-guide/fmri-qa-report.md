@@ -9,9 +9,9 @@ every series it publishes, so the command is needed only for files saved with
 $ fmri-qa-report ANALYSIS_FILE --html FILE
 ```
 
-`ANALYSIS_FILE` is the `.qa.nc` file written by `fmri-qa --analysis-file`. Files
-from earlier versions remain usable: the loader reads the former `.qa.npz`
-format and upgrades older schemas, with a warning. `FILE` is the HTML page to be
+`ANALYSIS_FILE` is the `.qa.nc` file written by `fmri-qa --analysis-file`. A file
+from another version of the format is refused, and the scan must be analyzed
+again. `FILE` is the HTML page to be
 written, and `--html` is required.
 
 ```console
