@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import assert_never
 
 import numpy as np
+from mrqa_scan_kit.warn import warn
 from scipy import ndimage
 
 from .._arrays import ArrayValue
@@ -21,7 +22,6 @@ from ..types import (
     IntArray,
     RoiCenter,
 )
-from ..warn import warn
 from .images import QAImages
 from .imaging import (
     DEGENERATE_PHANTOM_MAX,

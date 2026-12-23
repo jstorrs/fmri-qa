@@ -8,11 +8,11 @@ Needs the bundled binary and the committed fixture study.
 from pathlib import Path
 
 import pytest
+from mrqa_scan_kit.convert.runner import find_dcm2niix
+from mrqa_scan_kit.convert.session import ImportResult, import_dicom
 
 from fmriqa import analyze
-from fmriqa_io import ImportResult, load_scan
-from fmriqa_io.convert.dcm2niix import find_dcm2niix
-from fmriqa_io.convert.session import import_dicom
+from fmriqa_io import load_scan
 
 FIXTURE_STUDY = Path(__file__).parent / "fixtures" / "dicom"
 

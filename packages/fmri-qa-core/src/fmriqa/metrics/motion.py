@@ -9,12 +9,12 @@ diagnostic; the analyzed series is not resampled from it.
 from dataclasses import dataclass
 
 import numpy as np
+from mrqa_scan_kit.warn import warn
 from scipy import ndimage
 
 from .._arrays import ArrayValue
 from ..prep.scale import UNKNOWN_VOXEL_SIZE, VoxelSize
 from ..types import BoolArray, FloatArray
-from ..warn import warn
 
 __all__ = [
     "MOTION_MASK_DILATION",

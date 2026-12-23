@@ -11,6 +11,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from mrqa_scan_kit.path_arguments import expand_globs
+
 import fmriqa as q
 import fmriqa_io
 from fmriqa.analysis.record import (
@@ -19,7 +21,6 @@ from fmriqa.analysis.record import (
     metric_record,
     record_document,
 )
-from fmriqa_io.path_arguments import expand_globs
 
 from .arguments import (
     PrintVersion,

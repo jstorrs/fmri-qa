@@ -29,7 +29,13 @@ dependencies = [
     "numpy>=2.3.4",
     "scikit-image>=0.25.2",
     "scipy>=1.16.2",
+    # The error classes, warnings and sidecar type shared with acr-mr-qa. The
+    # base package needs only the standard library.
+    "mr-qa-scan-kit==0.1.0",
 ]
+
+[tool.uv.sources]
+mr-qa-scan-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.1.0/mr_qa_scan_kit-0.1.0-py3-none-any.whl" }
 
 [build-system]
 requires = ["hatchling"]

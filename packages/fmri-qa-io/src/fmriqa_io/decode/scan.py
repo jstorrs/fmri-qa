@@ -8,21 +8,18 @@ job (see `fmriqa.pipeline.run_qa`). The TR likewise prefers the sidecar over
 the unit-converted header pixdim.
 """
 
+from mrqa_scan_kit.nifti import image_data, image_from_bytes
+from mrqa_scan_kit.sidecar import parse_sidecar
+from mrqa_scan_kit.types import Sidecar
+from mrqa_scan_kit.warn import warn
+
 from fmriqa.exceptions import InvalidScanError
 from fmriqa.load.metadata import scan_meta
 from fmriqa.load.pe_axis import pe_axis_from_sidecar
 from fmriqa.load.repetition_time import resolve_repetition_time
 from fmriqa.load.scan import QAScan
-from fmriqa.types import Sidecar
-from fmriqa.warn import warn
 
-from .nifti import (
-    header_units,
-    image_data,
-    image_from_bytes,
-    pe_axis_from_header,
-)
-from .sidecar import parse_sidecar
+from .header import header_units, pe_axis_from_header
 
 __all__ = [
     "scan_from_bytes",

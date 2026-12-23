@@ -48,7 +48,7 @@ before(() => {
   const out = `${scratch}/native`;
   execFileSync(
     'uv',
-    ['run', 'python', '-I', '-c', 'import sys; from fmriqa_io import import_dicom; import_dicom(sys.argv[1], sys.argv[2], names="dcm2niix")', QA, out],
+    ['run', 'python', '-I', '-c', 'import sys; from mrqa_scan_kit.convert.session import import_dicom; import_dicom(sys.argv[1], sys.argv[2], names="dcm2niix")', QA, out],
     { cwd: ROOT, stdio: 'inherit' },
   );
   for (const name of fs.readdirSync(out).sort()) if (fs.statSync(`${out}/${name}`).isFile()) native[name] = fs.readFileSync(`${out}/${name}`);

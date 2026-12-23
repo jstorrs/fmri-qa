@@ -47,8 +47,8 @@ From the repo root:
   `scikit-image`, `packaging`, `matplotlib`, `cycler`), from `cdn.jsdelivr.net/pyodide/v314.0.7/full/`, each checked
   against the lock's sha256;
 - nibabel, which Pyodide does not ship, and
-  [mr-qa-report-kit](https://github.com/jstorrs/mr-qa-common), the report code shared with acr-mr-qa: the wheels and
-  sha256s the root `uv.lock` pins;
+  mr-qa-report-kit and mr-qa-scan-kit, the report and import code
+  [shared with acr-mr-qa](https://github.com/jstorrs/mr-qa-common): the wheels and sha256s the root `uv.lock` pins;
 - the four workspace wheels (`fmri-qa-core`, `-io`, `-report`, `-web`), built with `uv build`.
 
 The page unpacks the wheels without a resolver, so the script fails unless every wheel's `Requires-Dist`, with its
@@ -89,7 +89,7 @@ The e2e browsers are dicom-util's (`~/.cache/dicom-util/browsers`, same override
    `jsnull`.
 6. `loadPackage` loads every vendored Pyodide package by its lock-file name. It never rejects, so the worker fails the
    `packages` stage itself, naming every package missing from `loadedPackages` and each message `errorCallback`
-   collected. `unpackArchive(…, "whl", {extractDir})` unpacks nibabel, mr-qa-report-kit and the four workspace wheels into site-packages
+   collected. `unpackArchive(…, "whl", {extractDir})` unpacks nibabel, the two shared wheels and the four workspace wheels into site-packages
    (`sysconfig.get_path("purelib")`), where `loadPackage` puts the others. The default is the working directory,
    which is importable only through `sys.path[0] == ""`; an `os.chdir` would break both imports and
    `importlib.metadata` versions. The worker then imports `fmriqa_web.bridge` and touches `fmriqa.analyze` (fmriqa's root
@@ -213,7 +213,7 @@ The e2e test (`e2e/intake.test.mjs`) opens the repo fixtures `packages/fmri-qa-i
 1 series) and `dicom/` (2 series, 8 DICOM files and one `generate.py` that is skipped as not DICOM) through the file
 input, and a `.zip` of `dicom-qa` built in the test. It runs the QA series and requires the outputs to be exactly
 one `.nii.gz` and one `.json` whose dcm2niix names (the result's `data-dcm2niix-files`), decompressed NIfTI bytes and
-sidecar equal what native dcm2niix writes for the same series (`fmriqa_io.import_dicom(..., names="dcm2niix")`, run in
+sidecar equal what native dcm2niix writes for the same series (`import_dicom(..., names="dcm2niix")` from `mrqa_scan_kit`, run in
 the test's setup with `uv run python`). It then cancels the run and reads the files through the result's download
 buttons (the init script captures `a[download]` blob downloads into `window.__downloads`), under the dcm2niix name or
 the QA one (the run names them as soon as Python is ready). It checks the datatype is an integer type, `scl_slope` is 1, and the sidecar has no `PatientName` or

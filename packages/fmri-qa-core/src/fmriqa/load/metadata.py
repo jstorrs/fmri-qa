@@ -12,9 +12,11 @@ shows is derived here (`_pe_direction`) from that resolved axis.
 import math
 from dataclasses import dataclass
 
+from mrqa_scan_kit.types import Sidecar
+from mrqa_scan_kit.warn import warn
+
 from ..exceptions import InvalidScanError
-from ..types import Sidecar, in_plane
-from ..warn import warn
+from ..types import in_plane
 from .pe_axis import PE_ROWCOL
 
 __all__ = [

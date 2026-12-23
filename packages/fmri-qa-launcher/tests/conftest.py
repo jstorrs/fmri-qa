@@ -26,9 +26,9 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
+from mrqa_scan_kit.convert import naming
 
 import fmriqa
-from fmriqa.convert import naming
 from fmriqa_io.testing import write_phantom
 
 PreparedSeries = Callable[..., tuple[Path, dict[str, object]]]

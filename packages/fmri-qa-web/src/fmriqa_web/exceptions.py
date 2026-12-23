@@ -1,11 +1,11 @@
 """Exceptions `fmriqa_web` raises."""
 
-from fmriqa.exceptions import FmriqaError
+from fmriqa.exceptions import MrQaError
 
 __all__ = ["NameCollisionError"]
 
 
-class NameCollisionError(FmriqaError, ValueError):
+class NameCollisionError(MrQaError, ValueError):
     """Two files would be filed under one name.
 
     The browser has no filesystem to refuse the second write, so naming refuses

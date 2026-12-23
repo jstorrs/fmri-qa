@@ -105,7 +105,7 @@ bundle:
 # The browser page: one self-contained web/dist/fmri-qa.html that boots Pyodide
 # offline from file:// (see web/README.md). `web-vendor` installs the npm
 # dependencies if needed and fills the gitignored web/vendor/ with Pyodide, its
-# packages, nibabel, mr-qa-report-kit and the four workspace wheels, every download checked
+# packages, nibabel, the two shared wheels and the four workspace wheels, every download checked
 # against its lock-file hash; it downloads about 60 MB once, cached after. The
 # page embeds all of it, so `web` needs it. `web-check` is the type check and
 # unit tests, which need only the npm install. `web-e2e` opens the built page in

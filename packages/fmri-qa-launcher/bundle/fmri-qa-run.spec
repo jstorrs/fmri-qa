@@ -31,7 +31,9 @@ FIRST_PARTY = {
 # `__getattr__` maps, and `cli._launch_panel` for the Tk panel), which the
 # import graph cannot see. Collecting every submodule avoids maintaining a list.
 hiddenimports = [
-    module for package in FIRST_PARTY.values() for module in collect_submodules(package)
+    module
+    for package in (*FIRST_PARTY.values(), "mrqa_scan_kit")
+    for module in collect_submodules(package)
 ]
 
 # The report reads its templates and stylesheet through `importlib.resources`

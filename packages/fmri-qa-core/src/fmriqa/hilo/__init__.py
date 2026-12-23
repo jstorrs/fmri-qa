@@ -16,12 +16,13 @@ flip-angle algebra, kept pure so it can be tested directly.
 * `compatibility` -- the geometry and acquisition checks the two scans must pass
 """
 
+from mrqa_scan_kit.warn import warn
+
 from ..exceptions import IncompatibleScansError
 from ..load.scan import QAScan
 from ..settings import AnalysisSettings
 from ..types import DetrendMethod
 from ..validation import validate_hilo_run
-from ..warn import warn
 from .compatibility import require_compatible_scans
 from .mask import HILO_ERODE, phantom_core_mask
 from .result import HiLoResult, separate_noise

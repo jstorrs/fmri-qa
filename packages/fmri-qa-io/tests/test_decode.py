@@ -17,7 +17,6 @@ import pytest
 
 import fmriqa as q
 from fmriqa_io import load_scan, scan_from_bytes
-from fmriqa_io.decode import parse_sidecar
 from fmriqa_io.testing import write_phantom
 
 
@@ -172,11 +171,6 @@ def test_an_unreadable_sidecar_is_refused_by_name(sidecar: bytes, match: str) ->
         scan_from_bytes(_image().to_bytes(), sidecar, sidecar_name="dropped.json")
     assert info.value.field == "BIDS JSON sidecar"
     assert info.value.value == "dropped.json"
-
-
-def test_parse_sidecar_accepts_text_and_bytes_alike() -> None:
-    text = '{"EchoTime": 0.03}'
-    assert parse_sidecar(text, source="s") == parse_sidecar(text.encode(), source="s")
 
 
 def test_a_missing_sidecar_warns_by_name() -> None:

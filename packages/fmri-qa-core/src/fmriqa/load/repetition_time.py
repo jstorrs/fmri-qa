@@ -2,14 +2,14 @@
 
 The header TR arrives already in seconds, converted by its declared unit, or
 taken as seconds when that is unknown or outside the NIfTI table (see
-`fmriqa_io.decode.nifti.header_units`). The BIDS sidecar `RepetitionTime` is
+`fmriqa_io.decode.header.header_units`). The BIDS sidecar `RepetitionTime` is
 defined to be seconds and wins whenever it is present.
 """
 
 import math
 
-from ..types import Sidecar
-from ..warn import warn
+from mrqa_scan_kit.types import Sidecar
+from mrqa_scan_kit.warn import warn
 
 __all__ = [
     "resolve_repetition_time",

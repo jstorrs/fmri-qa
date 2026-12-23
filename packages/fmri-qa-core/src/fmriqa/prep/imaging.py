@@ -11,11 +11,11 @@ import math
 from typing import assert_never
 
 import numpy as np
+from mrqa_scan_kit.warn import warn
 from skimage import filters, segmentation
 
 from ..exceptions import InvalidChoiceError
 from ..types import ROI_CENTER_MODES, BoolArray, FloatArray, RoiCenter
-from ..warn import warn
 
 __all__ = [
     "DEGENERATE_PHANTOM_MAX",

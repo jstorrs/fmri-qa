@@ -16,10 +16,11 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TextIO
 
+from mrqa_scan_kit.path_arguments import same_file
+from mrqa_scan_kit.paths import nifti_stem, sidecar_path
+
 import fmriqa as q
 import fmriqa_io
-from fmriqa_io.path_arguments import same_file
-from fmriqa_io.paths import nifti_stem, sidecar_path
 
 # Suffix for a saved analysis file, so a batch's files are recognizable at a glance.
 ANALYSIS_SUFFIX = ".qa.nc"

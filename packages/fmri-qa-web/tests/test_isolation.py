@@ -24,7 +24,7 @@ _ROOT = Path(fmriqa_web.__file__).parent
 
 # Absolute modules the package may import, by dotted prefix. `fmriqa` and the
 # report's HTML driver load lazily or are browser-safe; `fmriqa_io` only
-# through `decode`, `convert.filing` and `paths`.
+# through `decode`, and `mrqa_scan_kit` only through its pure modules.
 _ALLOWED = (
     "collections",
     "dataclasses",
@@ -34,8 +34,10 @@ _ALLOWED = (
     "warnings",
     "fmriqa",
     "fmriqa_io.decode",
-    "fmriqa_io.convert.filing",
-    "fmriqa_io.paths",
+    "mrqa_scan_kit.convert.filing",
+    "mrqa_scan_kit.convert.flags",
+    "mrqa_scan_kit.paths",
+    "mrqa_scan_kit.types",
     "fmriqa_report.formats.html",
 )
 
@@ -46,9 +48,9 @@ _FORBIDDEN_AT_RUNTIME = (
     "fmriqa_launcher",
     "fmriqa_io.analysis_file",
     "fmriqa_io.load",
-    "fmriqa_io.rename",
-    "fmriqa_io.convert.session",
-    "fmriqa_io.convert.dcm2niix",
+    "mrqa_scan_kit.rename",
+    "mrqa_scan_kit.convert.session",
+    "mrqa_scan_kit.convert.runner",
 )
 
 # numpy and matplotlib import `subprocess` themselves, so it is checked by the
@@ -89,7 +91,7 @@ def _offenders(tree: ast.Module) -> set[str]:
             found |= {a.name for a in node.names if not _allowed(a.name)}
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
             module = node.module or ""
-            # `from fmriqa_io.convert import filing` names a module, not a name.
+            # `from mrqa_scan_kit.convert import filing` names a module, not a name.
             names = [f"{module}.{a.name}" for a in node.names]
             if not _allowed(module) and not all(_allowed(n) for n in names):
                 found.add(module)
@@ -127,8 +129,8 @@ def test_the_scan_would_catch_a_forbidden_import() -> None:
         "import subprocess\n"
         "import json\n"
         "from fmriqa_io.analysis_file import save_analysis\n"
-        "from fmriqa_io.convert import filing\n"
-        "from fmriqa_io.convert import session\n"
+        "from mrqa_scan_kit.convert import filing\n"
+        "from mrqa_scan_kit.convert import session\n"
         "from fmriqa_launcher import session\n"
         "from .series import x\n"
         "def f():\n"
@@ -138,7 +140,7 @@ def test_the_scan_would_catch_a_forbidden_import() -> None:
     assert _offenders(tree) == {
         "subprocess",
         "fmriqa_io.analysis_file",
-        "fmriqa_io.convert",
+        "mrqa_scan_kit.convert",
         "fmriqa_launcher",
         "tempfile",
     }
@@ -155,13 +157,18 @@ def test_analyzing_and_naming_load_nothing_file_bound(phantom_file: Path) -> Non
 
 def test_the_probe_would_see_a_forbidden_module(phantom_file: Path) -> None:
     """Negative control, so the probe cannot pass by failing to see anything."""
-    assert "fmriqa_io.convert.session" in _run_probe(
-        phantom_file, "import fmriqa_io.convert.session"
+    assert "mrqa_scan_kit.convert.session" in _run_probe(
+        phantom_file, "import mrqa_scan_kit.convert.session"
     )
 
 
-def test_the_package_declares_only_the_workspace_libraries() -> None:
+def test_the_package_declares_only_the_workspace_and_shared_libraries() -> None:
     declared = {
         canonicalize_name(Requirement(r).name) for r in requires("fmri-qa-web") or []
     }
-    assert declared == {"fmri-qa-core", "fmri-qa-io", "fmri-qa-report"}
+    assert declared == {
+        "fmri-qa-core",
+        "fmri-qa-io",
+        "fmri-qa-report",
+        "mr-qa-scan-kit",
+    }

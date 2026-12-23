@@ -1,7 +1,8 @@
 """File formats and filesystem IO for fmri-qa.
 
-This package holds what touches files or external programs: NIfTI decoding,
-the netCDF analysis file container, the dcm2niix runner and atomic file writes.
+This package holds what touches files: NIfTI decoding and the netCDF analysis
+file container. DICOM import and atomic file writes are `mrqa_scan_kit`'s,
+shared with acr-mr-qa.
 `fmri-qa-core` stays pure so it can run in the browser under Pyodide.
 
 Import rule: the package root is lazy, so importing one Pyodide-safe submodule
@@ -19,18 +20,12 @@ if TYPE_CHECKING:
     # Plain imports, not the lazy `_EXPORTS` map below, so mypy and pyright
     # resolve every name statically. Never executed at runtime.
     from .analysis_file import load_analysis, save_analysis
-    from .convert.session import ImportedSeries, ImportResult, import_dicom
     from .decode import scan_from_bytes
-    from .exceptions import ConversionError
     from .load import load_scan
 
 logging.getLogger(__name__).addHandler(logging.NullHandler())
 
 __all__ = [
-    "ConversionError",
-    "ImportResult",
-    "ImportedSeries",
-    "import_dicom",
     "load_analysis",
     "load_scan",
     "save_analysis",
@@ -41,9 +36,7 @@ __all__ = [
 # import serves every name it owns.
 _EXPORTS: dict[str, tuple[str, ...]] = {
     ".analysis_file": ("load_analysis", "save_analysis"),
-    ".convert.session": ("ImportResult", "ImportedSeries", "import_dicom"),
     ".decode": ("scan_from_bytes",),
-    ".exceptions": ("ConversionError",),
     ".load": ("load_scan",),
 }
 

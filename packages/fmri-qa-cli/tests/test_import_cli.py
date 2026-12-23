@@ -6,10 +6,10 @@ directory and its warnings.
 """
 
 import pytest
+from mrqa_scan_kit.convert.session import import_dicom
+from mrqa_scan_kit.exceptions import ConversionError
 
 import fmriqa_cli as cli
-from fmriqa_io import ConversionError
-from fmriqa_io.convert.session import import_dicom
 
 # A sidecar with every field the name is built from, as dcm2niix writes them.
 FULL_SIDECAR = {

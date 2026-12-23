@@ -69,22 +69,22 @@
 .. autofunction:: fmriqa.types.in_plane
 ```
 
-## `fmriqa_io.convert.filing`
+## `mrqa_scan_kit.convert.filing`
 
 ```{eval-rst}
-.. automodule:: fmriqa_io.convert.filing
+.. automodule:: mrqa_scan_kit.convert.filing
 ```
 
-## `fmriqa_io.paths`
+## `mrqa_scan_kit.paths`
 
 ```{eval-rst}
-.. automodule:: fmriqa_io.paths
+.. automodule:: mrqa_scan_kit.paths
 ```
 
-## `fmriqa_io.rename`
+## `mrqa_scan_kit.rename`
 
 ```{eval-rst}
-.. automodule:: fmriqa_io.rename
+.. automodule:: mrqa_scan_kit.rename
 ```
 
 ## `fmriqa_report.formats.html.resources`
@@ -104,7 +104,7 @@
 ```{eval-rst}
 .. automodule:: fmriqa_launcher.request
    :exclude-members: FormValues, RunRequest, parse_form
-.. autodata:: fmriqa.convert.dcm2niix.DEFAULT_ANONYMIZE
+.. autodata:: mrqa_scan_kit.convert.flags.DEFAULT_ANONYMIZE
 ```
 
 ## `fmriqa_launcher.results`

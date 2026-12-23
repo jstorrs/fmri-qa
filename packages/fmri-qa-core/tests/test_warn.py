@@ -1,6 +1,6 @@
 """A warning names the caller's line, not a line inside the package.
 
-`fmriqa.warn.warn` skips every frame in the package, so the ROI warning must
+`mrqa_scan_kit.warn.warn` skips every frame in the package, so the ROI warning must
 land on the test's own call through both `run_qa` and `analyze`. fmri-qa-io's
 `test_warn.py` checks the same through its loaders.
 """
