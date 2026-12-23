@@ -8,6 +8,15 @@ versioning when the first stable public interface is released.
 
 ### Added
 
+- **The browser page opens NIfTI images** (`.nii`, `.nii.gz`) with their JSON
+  sidecars, and analyzes them without conversion.
+- **An image viewer in the browser page** shows a series in axial, coronal and
+  sagittal planes, with intensity readout and region measurements.
+- **The browser page saves the checked series in one `.zip` and can open it
+  again** with the saved results. You choose which of DICOM, NIfTI, results and
+  reports to include. An index page lists the reports with their main
+  measurements.
+- **Reprocess all** discards the results of the checked series and starts over.
 - **Review and finalize a saved HTML report.** **Review report** adds an
   inspector's name, an assessment and remarks on each section. **Finalize
   report** downloads a dated copy without scripts. The browser asks before
@@ -58,6 +67,16 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
+- **The browser page groups series by scanner and date**, shows TR and TE, skips
+  DICOM files that are not MR images, and shows each result in the row of its
+  series. **Process** replaces "Run QA on selected" and leaves finished series
+  alone.
+- **The browser page's `.zip` has a new layout.** `DICOM/`, `NIfTI/`, `results/`
+  and `reports/` replace one folder per series. The batch file `fmri-qa.json` is
+  no longer in it: each series has its own `results/<series>.qa.json`.
+- **The page's shared code now comes from
+  [mr-qa-common](https://github.com/jstorrs/mr-qa-common)**, which acr-mr-qa also
+  uses.
 - **The report's plots take every color from the `Theme`, whose defaults now
   mirror the page's colors.** `panel_accent` defaults to `#2a78d6`, the page
   accent (was matplotlib's `tab:blue`). The new fields `panel_secondary`,

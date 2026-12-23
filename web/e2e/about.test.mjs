@@ -1,5 +1,5 @@
 // Step 8: dist/fmri-qa.html carries the third-party notices. Opening "About & licences" unpacks them from the page
-// (src/shell/about.ts) and shows web/THIRD_PARTY_NOTICES.md as written, with nothing fetched and no CSP violation.
+// (web-kit/src/shell/about.ts) and shows web/THIRD_PARTY_NOTICES.md as written, with nothing fetched and no CSP violation.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, before, describe, test } from 'node:test';

@@ -104,7 +104,8 @@ export const launch = async (name) => {
         ? {
             executablePath: must(process.env.CHROME_PATH || '/usr/bin/google-chrome', 'Set CHROME_PATH.'),
             headless: true,
-            args: ['--no-sandbox'],
+            // The offline NIfTI viewer needs WebGL2 even on machines without a GPU.
+            args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
             protocolTimeout: 600000,
           }
         : { browser: 'firefox', executablePath: must(findFirefox(), 'Install Firefox or set FIREFOX_PATH.'), headless: true, protocolTimeout: 600000 },

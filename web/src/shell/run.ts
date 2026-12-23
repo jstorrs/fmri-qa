@@ -1,30 +1,24 @@
 /**
- * "Run QA on selected": wires `drive` (src/shell/drive.ts) to the page. The state is `src/core/run.ts`'s; every event
- * redraws the table. The page is `working` for the whole run, waiting for Python included. A new run replaces the
- * old one and its bytes.
- *
- * Once the run has settled, a row's Zip and "Download all (.zip)" write the layouts of `src/core/bundle.ts` through
- * `saveZip`, also with the page `working`: the progress bar counts the bytes and Cancel stops the write.
+ * "Process": wires the shared drivers (`@mr-qa/web-kit/shell/drive`) to the page. The state is `src/core/run.ts`'s, and
+ * every event redraws the rows it changed. The page is `working` for the whole run, waiting for Python included.
  */
-import { documentEntry, documentInputs, runBundle, runResults, seriesBundle } from '../core/bundle';
-import type { ZipEntry } from '../core/bundle';
+import { isRunning } from '@mr-qa/web-kit/core/run';
+import { selectionExport } from '@mr-qa/web-kit/core/selection-export';
+import type { SeriesNode } from '@mr-qa/web-kit/core/types';
+import { label, runOne } from '@mr-qa/web-kit/shell/conversions';
+import { dcm2niixWasm } from '@mr-qa/web-kit/shell/dcm2niix-wasm';
+import { bindDrive, driveNifti, drivePipeline } from '@mr-qa/web-kit/shell/drive';
+import type { Python } from '@mr-qa/web-kit/shell/python';
+import { bindRunDownloads } from '@mr-qa/web-kit/shell/run-downloads';
+import type { OutcomeKind } from '@mr-qa/web-kit/shell/ui/outcome';
+import { showSavedFiles } from '@mr-qa/web-kit/shell/ui/saved-files';
+import { mountSelectionExport } from '@mr-qa/web-kit/shell/ui/selection-export';
 import { CONTRACT_FLAGS } from '../core/convert-args';
-import { isRunning, startRun, step } from '../core/run';
-import type { Report, Result, Run, RunEvent } from '../core/run';
-import type { SeriesNode } from '../core/types';
-import { label, runOne } from './conversions';
-import { dcm2niixWasm } from './dcm2niix-wasm';
-import { saveBlob } from './download';
-import { drive } from './drive';
-import { envelope, savedText } from './envelope';
-import type { Envelope, PythonState } from './envelope';
+import { reportIndex } from '../core/report-index';
+import { NO_PREFLIGHT, isFinished, planRun, settle, startRun, step } from '../core/run';
+import type { FmriShape, Report, Run, RunEvent, SeriesRef } from '../core/run';
+import { SESSION_FORMAT, ZIP_PREFIX } from '../core/session';
 import type { IntakeArea } from './intake-ui';
-import type { Python } from './python';
-import { formatSize } from './ui/format';
-import type { OutcomeKind } from './ui/outcome';
-import { renderResults } from './ui/results';
-import { saveZip } from './zip-sink';
-import type { ZipFiles } from './zip-sink';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -33,132 +27,103 @@ const $ = <T extends HTMLElement>(id: string): T => {
 };
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-const errName = (e: unknown): string => (e instanceof DOMException || e instanceof Error ? e.name : '');
-const sizeOf = (entries: readonly ZipEntry[]): number => entries.reduce((n, e) => n + e.input.byteLength, 0);
 
 export const mountRun = (area: IntakeArea, python: Python, flags: readonly string[] = CONTRACT_FLAGS): void => {
   const button = $<HTMLButtonElement>('run');
-  const downloadAll = $<HTMLButtonElement>('download-all');
-  const section = $('results');
-  const body = $('results-body');
+  const reprocess = $<HTMLButtonElement>('reprocess');
   const preview = $<HTMLIFrameElement>('preview');
   let run: Run = startRun([]);
+  let epoch = 0;
 
   const showPreview = (report: Report): void => {
     preview.srcdoc = report.html; // the iframe is sandboxed with no allow-* tokens (index.html): no script runs in it
     preview.title = `Report for ${report.stem}`;
     preview.dataset['stem'] = report.stem;
     preview.hidden = false;
+    preview.scrollIntoView({ block: 'start' });
   };
   const clearPreview = (): void => {
     preview.hidden = true;
     preview.removeAttribute('srcdoc');
     delete preview.dataset['stem'];
   };
-  let pythonState: PythonState = { kind: 'starting' };
-  python.ready.then(
-    () => (pythonState = { kind: 'ready' }),
-    (e: unknown) => (pythonState = { kind: 'failed', reason: message(e) }),
-  );
-
   const outcome = (text: string, kind: OutcomeKind = 'ok'): void => {
     area.log(text);
     area.notify(text, kind);
   };
 
-  /** Write one ZIP with the page `working`. Call it in the click's task: the save dialog needs its user activation. */
-  const writeZip = (name: string, bytes: number, files: () => ZipFiles, saved: () => string): void => {
-    void area
-      .runExclusive(`Writing ${name}…`, async (signal) => {
-        let written = 0;
-        const onBytes = (n: number): void => {
-          written += n;
-          area.progress.update({ done: Math.min(written, bytes), total: bytes, text: `Writing ${name}: ${formatSize(written)} of ${formatSize(bytes)}` });
-        };
-        try {
-          // The picker is saveZip's first await, so the click's user activation is still alive.
-          const result = await saveZip({ name, files, predictedBytes: bytes, signal, onBytes, note: area.log });
-          if (result === 'cancelled') return outcome('ZIP cancelled.');
-          if (result === 'expired') return outcome('Click the button again to choose where to save.');
-          outcome(saved());
-        } catch (e) {
-          if (signal.aborted || errName(e) === 'AbortError') outcome('ZIP cancelled.');
-          else outcome(`ZIP failed: ${message(e)}`, 'error');
-        }
-      })
-      .catch((e: unknown) => outcome(`ZIP failed: ${message(e)}`, 'error'));
-  };
+  const { download, zipSeries, zipSelection } = bindRunDownloads(area, outcome);
+  const showExport = mountSelectionExport(area, ZIP_PREFIX, zipSelection);
+  const actions = { preview: showPreview, download, zip: zipSeries };
+  // dcm2niix needs no Python, so a run can start while it boots.
+  const canProcess = (): boolean => area.phase() === 'ready' && area.selected().length > 0 &&
+    (python.state.type === 'booting' || python.state.type === 'ready');
 
-  const zipSeries = (r: Result): void => {
-    const bundle = seriesBundle(r, new Date());
-    writeZip(bundle.name, sizeOf(bundle.entries), () => bundle.entries, () => `Saved ${bundle.name}.`);
-  };
-
-  const zipAll = (): void => {
-    const at = new Date();
-    const settled = run;
-    // The folders are built once, here; the document goes in front of them once Python has written it.
-    const folders = runBundle(settled, null, at);
-    let document: Envelope = { missing: 'not asked' };
-    // Asked of Python only once the user has chosen where to save; until then nothing is written.
-    const files = async function* (): AsyncGenerator<ZipEntry> {
-      document = await envelope(pythonState, (inputs) => python.call('document_json', [inputs]), documentInputs(settled));
-      if ('text' in document) yield documentEntry(document.text, at);
-      yield* folders.entries;
-    };
-    writeZip(folders.name, sizeOf(folders.entries), files, () => savedText(folders.name, document));
-  };
-  downloadAll.addEventListener('click', () => {
-    if (downloadAll.getAttribute('aria-disabled') !== 'true') zipAll();
-  });
-
-  const actions = { preview: showPreview, download: saveBlob, zip: zipSeries };
-  /** The page is free (no run, no ZIP being written) and the run has settled. */
-  const canZip = (): boolean => area.phase() === 'ready' && !isRunning(run);
   const show = (): void => {
-    section.hidden = run.jobs.length === 0;
-    // aria-disabled, not disabled, as for a row's Zip: the button keeps its focus while the ZIP is written.
-    downloadAll.setAttribute('aria-disabled', String(!canZip() || runResults(run).length === 0));
-    renderResults(body, run, actions, canZip());
+    /** The page is free (no run, no ZIP being written) and the run has settled. */
+    const settled = area.phase() === 'ready' && !isRunning(run);
+    button.disabled = !canProcess();
+    reprocess.hidden = run.jobs.length === 0;
+    reprocess.disabled = button.disabled;
+    for (const job of run.jobs) area.view()?.progress(job, actions, settled);
+    showExport(settled, (selected) => selectionExport<FmriShape>({ selected, run, format: SESSION_FORMAT, reportIndex }));
   };
   const dispatch = (event: RunEvent): void => {
     run = step(run, event);
     show();
   };
+  const driveInputs = bindDrive<FmriShape>({
+    python, dispatch, run: () => run, progress: area.progress.update, preflight: async () => NO_PREFLIGHT,
+  }, () => epoch);
 
-  const refresh = (): void => {
+  area.onChange(() => {
     // A new open replaces the results: the old run's bytes go with the set they came from.
-    if (area.phase() === 'scanning' && run.jobs.length > 0) {
+    if (area.phase() === 'scanning') {
+      epoch++;
       run = startRun([]);
+      showSavedFiles([], outcome);
       clearPreview();
     }
-    button.disabled = area.phase() !== 'ready' || area.selected().length === 0;
+    const saved = area.phase() === 'ready' ? area.takeRestored() : null;
+    if (saved) {
+      epoch++;
+      // Images reopened without any report are only opened: there is no run to show yet.
+      const analyzed = saved.jobs.some((job) => job.status === 'converted' && job.results.some((r) => r.status === 'done'));
+      if (!area.isNifti() || analyzed) run = { jobs: saved.jobs.map(settle) };
+      showSavedFiles([...saved.remaining], outcome);
+    }
     show();
-  };
-  area.onChange(refresh);
-  refresh();
-
-  button.addEventListener('click', () => {
-    const series = area.selected();
-    if (series.length === 0) return;
-    clearPreview();
-    run = startRun(series.map((s) => ({ uid: s.uid, label: label(s) })));
-    show();
-    void area
-      .runExclusive('Running…', (signal) =>
-        drive<SeriesNode>({
-          series,
-          label,
-          wasm: dcm2niixWasm,
-          runOne: (s, wasm, sig) => runOne(s, flags, wasm, sig),
-          python,
-          dispatch,
-          run: () => run,
-          progress: area.progress.update,
-          log: area.log,
-          signal,
-        }),
-      )
-      .catch((e: unknown) => area.log(`The run stopped: ${e instanceof Error ? e.message : String(e)}`));
   });
+  show();
+
+  const start = (previous: Run): void => {
+    if (!canProcess()) return;
+    const series = area.selected();
+    const refs = series.map((s): SeriesRef => ({ uid: s.uid, label: label(s), source: s }));
+    const planned = planRun(previous, refs);
+    const reused = isFinished(planned);
+    area.view()?.clearJobs();
+    clearPreview();
+    run = planned;
+    const mine = ++epoch;
+    show();
+    if (reused) {
+      outcome('The selected series are already processed. Choose Reprocess all to run them again.');
+      return;
+    }
+    void area.runExclusive('Processing selected series…', (signal) => {
+      const inputs = { ...driveInputs(mine, signal), accept: () => mine === epoch, allOutputs: true };
+      if (area.isNifti()) return driveNifti<FmriShape>(inputs);
+      return drivePipeline<SeriesNode, FmriShape>({
+        ...inputs,
+        series: series.filter((s): s is SeriesNode => 'instances' in s),
+        label,
+        wasm: dcm2niixWasm,
+        runOne: (s, wasm, sig) => runOne(s, flags, wasm, sig),
+        log: area.log,
+      });
+    }).catch((e: unknown) => outcome(`Processing stopped: ${message(e)}`, 'error'));
+  };
+  button.addEventListener('click', () => start(run));
+  reprocess.addEventListener('click', () => start(startRun([])));
 };

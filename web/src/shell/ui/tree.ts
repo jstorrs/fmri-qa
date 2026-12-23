@@ -1,160 +1,156 @@
-import { patientKeys, studyKeys, toggleKeys, triState } from '../../core/selection';
-import type { Selection } from '../../core/selection';
-import type { Instance, PatientNode, SeriesKey, SeriesNode } from '../../core/types';
-import type { RejectedFile, SkippedFile } from '../scan';
-import { formatDate, formatName, formatSize, plural } from './format';
-import { h } from './h';
+/** The opened series, grouped by scanner and date, each with its last run and results. */
+import { encodingSteps, sequenceNames } from '@mr-qa/web-kit/core/acquisition-matrix';
+import { jobStage } from '@mr-qa/web-kit/core/lifecycle';
+import { toggleKeys, triState, type Selection } from '@mr-qa/web-kit/core/selection';
+import { plane } from '@mr-qa/web-kit/core/studies';
+import { formatMs } from '@mr-qa/web-kit/core/timing';
+import { seriesMetadata, type SeriesKey, type StudySeries } from '@mr-qa/web-kit/core/types';
+import type { SeriesView } from '@mr-qa/web-kit/shell/intake-ui';
+import { formatDate, formatSize, plural } from '@mr-qa/web-kit/shell/ui/format';
+import { h } from '@mr-qa/web-kit/shell/ui/h';
+import { viewNiftiButton } from '@mr-qa/web-kit/shell/ui/viewer';
+import type { Job, Result } from '../../core/run';
+import { reportButton, resultView, type ResultActions } from './results';
 
-export interface TreeView {
-  readonly el: HTMLElement;
-  /** Update checkbox states in place (keeps open/closed state of the groups). */
-  sync(sel: Selection): void;
+export interface TreeView extends SeriesView {
+  /** Drop what the last run showed, before a new one. */
+  clearJobs(): void;
+  progress(job: Job, actions: ResultActions, canZip: boolean): void;
 }
 
-type Change = (f: (sel: Selection) => Selection) => void;
+const COLUMNS = ['Use', 'Series', 'TR (ms)', 'TE (ms)', 'Stage', 'Result'];
 
-interface Group {
+const checkbox = (label: string): HTMLInputElement => h('input', { attrs: { type: 'checkbox', 'aria-label': label } });
+
+const extentOf = (s: StudySeries): string => {
+  if ('nifti' in s) return `${s.slices ?? '—'} slices · ${s.volumes === null ? '— volumes' : plural(s.volumes, 'volume')}`;
+  return plural(s.instances.reduce((n, i) => n + i.frames, 0), 'frame');
+};
+
+interface Cells {
   readonly input: HTMLInputElement;
-  readonly keys: readonly SeriesKey[];
+  readonly stage: HTMLElement;
+  readonly result: HTMLElement;
+  readonly files: HTMLDetailsElement;
+  readonly outputs: HTMLElement;
+  drawn?: readonly Result[];
+  canZip?: boolean;
 }
 
-const checkbox = (label: string): HTMLInputElement =>
-  h('input', { attrs: { type: 'checkbox', 'aria-label': label } });
+export const buildTreeView = (studies: readonly StudySeries[][], initial: Selection, select: (sel: Selection) => void): TreeView => {
+  let selected = initial;
+  const cells = new Map<SeriesKey, Cells>();
+  const groups: { box: HTMLInputElement; keys: SeriesKey[] }[] = [];
 
-export const buildTreeView = (
-  patients: readonly PatientNode[],
-  sel: Selection,
-  onChange: Change,
-  log: (message: string) => void,
-): TreeView => {
-  const singles = new Map<SeriesKey, HTMLInputElement>();
-  const groups: Group[] = [];
-
-  const seriesRow = (s: SeriesNode): HTMLElement => {
-    const input = checkbox(`Select series ${s.number ?? ''} ${s.description}`);
-    input.addEventListener('change', () => onChange((cur) => toggleKeys(cur, [s.key])));
-    singles.set(s.key, input);
-    return h(
-      'div',
-      { class: 'row series', data: { seriesKey: s.key } },
-      h('label', { class: 'title' }, input, h('span', { class: 'num' }, s.number === null ? '–' : `#${s.number}`), h('span', { class: 'desc' }, s.description || '(no description)')),
-      h('span', { class: 'chip' }, s.modality || '?'),
-      h('span', { class: 'meta' }, plural(s.instances.length, 'file')),
-      h('span', { class: 'meta' }, formatSize(s.bytes)),
-    );
-  };
-
-  const group = (keys: readonly SeriesKey[], label: string): HTMLInputElement => {
-    const input = checkbox(label);
-    input.addEventListener('click', (e) => e.stopPropagation());
-    input.addEventListener('change', () => onChange((cur) => toggleKeys(cur, keys)));
-    groups.push({ input, keys });
-    return input;
+  const seriesRow = (s: StudySeries): HTMLTableRowElement => {
+    const { study, mr: m } = seriesMetadata(s);
+    const image = 'nifti' in s ? s : null;
+    const title = `#${s.number ?? '–'} ${s.description || '(no description)'}`;
+    const input = checkbox(`Select series ${title} · TE ${formatMs(m?.echoTime)} ms`);
+    input.addEventListener('change', () => select(toggleKeys(selected, [s.key])));
+    const matrix = encodingSteps(m);
+    const details = h('details', {}, h('summary', {}, 'Details'),
+      h('div', {}, `${s.modality} · ${'instances' in s ? plural(s.instances.length, 'file') : 'NIfTI'} · ${formatSize(s.bytes)}`),
+      h('div', {}, `Thickness / spacing (mm) ${m?.sliceThickness ?? '—'} / ${m?.spacingBetweenSlices ?? '—'}`),
+      h('div', {}, `Protocol ${m?.protocolName || '—'} · Sequence ${sequenceNames(m) || m?.scanningSequence || '—'}`),
+      h('div', {}, `Acquisition matrix (frequency × phase) ${matrix.frequency ?? '—'} × ${matrix.phase ?? '—'}`),
+      s.echoTimes && s.echoTimes.length > 1 && h('div', {}, `Echo times (ms) ${s.echoTimes.map(formatMs).join(', ')}`),
+      h('div', {}, `Study UID ${study.uid || '—'}`),
+      h('div', {}, `Series UID ${s.uid === image?.nifti.nifti.name ? '—' : s.uid}`));
+    const stage = h('td', { class: 'stage' }, '—');
+    const result = h('td', {}, '—');
+    const outputs = h('div');
+    const files = h('details', { class: 'outputs', attrs: { hidden: true } }, h('summary', {}, 'Files and reports'), outputs);
+    cells.set(s.key, { input, stage, result, files, outputs });
+    return h('tr', { class: 'series', data: { seriesKey: s.key } },
+      h('td', {}, input),
+      h('td', { class: 'name' }, h('strong', {}, title),
+        h('small', { class: 'muted block' }, `${plane(m?.imageOrientationPatient)} · ${m?.rows ?? '—'} × ${m?.columns ?? '—'} · ${extentOf(s)}`),
+        image && h('small', { class: 'muted block' }, image.nifti.nifti.name, ' ', viewNiftiButton(image.nifti.nifti)),
+        ...(image?.warnings ?? []).map((warning) => h('strong', { class: 'block' }, warning)),
+        details, files),
+      h('td', {}, formatMs(m?.repetitionTime)), h('td', {}, formatMs(m?.echoTime)), stage, result);
   };
 
   const el = h('div', { class: 'tree', attrs: { id: 'tree' } });
-  const frag = document.createDocumentFragment();
-  for (const p of patients) {
-    const pName = formatName(p.name);
-    const studies = p.studies.map((st) => {
-      const box = group(studyKeys(st), `Select study ${formatDate(st.date)} ${st.description}`);
-      return h(
-        'details',
-        { class: 'study', attrs: { open: true }, data: { studyUid: st.uid } },
-        h(
-          'summary',
-          { class: 'row' },
-          box,
-          h('span', { class: 'title' }, h('span', { class: 'date' }, formatDate(st.date)), h('span', { class: 'desc' }, st.description || '(no description)')),
-          h('span', { class: 'meta' }, plural(st.series.length, 'series', 'series')),
-        ),
-        ...st.series.map(seriesRow),
-      );
-    });
-    const box = group(patientKeys(p), `Select patient ${pName} (${p.id})`);
-    frag.append(
-      h(
-        'details',
-        { class: 'patient', attrs: { open: true }, data: { patientKey: p.groupKey } },
-        h(
-          'summary',
-          { class: 'row' },
-          box,
-          h('span', { class: 'title' }, h('span', { class: 'name' }, pName), h('span', { class: 'pid' }, p.id)),
-          h('span', { class: 'meta' }, plural(p.studies.length, 'study', 'studies')),
-        ),
-        ...studies,
-      ),
-    );
+  if (studies.length) el.append(h('p', { class: 'muted' }, 'Check Use for the phantom series to process. Each converted image gets its own report.'));
+  for (const study of studies) {
+    const { study: source, mr: m } = seriesMetadata(study[0]!);
+    const scanner = [m?.manufacturer, m?.manufacturerModelName, m?.magneticFieldStrength && `${m.magneticFieldStrength} T`].filter(Boolean).join(' ') || 'Unknown scanner';
+    const site = [m?.institutionName, m?.institutionalDepartmentName, m?.institutionAddress].filter(Boolean).join(' · ') || 'Site unknown';
+    const title = `${formatDate(source.date)} · ${scanner} · ${site}`;
+    const box = checkbox(`Select study ${title}`);
+    const keys = study.map((s) => s.key);
+    groups.push({ box, keys });
+    box.addEventListener('click', (e) => e.stopPropagation());
+    box.addEventListener('change', () => select(toggleKeys(selected, keys)));
+    el.append(h('details', { class: 'study', attrs: { open: true } },
+      h('summary', {}, box, h('strong', {}, title),
+        h('small', { class: 'muted block' }, `Serial ${m?.deviceSerialNumber || 'unknown'} · Station ${m?.stationName || 'unknown'} · ${plural(keys.length, 'series', 'series')}`)),
+      h('div', { class: 'table-wrap' }, h('table', { attrs: { 'aria-label': title } },
+        h('thead', {}, h('tr', {}, ...COLUMNS.map((t) => h('th', { attrs: { scope: 'col' } }, t)))),
+        h('tbody', {}, ...study.map(seriesRow))))));
   }
-  el.append(frag);
 
-  const sync = (s: Selection): void => {
-    for (const [k, input] of singles) input.checked = s.has(k);
-    for (const g of groups) {
-      const t = triState(s, g.keys);
-      g.input.checked = t === 'all';
-      g.input.indeterminate = t === 'some';
+  const sync = (selection: Selection): void => {
+    selected = selection;
+    for (const [key, cell] of cells) cell.input.checked = selection.has(key);
+    for (const { box, keys } of groups) {
+      const state = triState(selection, keys);
+      box.checked = state === 'all';
+      box.indeterminate = state === 'some';
     }
   };
-  sync(sel);
-  return { el, sync };
-};
+  sync(initial);
 
-// ---- Skipped / rejected / duplicates --------------------------------------
-
-export const LIST_CAP = 300;
-
-interface SkipGroup {
-  readonly id: string;
-  readonly title: string;
-  readonly lines: readonly string[];
-}
-
-const withDetail = (s: SkippedFile): string => (s.detail ? `${s.relPath} — ${s.detail}` : s.relPath);
-
-export const skipGroups = (
-  skipped: readonly SkippedFile[],
-  rejected: readonly RejectedFile[],
-  duplicates: readonly Instance[],
-): SkipGroup[] => {
-  const by = (r: SkippedFile['reason']) => skipped.filter((s) => s.reason === r);
-  return [
-    { id: 'not-dicom', title: 'Not DICOM', lines: by('not-dicom').map(withDetail) },
-    { id: 'dicomdir', title: 'DICOMDIR (index files)', lines: by('dicomdir').map((s) => s.relPath) },
-    { id: 'unreadable', title: 'Unreadable', lines: by('unreadable').map(withDetail) },
-    { id: 'nested-zip', title: 'ZIP archives inside ZIP archives (not opened)', lines: by('nested-zip').map((s) => s.relPath) },
-    { id: 'encrypted', title: 'Encrypted ZIP entries (not supported)', lines: by('encrypted').map((s) => s.relPath) },
-    { id: 'unsupported-method', title: 'ZIP entries with unsupported compression', lines: by('unsupported-method').map(withDetail) },
-    { id: 'rejected', title: 'Rejected (DICOM without usable Study/Series UID)', lines: rejected.map((r) => `${r.relPath} — ${r.reason}`) },
-    { id: 'duplicates', title: 'Duplicates (same SOP Instance UID, first one kept)', lines: duplicates.map((d) => d.relPath) },
-  ];
-};
-
-export const buildSkipped = (
-  skipped: readonly SkippedFile[],
-  rejected: readonly RejectedFile[],
-  duplicates: readonly Instance[],
-): HTMLElement | null => {
-  const groups = skipGroups(skipped, rejected, duplicates).filter((g) => g.lines.length > 0);
-  if (groups.length === 0) return null;
-  const total = groups.reduce((n, g) => n + g.lines.length, 0);
-  return h(
-    'details',
-    { class: 'skipped', attrs: { id: 'skipped' }, data: { count: total } },
-    h('summary', {}, `Skipped files (${total.toLocaleString('en-US')})`),
-    ...groups.map((g) =>
-      h(
-        'details',
-        { class: 'skip-group', data: { group: g.id, count: g.lines.length } },
-        h('summary', {}, `${g.title} (${g.lines.length.toLocaleString('en-US')})`),
-        h(
-          'ul',
-          {},
-          ...g.lines.slice(0, LIST_CAP).map((l) => h('li', {}, l)),
-          g.lines.length > LIST_CAP ? h('li', { class: 'more' }, `+${(g.lines.length - LIST_CAP).toLocaleString('en-US')} more`) : null,
-        ),
-      ),
-    ),
-  );
+  return {
+    el, sync,
+    selectable: () => true,
+    allowed: () => true, // every series is measured on its own, so any mix of scanners and dates will do
+    clearJobs() {
+      for (const cell of cells.values()) {
+        delete cell.stage.dataset['job'];
+        cell.stage.textContent = cell.result.textContent = '—';
+        cell.outputs.replaceChildren();
+        cell.files.hidden = true;
+        cell.files.open = false;
+        delete cell.drawn;
+      }
+    },
+    progress(job, actions, canZip) {
+      const cell = job.series.source && cells.get(job.series.source.key);
+      if (!cell) return;
+      // An image reopened without a report waits for Process like any other.
+      if (job.status === 'converted' && job.results[0]?.preflight.kind === 'deferred') return;
+      const stage = jobStage(job);
+      cell.stage.dataset['job'] = 'true';
+      // No image needs a manual choice here, and an opened NIfTI image was never converted.
+      const waiting = job.series.source && 'nifti' in job.series.source ? 'Queued' : 'Converted';
+      cell.stage.textContent = stage === 'Needs review' || stage === 'Converted' ? waiting : stage;
+      if (job.status !== 'converted' || !job.results.length) {
+        cell.result.textContent = job.status === 'failed' ? job.reason : job.status === 'converted' ? 'dcm2niix wrote no NIfTI' : '—';
+        if ('messages' in job && job.messages.length) {
+          cell.result.append(h('details', {}, h('summary', {}, 'Conversion messages'),
+            h('ul', {}, ...job.messages.map((line) => h('li', {}, line)))));
+        }
+        return;
+      }
+      const several = job.results.length > 1;
+      const same = job.results.every((r, i) => r === cell.drawn?.[i]);
+      if (!same) {
+        const lines = job.results.flatMap((r, i): (string | HTMLElement)[] => r.status === 'done' ? [reportButton(r.report, several ? i + 1 : undefined)]
+          : r.status === 'failed' ? [h('div', { class: 'reason' }, several ? `${i + 1}. ${r.cause.reason}` : r.cause.reason)] : []);
+        cell.result.replaceChildren(...(lines.length ? lines : ['—']));
+      }
+      if (same && cell.canZip === canZip) return;
+      cell.canZip = canZip;
+      cell.drawn = job.results;
+      cell.files.hidden = false;
+      cell.outputs.replaceChildren(...job.results.map((r, i) => {
+        const output = resultView(job, r, actions, canZip);
+        if (several) output.prepend(h('strong', {}, `Output ${i + 1}`));
+        return output;
+      }), ...(job.messages.length ? [h('details', {}, h('summary', {}, 'Conversion messages'), h('ul', {}, ...job.messages.map((line) => h('li', {}, line))))] : []));
+    },
+  };
 };

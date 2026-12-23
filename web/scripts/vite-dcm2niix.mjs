@@ -13,7 +13,7 @@ import { gzipSync } from 'node:zlib';
 const DIST = fileURLToPath(new URL('../node_modules/@niivue/dcm2niix/dist/', import.meta.url));
 const WASM_FILE = 'dcm2niix.jpeg.wasm';
 
-/** The `id` of the page's block; src/shell/dcm2niix-wasm.ts reads it. */
+/** The `id` of the page's block; web-kit/src/shell/dcm2niix-wasm.ts reads it. */
 export const WASM_BLOCK_ID = 'dcm2niix-wasm';
 
 const readWasm = () => readFileSync(`${DIST}${WASM_FILE}`);

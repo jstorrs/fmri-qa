@@ -3,10 +3,28 @@
 One self-contained HTML file, `web/dist/fmri-qa.html`, that a user saves and double-clicks. It opens from `file://`
 with no network and no install, and runs fmri-qa under [Pyodide](https://pyodide.org) 314.0.7 (CPython 3.14.2 in
 WebAssembly). The page starts Python in a worker in the background, imports `fmriqa_web`, shows the boot stages and
-answers bridge calls (step 4). Meanwhile it takes DICOM, shows the series tree and converts a selection with dcm2niix
-WebAssembly (step 5, "Intake and conversion" below), then names and analyzes each series in Python, with a report preview
-and per-file downloads (step 6, "Runs" below). It carries the licences of everything it bundles under "About & licences"
-(step 8, "Notices" below).
+answers bridge calls. Meanwhile it takes DICOM or NIfTI, shows the series and converts a selection with dcm2niix
+WebAssembly ("Intake and conversion" below), then names and analyzes each series in Python, with report previews, an
+image viewer and downloads ("Runs" below). It carries the licences of everything it bundles under "About & licences"
+("Notices" below).
+
+## Shared code
+
+Most of the page's code is in two packages from [mr-qa-common](https://github.com/jstorrs/mr-qa-common), which
+acr-mr-qa's page also uses: [`@mr-qa/web-kit`](https://github.com/jstorrs/mr-qa-common/tree/main/packages/web-kit)
+(called `web-kit` below) and
+[`@qa-shell/nifti-viewer`](https://github.com/jstorrs/mr-qa-common/tree/main/packages/nifti-viewer). `package.json` pins
+their release tarballs. A fix to shared behavior goes there, then the pin moves here. This directory keeps what is
+fmri-qa's own:
+
+| File | What it holds |
+|---|---|
+| `src/main.ts`, `src/shell/{intake-ui,run}.ts`, `src/shell/ui/` | the page's wiring, its columns and its result rows |
+| `src/core/record.ts` | what the page reads from a `.qa.json` record: the kind, SNR, SFNR and other index columns |
+| `src/core/report-index.ts` | the columns of `reports/index.html` |
+| `src/core/session.ts` | the saved session's format name and the ZIP's file names |
+| `src/core/run.ts`, `src/core/convert-args.ts` | web-kit's run and dcm2niix arguments, bound to fmri-qa's types and contract |
+| `src/shell/pyodide.worker.ts` | the bridge functions the page may call |
 
 ## Build
 
@@ -51,16 +69,16 @@ The e2e browsers are dicom-util's (`~/.cache/dicom-util/browsers`, same override
 
 ## Boot path
 
-1. `src/shell/python.ts` (main thread) reads the inert blocks' text, parses each into an `EncodedAsset`
-   (`src/core/assets.ts`), removes the elements, and posts them all in one `boot` message to the worker (cloned:
+1. `web-kit/src/shell/python.ts` (main thread) reads the inert blocks' text, parses each into an `EncodedAsset`
+   (`web-kit/src/core/assets.ts`), removes the elements, and posts them all in one `boot` message to the worker (cloned:
    strings cannot be transferred).
-2. The worker (`src/shell/pyodide.worker.ts`) is a **classic** worker made from a `blob:` URL by Vite's
+2. The worker (`src/shell/pyodide.worker.ts`, booted by `web-kit/src/shell/pyodide-boot.ts`) is a **classic** worker made from a `blob:` URL by Vite's
    `?worker&inline` with `worker.format: 'iife'`. An ES-module blob worker fails on `file://` in Chrome
    (dicom-util's PLAN.md).
 3. It decodes every asset (`Uint8Array.fromBase64` where present, else an `atob` loop) and gunzips with
    `DecompressionStream`, fed from a `ReadableStream`. It does not use a `Blob`, because WebKit cannot read a Blob inside
    a worker on `file://` (`The I/O read operation failed`).
-4. It replaces `fetch` with a shim (`src/core/asset-fetch.ts`) that serves an asset for
+4. It replaces `fetch` with a shim (`web-kit/src/core/asset-fetch.ts`) that serves an asset for
    `https://pyodide.invalid/<file name>` and refuses everything else, `data:` and `blob:` included, reporting each
    refusal to the page. It looks names up in the live asset map, which the boot empties once it is done, so every
    later fetch is refused and reported too. Pyodide is started with `indexURL` and `packageBaseUrl` both `https://pyodide.invalid/`. With them it
@@ -123,12 +141,12 @@ of the worker. It runs first for two other reasons:
 Pyodide 314 refuses to run in a classic worker. Both `pyodide.mjs` and the copy inside `pyodide.asm.mjs` call
 `importScripts("data:text/javascript,")` and throw "Classic web workers are not supported" if it loads. The refusal
 exists because the loader expects to `import()` its scripts. Here Pyodide loads no script at run time:
-pyodide.asm.mjs is bundled. `src/shell/classic-worker-probe.ts` is imported first
+pyodide.asm.mjs is bundled. `web-kit/src/shell/classic-worker-probe.ts` is imported first
 in the worker, before Pyodide's module body runs. It answers that one probe URL the way a module worker would (it throws)
 and passes every other `importScripts` call on. Without the shim the boot still succeeds, but only by accident: the CSP
 blocks the probe's `data:` URL, which gives the same answer and raises a `securitypolicyviolation`
-(`script-src-elem data`) on every boot. **This depends on a Pyodide internal.** `test/unit/classic-probe.test.ts` fails fast if either file stops calling
-`importScripts` exactly once, with exactly `CLASSIC_WORKER_PROBE` (`src/core/classic-probe.ts`). The e2e test catches
+(`script-src-elem data`) on every boot. **This depends on a Pyodide internal.** web-kit's `test/unit/classic-probe.test.ts` fails fast if either file stops calling
+`importScripts` exactly once, with exactly `CLASSIC_WORKER_PROBE` (`web-kit/src/core/classic-probe.ts`). The e2e test catches
 any other change, because the boot fails or a violation appears.
 
 ## CSP
@@ -153,19 +171,17 @@ shared libraries.
 
 ## Intake and conversion
 
-Copied from dicom-util (the sibling app) and kept near-verbatim; `VENDORED.md` lists every file, its
-source commit and each deviation. Python is not involved in this step: it boots in the background and is not needed to
-open or convert.
+web-kit does both. Python is not involved: it boots in the background and is not needed to open or convert.
 
-- **Intake** (`src/shell/intake.ts`, `archive.ts`, `zip-source.ts`, `scan.ts`): "Open folder" (the directory picker where
-  there is one, else a `webkitdirectory` input), "Open files" (DICOM and `.zip`), and drag and drop. A `.zip` is replaced
-  by its entries, one level deep, read lazily. Headers are parsed on the main thread (WebKit cannot read a `File` in a
-  worker on file://). `src/shell/intake-ui.ts` is the wiring, from dicom-util's `main.ts` without its export, viewer,
-  restore-previous-set and folder-listing parts.
-- **Tree** (`src/core/tree.ts`, `src/shell/ui/tree.ts`): Patient, Study, Series with checkboxes, counts (`#counts` data
-  attributes), the skipped/rejected/duplicate lists, and the selection summary (`#summary`).
-- **Conversion** (`src/shell/conversions.ts`, `runOne`): one series in a fresh dcm2niix worker; the first part of a run
-  (below). dcm2niix's warnings, errors and skipped-file lines go to the log on every outcome.
+- **Intake** takes files, a folder or a drop. A `.zip` is replaced by its entries, one level deep, read lazily. Other
+  archives are not opened. DICOM intake accepts MR Image Storage classes; other files appear under **Skipped files**.
+  Headers are parsed on the main thread (WebKit cannot read a `File` in a worker on file://).
+- **NIfTI** images (`.nii`, `.nii.gz`) are paired with the same-stem JSON sidecar in their folder. Each image gets a row
+  and skips conversion and naming. DICOM and NIfTI are opened in separate sets, except from a saved session.
+- **Rows** are grouped by scanner and date (`#tree .study`), one per series and echo (`tr.series`), with TR and TE,
+  counts (`#counts` data attributes), the skipped, rejected and duplicate lists, and the selection summary (`#summary`).
+- **Conversion** runs one series in a fresh dcm2niix worker. dcm2niix's warnings, errors and skipped-file lines go to
+  the log on every outcome.
 - **dcm2niix arguments** come from Python: `src/core/convert-args.ts` takes `dcm2niix_flags` from
   `src/generated/contract.json` and adds `-o /out /in`, the paths of the worker's in-memory filesystem. The flags
   include `-l o -b y` (integer NIfTI, BIDS sidecar) and `-ba o` (omit patient identifiers, keep dates).
@@ -177,7 +193,7 @@ open or convert.
 
 `scripts/vite-dcm2niix.mjs` puts `dcm2niix.jpeg.wasm` (984 KB) in the page as one inert gzipped base64 block,
 `<script type="application/octet-stream" id="dcm2niix-wasm" data-gz="1">` (it has no `data-name`, so the Pyodide
-asset reader ignores it). On the first conversion the page decodes and gunzips it (`src/shell/dcm2niix-wasm.ts`) and sends
+asset reader ignores it). On the first conversion the page decodes and gunzips it (`web-kit/src/shell/dcm2niix-wasm.ts`) and sends
 each dcm2niix worker its own copy in the `run` message; the worker passes it to the Emscripten glue as `wasmBinary`.
 The glue then fetches nothing. dicom-util lets Vite inline the wasm as a `data:` URL that the glue `fetch`es; here that
 fetch would be blocked by the CSP (no `connect-src`, so `default-src 'none'`), and `noInlinedWasm` would fail the build
@@ -196,9 +212,9 @@ the conversions themselves.
 The e2e test (`e2e/intake.test.mjs`) opens the repo fixtures `packages/fmri-qa-io/tests/fixtures/dicom-qa/` (36 files,
 1 series) and `dicom/` (2 series, 8 DICOM files and one `generate.py` that is skipped as not DICOM) through the file
 input, and a `.zip` of `dicom-qa` built in the test. It runs the QA series and requires the outputs to be exactly
-one `.nii.gz` and one `.json` whose dcm2niix names (the row's `data-dcm2niix-files`), decompressed NIfTI bytes and
+one `.nii.gz` and one `.json` whose dcm2niix names (the result's `data-dcm2niix-files`), decompressed NIfTI bytes and
 sidecar equal what native dcm2niix writes for the same series (`fmriqa_io.import_dicom(..., names="dcm2niix")`, run in
-the test's setup with `uv run python`). It then cancels the run and reads the files through the run table's download
+the test's setup with `uv run python`). It then cancels the run and reads the files through the result's download
 buttons (the init script captures `a[download]` blob downloads into `window.__downloads`), under the dcm2niix name or
 the QA one (the run names them as soon as Python is ready). It checks the datatype is an integer type, `scl_slope` is 1, and the sidecar has no `PatientName` or
 `PatientID`. Its last test waits for Python to be ready and checks that the page and the Pyodide worker saw no CSP
@@ -206,9 +222,9 @@ violation or refused fetch and that no request left `file:`, `data:` and `blob:`
 
 ## Runs
 
-"Run QA on selected" runs the selected series. The state is a pure reducer, `src/core/run.ts` (unit-tested in
-`test/unit/run.test.ts`). `src/shell/drive.ts` is the sequence, with no DOM (unit-tested with a fake Python in
-`test/unit/drive.test.ts`), and `src/shell/run.ts` wires it to the page.
+**Process** runs the selected series that are not finished yet. **Reprocess all** (`#reprocess`) discards the results
+of the selected series and runs them again. The state is a pure reducer (`src/core/run.ts` binds web-kit's), the
+sequence is web-kit's `drive.ts`, with no DOM, and `src/shell/run.ts` wires it to the page.
 
 1. Each series is converted in turn (`runOne`). A series is `queued`, `converting`, then `converted`, `failed` or
    `cancelled`. A converted series gives one result per NIfTI: the `.nii.gz` with its `<stem>.json` sidecar and any other
@@ -232,48 +248,35 @@ violation or refused fetch and that no request left `file:`, `data:` and `blob:`
 The page is `working` for the whole run, so nothing else can be opened meanwhile. Cancel aborts the conversion in
 progress (dcm2niix can stop) and lets an analysis in progress finish (Python cannot) and keep its report; nothing new
 starts, queued series are cancelled and the results not yet analyzing fail as cancelled. An unexpected error ends the
-run the same way, with its reason in place of "cancelled". A new run replaces the old one, and so does opening
-new DICOM: the results, their bytes and the preview are cleared as the open starts.
+run the same way, with its reason in place of "cancelled". Opening new files clears the results, their bytes and the
+preview as the open starts.
 
-**The table** (`src/shell/ui/results.ts`, rebuilt on every change, giving the focused button back) has one row per
-result, `#results-body tr.result[data-series][data-stem][data-status][data-dcm2niix-files]` with `data-reason` and
-`data-stage` on a failure, and one `tr.job` row for a series that gave no NIfTI. What can be downloaded, from a result's
-row (`button[data-action]`), is exactly: the NIfTI (`nifti`), the sidecar when there is one (`sidecar`), each companion
-(`companion`), under their current names whatever happened to Python, and once done the report page
-(`html`, `<stem>.html`) and the record (`record`, `<stem>.qa.json`), plus, once the result has settled, the whole folder
-(`zip`, `<stem>.zip`, below). Single files go through `src/shell/download.ts`.
+**Results** (`src/shell/ui/results.ts`) are in the row of their series:
+`#tree .result[data-series][data-stem][data-status][data-dcm2niix-files]`, with `data-reason` and `data-stage` on a
+failure, inside `details.outputs`. A done result shows its SNR and SFNR. What can be opened or downloaded
+(`button[data-action]`) is: the report (`preview`), the viewer (`view-nifti`), the NIfTI (`nifti`), the sidecar when there
+is one (`sidecar`), each companion (`companion`), under their current names whatever happened to Python, and once done
+the report page (`html`, `<stem>.html`) and the record (`record`, `<stem>.qa.json`), plus, once the result has settled,
+the whole folder (`zip`, `<stem>.zip`, below).
 
 **The record file.** JSON from Python is never re-serialized in JS, which would turn `2.0` into `2`. `analyze_json`
 therefore also returns `record_document_json`: the document `fmri-qa --json` prints for that one scan
 (`schema_version`, `config`, `requested`, `scans`, `errors`; indent 2 and a closing newline), and the page saves that
 string as `<stem>.qa.json`.
 
-**ZIPs.** Once the run has settled, a row's Zip and "Download all (.zip)" (`#download-all`, enabled when the run has
-settled and has at least one result; both use `aria-disabled`, so a button keeps its focus while a ZIP is written) write a ZIP through `src/shell/zip-sink.ts`'s `saveZip`: streamed through the save
-dialog where the browser has one, else built as a Blob. The page is `working` meanwhile; the progress bar counts the
-bytes and Cancel stops the write. The layouts are `src/core/bundle.ts`:
+**ZIPs** are written by web-kit's `zip-sink.ts`: streamed through the save dialog where the browser has one, else built
+as a Blob. The page is `working` meanwhile; the progress bar counts the bytes and Cancel stops the write. Entries are
+stored uncompressed (`.nii.gz` already is), with the single downloads' bytes.
 
 - `<stem>.zip`, one result: `<stem>/` holding `<stem>.nii.gz`, `<stem>.json` when there is a sidecar, any companions,
-  and once done `<stem>.html` and `<stem>.qa.json`. That is the launcher's series directory without `.qa.nc`. A result
-  that failed has its NIfTI, sidecar and companions, under their current names: the QA name, or dcm2niix's when naming
-  never ran.
-- `fmri-qa-YYYYMMDD-HHMM.zip` (local time of the click), the run: `fmri-qa.json` at the top, then every result's folder
-  in run order. Two results with one stem (possible after a naming fallback) cannot share a folder: the first keeps
-  `<stem>/`, the next takes the lowest `<stem>-2/`, `<stem>-3/`, ... that no stem already is; the files inside keep
-  their names. No folder is named `fmri-qa.json`.
+  and once done `<stem>.html` and `<stem>.qa.json`. That is the launcher's series directory without `.qa.nc`.
+- **Download ZIP** (`#download-all`, named in `#zip-name`), the selected series: the chosen ones of `DICOM/` (the
+  original files), `NIfTI/`, `results/` (`<stem>.qa.json`) and `reports/` (`<stem>.html` and `index.html`), and
+  `fmri-qa-session.json`.
 
-Every entry is stamped with the time of the click; the bytes are the single downloads' (text as UTF-8), stored
-uncompressed (client-zip does not compress; `.nii.gz` already is).
-
-**fmri-qa.json** is the batch envelope `fmri-qa --json` prints (indent 2, a closing newline), written by Python's
-`document_json`. The page never builds or re-serializes a record: `analyze_json` also returns `result_json`, the result
-without its page or warnings (`kind`, `stem` and `record`, or `kind`, `stem`, `stage` and `reason`), and the page keeps
-that string verbatim per result and hands the list back. A result that failed where Python never saw it (Python did not
-start or crashed, Cancel, naming failed) is handed over as `{"kind": "error", "stem", "reason"}` with the page's reason,
-strings only; it is `requested` and listed in `errors` like Python's own failures. A series that gave no NIfTI has no stem
-and is left out of the envelope (its row shows why). `requested` lists `<stem>.nii.gz` per result, so two results with
-one stem are listed twice, as Python would. When Python has not started, failed to start, or fails the call, the run's
-ZIP is still written, with every folder and no `fmri-qa.json`, and the outcome line says why.
+`fmri-qa-session.json` records which files belong to which series, so that opening the ZIP again shows the series with
+their saved reports and records. **Its format is an interface**: a ZIP saved by one version must open in later ones. It
+does not record why a series failed, so such a series comes back converted and can be processed again.
 
 **The preview** is `<iframe id="preview" sandbox="" srcdoc>`: no `allow-scripts`, no `allow-same-origin`, so the report
 runs no script and has an opaque origin. The inspector review needs the saved file. It inherits the page's CSP, which its inline styles and `data:` images fit. A
@@ -287,10 +290,10 @@ that a different CPU's last bit does not (regenerate it with `uv run python scri
 give the native stem and record (numbers within a relative 1e-9, everything else exact, null included; in the
 `.qa.json`, `scans[0]` and the schema version), a `<title>` naming the stem, one embedded review script, the inert
 preview and every download under its QA name. Both series of `dicom/`, two volumes each, must fail at `analyze` with the
-native frame-count reason. For each fixture, a row's ZIP and the run's ZIP are unzipped in node and must hold exactly
-the layout's entries (read in order from the central directory, so a duplicate name fails) with the single downloads' bytes (NIfTI, sidecar, report, `.qa.json`), and `fmri-qa.json` the
-contract's schema version, every result in `requested`, the native records in `scans` (within 1e-9) or the native
-reasons in `errors`. In Chrome they must be written through a fake save dialog (`e2e/init-hooks.js`, `fakePicker`), in
+native frame-count reason. For each fixture, a row's ZIP and the selected export are unzipped in node and must hold exactly
+the layout's entries (read in order from the central directory, so a duplicate name fails) with the single downloads'
+bytes and the original DICOM files. The exported ZIP is opened again and must give the same files, and the exported image
+opened as NIfTI must give the native record. In Chrome they must be written through a fake save dialog (`e2e/init-hooks.js`, `fakePicker`), in
 Firefox, which has none, through the Blob path. Rows are matched by `data-stem`. The no-violation, no-refusal and no-request checks cover the
 whole flow, in the page and the Pyodide worker (not inside the preview, as above).
 
@@ -321,7 +324,7 @@ has a heading for each npm dependency at its pinned version, and states the `pyo
 `vite.config.mjs` applies.
 
 The page embeds the file as one inert, gzipped, base64 block (`#notices-data`). It is about 350 KB as text and 73 KB
-gzipped, over the size at which it would be inlined plainly. `src/shell/about.ts` unpacks it with `DecompressionStream`
+gzipped, over the size at which it would be inlined plainly. `web-kit/src/shell/about.ts` unpacks it with `DecompressionStream`
 the first time "About & licences" is opened, so the CSP needs nothing new. `e2e/about.test.mjs` checks that nothing is
 unpacked before then, opens the section in Chrome and Firefox and checks the text is the file's.
 
@@ -350,11 +353,11 @@ matched native CPython within the test's 1e-9 relative tolerance in all three br
 Most of the time goes to the `import` stage, which imports fmriqa, scipy, scikit-image, nibabel and matplotlib inside
 Pyodide, and to `packages`, which unpacks about 50 MB of wheels. Decoding the embedded base64 takes under a second.
 
-Page size: 67.7 MB (49.8 MB gzipped); step 5 added 0.6 MB (the wasm, gzipped, is about 0.4 MB of that).
+Page size: see "Size budget" below.
 
 ## WebKit
 
-`E2E_BROWSERS=webkit make web-e2e` passes every boot test and every intake test (12 of 12, step 5), the same as Chrome and
+`E2E_BROWSERS=webkit make web-e2e` passes every boot test and every intake test (12 of 12 when last run), the same as Chrome and
 Firefox: the dcm2niix conversion of the QA series, from files and from a .zip, gives native dcm2niix's bytes there too. It needed two fixes, both described under
 "Boot path": gunzip without a `Blob`, and pyodide.asm.mjs bundled into the worker instead of loaded from a `blob:` URL.
 It runs in Playwright's WebKit build on Linux, which is not Safari on macOS, so that remains untested. It is left out of
