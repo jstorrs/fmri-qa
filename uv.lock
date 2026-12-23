@@ -437,7 +437,7 @@ name = "cftime"
 version = "1.6.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy" },
+    { name = "numpy", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/65/dc/470ffebac2eb8c54151eb893055024fe81b1606e7c6ff8449a588e9cd17f/cftime-1.6.5.tar.gz", hash = "sha256:8225fed6b9b43fb87683ebab52130450fc1730011150d3092096a90e54d1e81e", size = 326605, upload-time = "2025-10-13T18:56:26.352Z" }
 wheels = [
@@ -930,6 +930,7 @@ dependencies = [
     { name = "cycler" },
     { name = "fmri-qa-core" },
     { name = "matplotlib" },
+    { name = "mr-qa-report-kit" },
     { name = "numpy" },
 ]
 
@@ -938,6 +939,7 @@ requires-dist = [
     { name = "cycler", specifier = ">=0.10" },
     { name = "fmri-qa-core", editable = "packages/fmri-qa-core" },
     { name = "matplotlib", specifier = ">=3.10.7" },
+    { name = "mr-qa-report-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.1.0/mr_qa_report_kit-0.1.0-py3-none-any.whl" },
     { name = "numpy", specifier = ">=2.3.4" },
 ]
 
@@ -1829,7 +1831,7 @@ name = "macholib"
 version = "1.16.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "altgraph" },
+    { name = "altgraph", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/10/2f/97589876ea967487978071c9042518d28b958d87b17dceb7cdc1d881f963/macholib-1.16.4.tar.gz", hash = "sha256:f408c93ab2e995cd2c46e34fe328b130404be143469e41bc366c807448979362", size = 59427, upload-time = "2025-11-22T08:28:38.373Z" }
 wheels = [
@@ -1990,6 +1992,14 @@ wheels = [
 ]
 
 [[package]]
+name = "mr-qa-report-kit"
+version = "0.1.0"
+source = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.1.0/mr_qa_report_kit-0.1.0-py3-none-any.whl" }
+wheels = [
+    { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.1.0/mr_qa_report_kit-0.1.0-py3-none-any.whl", hash = "sha256:054cc46e6b34da417e4e1c45057b09fc434cc9d5f8585d30e8f038a733ff05e0" },
+]
+
+[[package]]
 name = "mypy"
 version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2132,9 +2142,9 @@ name = "netcdf4"
 version = "1.7.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "certifi" },
-    { name = "cftime" },
-    { name = "numpy" },
+    { name = "certifi", marker = "sys_platform != 'emscripten'" },
+    { name = "cftime", marker = "sys_platform != 'emscripten'" },
+    { name = "numpy", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/34/b6/0370bb3af66a12098da06dc5843f3b349b7c83ccbdf7306e7afa6248b533/netcdf4-1.7.4.tar.gz", hash = "sha256:cdbfdc92d6f4d7192ca8506c9b3d4c1d9892969ff28d8e8e1fc97ca08bf12164", size = 838352, upload-time = "2026-01-05T02:27:38.593Z" }
 wheels = [
@@ -2392,7 +2402,7 @@ name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "ptyprocess" },
+    { name = "ptyprocess", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/92/cc564bf6381ff43ce1f4d06852fc19a2f11d180f23dc32d9588bee2f149d/pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f", size = 166450, upload-time = "2023-11-25T09:07:26.339Z" }
 wheels = [
