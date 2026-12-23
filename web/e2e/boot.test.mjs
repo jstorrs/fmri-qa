@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { hooksSource, launch, selectedBrowsers } from './browsers.mjs';
+import { hooksSource, launch, selectedBrowsers } from '@mr-qa/web-kit/e2e/browsers.mjs';
 
 const WEB = fileURLToPath(new URL('../', import.meta.url));
 const PAGE = `${WEB}dist/fmri-qa.html`;
@@ -66,7 +66,7 @@ for (const name of selectedBrowsers()) {
       const contract = JSON.parse(state.contract);
       assert.deepEqual(contract.dcm2niix_flags, CONTRACT.dcm2niix_flags);
       assert.equal(contract.json_schema_version, CONTRACT.json_schema_version);
-      assert.deepEqual(contract.versions, MANIFEST.versions);
+      assert.deepEqual(contract.versions, MANIFEST.versions.qa);
 
       assert.deepEqual(state.diagnostics.refused, [], 'the fetch shim refused requests');
       assert.deepEqual(state.diagnostics.violations, [], 'CSP violations in the worker');

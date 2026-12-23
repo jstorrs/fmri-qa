@@ -30,6 +30,7 @@ members = [
 bundle = [{ name = "pyinstaller", specifier = ">=6.11" }]
 dev = [
     { name = "hypothesis", specifier = ">=6.100" },
+    { name = "mr-qa-web-build", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.1.0/mr_qa_web_build-0.1.0-py3-none-any.whl" },
     { name = "mypy", specifier = ">=1.18" },
     { name = "packaging", specifier = ">=25" },
     { name = "pre-commit", specifier = ">=4" },
@@ -58,6 +59,7 @@ notebooks = [
     { name = "pydicom", specifier = ">=3.0.1" },
     { name = "scikit-fem", specifier = ">=12.0.2" },
 ]
+web-build = [{ name = "mr-qa-web-build", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.1.0/mr_qa_web_build-0.1.0-py3-none-any.whl" }]
 
 [[package]]
 name = "accessible-pygments"
@@ -2051,6 +2053,20 @@ requires-dist = [
     { name = "numpy", marker = "extra == 'nifti'", specifier = ">=2.3.4" },
 ]
 provides-extras = ["convert", "nifti"]
+
+[[package]]
+name = "mr-qa-web-build"
+version = "0.1.0"
+source = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.1.0/mr_qa_web_build-0.1.0-py3-none-any.whl" }
+dependencies = [
+    { name = "packaging" },
+]
+wheels = [
+    { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.1.0/mr_qa_web_build-0.1.0-py3-none-any.whl", hash = "sha256:fe189dbc4d09fa62fd054886c623c405ff408eb03f22a6a3db9dbba5748af6bd" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "packaging", specifier = ">=25" }]
 
 [[package]]
 name = "mypy"

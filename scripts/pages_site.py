@@ -2,7 +2,7 @@
 
 The documentation (`make docs`, build/site) is the site's root. The page
 (`make web`, web/dist/fmri-qa.html) goes under `app/`, where its footer says
-the latest version is (web/scripts/vite-build-info.mjs): `app/fmri-qa.html` is
+the latest version is (web-kit's build/build-info.mjs): `app/fmri-qa.html` is
 the page itself, and `app/index.html` a short page that names that build and
 offers to open or save it, with links to the documentation and the source.
 
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 APP = "app"
-# The source, as the page's footer names it (web/scripts/vite-build-info.mjs).
+# The source, as the page's footer names it (web-kit's build/build-info.mjs).
 REPOSITORY = "https://github.com/jstorrs/fmri-qa"
 PAGE_NAME = "fmri-qa.html"
 

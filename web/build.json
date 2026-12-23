@@ -1,0 +1,38 @@
+{
+  "name": "fmri-qa",
+  "repository": "https://github.com/jstorrs/fmri-qa",
+  "site": "https://jstorrs.github.io/fmri-qa/",
+  "siteLabel": "documentation",
+  "versionFrom": "packages/fmri-qa-web/pyproject.toml",
+  "excluded": [
+    "setuptools"
+  ],
+  "pages": [
+    {
+      "name": "qa",
+      "input": "index.html",
+      "output": "fmri-qa.html",
+      "budgetMB": 72,
+      "roots": [
+        "numpy",
+        "scipy",
+        "scikit-image",
+        "packaging",
+        "matplotlib",
+        "cycler"
+      ],
+      "locked": [
+        "nibabel",
+        "mr-qa-phantom-kit",
+        "mr-qa-report-kit",
+        "mr-qa-scan-kit"
+      ],
+      "workspace": [
+        "fmri-qa-core",
+        "fmri-qa-io",
+        "fmri-qa-report",
+        "fmri-qa-web"
+      ]
+    }
+  ]
+}

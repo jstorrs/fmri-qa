@@ -2,11 +2,11 @@
 
 web/dist/fmri-qa.html is a single file that bundles the components below, compiled, minified or compressed, so their licence terms apply to that file. It carries Pyodide (CPython compiled to WebAssembly with Emscripten, the Python standard library and the libraries Pyodide links in), the Python wheels the page installs into it (numpy, SciPy, scikit-image, matplotlib, nibabel and what they need), dcm2niix compiled to WebAssembly, the JavaScript libraries the page uses, and fmri-qa itself. Most licences are permissive: MIT, BSD (0-, 2- and 3-clause), Apache-2.0, the PSF licence, zlib, bzip2, HPND and MIT-CMU, BSL-1.0, the IJG, FreeType, libpng, libtiff, Anti-Grain Geometry and Qhull licences, the Unlicense, and public domain or CC0. Pyodide and its hiwire library are under the Mozilla Public License 2.0, which is copyleft for its own files only; see the Pyodide section for the two files this build modifies and where their source is. The fonts matplotlib ships include some under the SIL Open Font License 1.1. Many of these licences require the copyright notice and licence text to accompany the file when it is redistributed, and the IJG and FreeType licences require the statements given under them. The page therefore shows this very file under "About & licences". If you pass the HTML file on, keep that footer, or ship this file next to it.
 
-How this was determined (scripts/web_notices.py writes this file; web/notices/README.md records how each hand-kept text was verified):
+How this was determined (mr-qa-web-build in mr-qa-common writes this file; web/notices/README.md records how each hand-kept text was verified):
 - The Pyodide runtime is version 314.0.7 from the pyodide npm package. Its lock file gives CPython 3.14.2 and Emscripten 5.0.3, which Pyodide's Makefile.envs and changelog confirm. The libraries linked into pyodide.asm.wasm are those Pyodide's cpython/Makefile and Makefile.envs build and link at that tag.
 - Each wheel's section is built from the wheel itself: every licence file in it (PEP 639 licenses/ entries, and LICENSE*, COPYING* and NOTICE* files anywhere in the wheel, each text once), and its License-Expression or License metadata. Where a Pyodide build links or ships code its own files leave out (scipy's OpenBLAS, Pillow's image libraries, matplotlib's Agg, qhull, FreeType and fonts), a supplement follows, taken from upstream at the version Pyodide's recipe pins.
-- The npm packages are those with code in the page, read from the bundler's module list (web/scripts/vite-notices.mjs fails the build if that differs from web/package.json's dependencies). The bundler's own runtime helpers and Vite's empty browser stub are not listed. dcm2niix and what its jpeg build links come from dicom-util's notices, verified there against upstream; the viewer includes its own third-party notices for NiiVue and its dependencies. The other packages supply their own LICENSE files.
-- Left out of the page, though Pyodide's lock lists them: setuptools (EXCLUDED in scripts/web_vendor.py): nothing bundled needs them.
+- The npm packages are those with code in fmri-qa.html, read from the bundler's module list (the build fails if that differs from web/package.json's dependencies). The bundler's own runtime helpers and Vite's empty browser stub are not listed. dcm2niix and what its jpeg build links come from dicom-util's notices, verified there against upstream; the viewer includes its own third-party notices for NiiVue and its dependencies. The other packages supply their own LICENSE files.
+- Left out of the page, though Pyodide's lock lists them: setuptools (`excluded` in web/build.json): nothing bundled needs them.
 
 # Python runtime (pyodide.asm.wasm, pyodide.asm.mjs, python_stdlib.zip)
 
@@ -7256,7 +7256,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## @mr-qa/web-kit 0.2.0
+## @mr-qa/web-kit 0.3.0
 Licence: MIT
 Source: the npm package @mr-qa/web-kit
 

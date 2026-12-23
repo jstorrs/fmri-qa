@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { hooksSource, launch, selectedBrowsers } from './browsers.mjs';
+import { hooksSource, launch, selectedBrowsers } from '@mr-qa/web-kit/e2e/browsers.mjs';
 
 const WEB = fileURLToPath(new URL('../', import.meta.url));
 const PAGE_URL = pathToFileURL(`${WEB}dist/fmri-qa.html`).href;
@@ -54,7 +54,7 @@ for (const name of selectedBrowsers()) {
       assert.deepEqual(page.requests.filter((u) => !/^(file|data|blob):/.test(u)), []);
     });
 
-    // scripts/vite-build-info.mjs: the footer says which build this is and links where a newer one is.
+    // web-kit's build/build-info.mjs: the footer says which build this is and links where a newer one is.
     test('the footer names the build and links the site and the repository', async () => {
       await page.goto(PAGE_URL);
       const info = await page.evaluate(() => {
