@@ -11,8 +11,8 @@ from web_vendor import (
     emscripten_environment,
     excluded_requirements,
     lock_without,
+    locked_wheel,
     metadata_path,
-    nibabel_wheel,
     requires_dist,
     unmet_requirements,
 )
@@ -114,7 +114,7 @@ def _uv_lock(*packages: dict[str, object]) -> dict[str, object]:
     return {"package": list(packages)}
 
 
-def test_nibabel_wheel_returns_url_and_digest() -> None:
+def test_locked_wheel_returns_url_and_digest() -> None:
     lock = _uv_lock(
         {"name": "numpy", "wheels": []},
         {
@@ -127,30 +127,33 @@ def test_nibabel_wheel_returns_url_and_digest() -> None:
             ],
         },
     )
-    assert nibabel_wheel(lock) == ("https://x/nibabel-5.4.2-py3-none-any.whl", "ab12")
+    assert locked_wheel(lock, "nibabel") == (
+        "https://x/nibabel-5.4.2-py3-none-any.whl",
+        "ab12",
+    )
 
 
-def test_nibabel_wheel_refuses_another_hash_algorithm() -> None:
+def test_locked_wheel_refuses_another_hash_algorithm() -> None:
     lock = _uv_lock({"name": "nibabel", "wheels": [{"url": "u", "hash": "md5:ab"}]})
     with pytest.raises(ValueError, match="md5, not sha256"):
-        nibabel_wheel(lock)
+        locked_wheel(lock, "nibabel")
 
 
-def test_nibabel_wheel_needs_exactly_one_wheel() -> None:
+def test_locked_wheel_needs_exactly_one_wheel() -> None:
     lock = _uv_lock(
         {"name": "nibabel", "wheels": [{"url": "u", "hash": "sha256:a"}] * 2}
     )
     with pytest.raises(
         ValueError, match=r"expected exactly one nibabel wheel in uv\.lock, found 2"
     ):
-        nibabel_wheel(lock)
+        locked_wheel(lock, "nibabel")
 
 
-def test_nibabel_wheel_needs_nibabel_in_the_lock() -> None:
+def test_locked_wheel_needs_the_package_in_the_lock() -> None:
     with pytest.raises(
         ValueError, match=r"expected exactly one nibabel in uv\.lock, found 0"
     ):
-        nibabel_wheel(_uv_lock({"name": "numpy", "wheels": []}))
+        locked_wheel(_uv_lock({"name": "numpy", "wheels": []}), "nibabel")
 
 
 def test_closure_leaves_out_an_excluded_package_and_what_only_it_brings() -> None:

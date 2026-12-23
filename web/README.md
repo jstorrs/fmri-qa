@@ -28,7 +28,9 @@ From the repo root:
 - the dependency closure, in that lock file, of the Pyodide packages the wheels require directly (`numpy`, `scipy`,
   `scikit-image`, `packaging`, `matplotlib`, `cycler`), from `cdn.jsdelivr.net/pyodide/v314.0.7/full/`, each checked
   against the lock's sha256;
-- nibabel, which Pyodide does not ship: the wheel and sha256 the root `uv.lock` pins;
+- nibabel, which Pyodide does not ship, and
+  [mr-qa-report-kit](https://github.com/jstorrs/mr-qa-common), the report code shared with acr-mr-qa: the wheels and
+  sha256s the root `uv.lock` pins;
 - the four workspace wheels (`fmri-qa-core`, `-io`, `-report`, `-web`), built with `uv build`.
 
 The page unpacks the wheels without a resolver, so the script fails unless every wheel's `Requires-Dist`, with its
@@ -69,7 +71,7 @@ The e2e browsers are dicom-util's (`~/.cache/dicom-util/browsers`, same override
    `jsnull`.
 6. `loadPackage` loads every vendored Pyodide package by its lock-file name. It never rejects, so the worker fails the
    `packages` stage itself, naming every package missing from `loadedPackages` and each message `errorCallback`
-   collected. `unpackArchive(…, "whl", {extractDir})` unpacks nibabel and the four workspace wheels into site-packages
+   collected. `unpackArchive(…, "whl", {extractDir})` unpacks nibabel, mr-qa-report-kit and the four workspace wheels into site-packages
    (`sysconfig.get_path("purelib")`), where `loadPackage` puts the others. The default is the working directory,
    which is importable only through `sys.path[0] == ""`; an `os.chdir` would break both imports and
    `importlib.metadata` versions. The worker then imports `fmriqa_web.bridge` and touches `fmriqa.analyze` (fmriqa's root
@@ -274,7 +276,7 @@ one stem are listed twice, as Python would. When Python has not started, failed 
 ZIP is still written, with every folder and no `fmri-qa.json`, and the outcome line says why.
 
 **The preview** is `<iframe id="preview" sandbox="" srcdoc>`: no `allow-scripts`, no `allow-same-origin`, so the report
-runs no script and has an opaque origin. It inherits the page's CSP, which its inline styles and `data:` images fit. A
+runs no script and has an opaque origin. The inspector review needs the saved file. It inherits the page's CSP, which its inline styles and `data:` images fit. A
 violation inside it would not be seen by the e2e tests: the page's listener does not hear the iframe's document.
 
 `e2e/run.test.mjs` runs both fixtures from `file://` and compares the page with `test/fixtures/expected.json`, which
@@ -283,7 +285,7 @@ violation inside it would not be seen by the e2e tests: the page's listener does
 `packages/fmri-qa-web/tests/test_expected.py` fails when the file is stale, comparing numbers within a relative 1e-9 so
 that a different CPU's last bit does not (regenerate it with `uv run python scripts/web_expected.py`). `dicom-qa/` must
 give the native stem and record (numbers within a relative 1e-9, everything else exact, null included; in the
-`.qa.json`, `scans[0]` and the schema version), a `<title>` naming the stem, no `<script` in the report, the inert
+`.qa.json`, `scans[0]` and the schema version), a `<title>` naming the stem, one embedded review script, the inert
 preview and every download under its QA name. Both series of `dicom/`, two volumes each, must fail at `analyze` with the
 native frame-count reason. For each fixture, a row's ZIP and the run's ZIP are unzipped in node and must hold exactly
 the layout's entries (read in order from the central directory, so a duplicate name fails) with the single downloads' bytes (NIfTI, sidecar, report, `.qa.json`), and `fmri-qa.json` the

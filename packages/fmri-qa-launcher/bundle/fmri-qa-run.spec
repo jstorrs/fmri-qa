@@ -35,8 +35,8 @@ hiddenimports = [
 ]
 
 # The report reads its templates and stylesheet through `importlib.resources`
-# (`formats/html/resources.py`), so they must be files in the bundle.
-datas = collect_data_files("fmriqa_report")
+# (`formats/html/resources.py`, and the shared `mrqa_report_kit`), so they must be files in the bundle.
+datas = collect_data_files("fmriqa_report") + collect_data_files("mrqa_report_kit")
 
 # `--version` and the analysis's provenance come from `importlib.metadata`,
 # which needs each distribution's dist-info. Without it `version()` raises

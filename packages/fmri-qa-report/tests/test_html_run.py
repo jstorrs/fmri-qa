@@ -4,6 +4,7 @@ import re
 from dataclasses import replace
 from html.parser import HTMLParser
 
+import mrqa_report_kit as kit
 import numpy as np
 import pytest
 
@@ -197,8 +198,12 @@ def test_run_page_is_self_contained(standalone_page) -> None:
     assert len(page) < 4_000_000
 
 
-def test_run_page_carries_no_script_or_event_handlers(standalone_page) -> None:
-    page = standalone_page
+def test_run_page_carries_only_the_review_script_and_no_event_handlers(
+    standalone_page,
+) -> None:
+    script = f"<script>{kit.review_script()}</script>"
+    assert standalone_page.count(script) == 1
+    page = standalone_page.replace(script, "")
     parsed = _Page()
     parsed.feed(page)
 
@@ -207,6 +212,22 @@ def test_run_page_carries_no_script_or_event_handlers(standalone_page) -> None:
     attribute_names = {name for attributes in parsed.attributes for name in attributes}
     assert not any(name.lower().startswith("on") for name in attribute_names)
     assert re.search(r"\son[a-z]+\s*=", page) is None
+
+
+def test_run_page_offers_a_summary_print_layout_without_scripts(
+    standalone_page,
+) -> None:
+    page = standalone_page
+    assert page.index("</nav>") < page.index(kit.controls()) < page.index("<main")
+    assert "Summary" in kit.controls()
+
+
+def test_every_top_level_section_can_take_an_inspector_remark(standalone_page) -> None:
+    """The review script labels each remark with the section's own heading."""
+    main = standalone_page[standalone_page.index("<main") :]
+    sections = re.findall(r'^    <section id="(\w+)"', main, flags=re.MULTILINE)
+    assert sections == ["metrics", "figures", "acquisition", "methods", "provenance"]
+    assert all(f'<h2 id="{name}-h"' in main for name in sections)
 
 
 def test_run_page_is_byte_reproducible(analysis) -> None:
@@ -314,7 +335,7 @@ def test_run_page_escapes_hostile_metadata_and_long_text(analysis, monkeypatch) 
 
     assert hostile not in page
     assert "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;" in page
-    assert "script" not in parsed.tags
+    assert parsed.tags.count("script") == 1  # the review's own
     assert "very-long-source-" in page
 
 
