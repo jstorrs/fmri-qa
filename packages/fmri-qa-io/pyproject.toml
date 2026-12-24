@@ -39,12 +39,12 @@ dependencies = [
     "netCDF4>=1.7; sys_platform != 'emscripten'",
     "numpy>=2.3.4",
     # NIfTI decoding and atomic file writes shared with acr-mr-qa.
-    "mr-qa-scan-kit[nifti]==0.3.0",
+    "mr-qa-scan-kit[nifti]==0.4.0",
 ]
 
 [tool.uv.sources]
 fmri-qa-core = { workspace = true }
-mr-qa-scan-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.3.0/mr_qa_scan_kit-0.3.0-py3-none-any.whl" }
+mr-qa-scan-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.4.0/mr_qa_scan_kit-0.4.0-py3-none-any.whl" }
 
 [build-system]
 requires = ["hatchling"]

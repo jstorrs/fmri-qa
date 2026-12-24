@@ -23,8 +23,8 @@ def test_metric_docs_keep_their_existing_labels_order_and_formatting(analysis) -
         ("outl", f"{m.outlier_max_pct:.2f}", "%"),
         ("tcOut", f"{m.tc_outlier:.1f}", ""),
         ("spec", f"{m.spec_outlier:.1f}", ""),
-        ("motn", f"{m.max_translation:.2f}", m.displacement_unit),
-        ("com", f"{m.max_com_displacement:.2f}", m.displacement_unit),
+        ("motn", f"{m.max_translation:.3f}", m.displacement_unit),
+        ("com", f"{m.max_com_displacement:.3f}", m.displacement_unit),
         ("fwhm", f"{m.fwhm:.2f}", m.fwhm_unit),
     ]
 

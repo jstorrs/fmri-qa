@@ -11,7 +11,13 @@ from fmriqa.analysis.record import JSON_SCHEMA_VERSION, ScanError, record_docume
 
 __all__ = ["batch_document", "contract"]
 
-_DISTRIBUTIONS = ("fmri-qa-core", "fmri-qa-io", "fmri-qa-report", "fmri-qa-web")
+_DISTRIBUTIONS = (
+    "fmri-qa-core",
+    "fmri-qa-io",
+    "fmri-qa-phantom",
+    "fmri-qa-report",
+    "fmri-qa-web",
+)
 
 
 def batch_document(

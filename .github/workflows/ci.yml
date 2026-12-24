@@ -287,14 +287,6 @@ jobs:
           path: web/dist/fmri-qa.html
           if-no-files-found: error
 
-      - name: Keep the simulator page from a tag
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: actions/upload-artifact@v7
-        with:
-          name: fmri-qa-phantom.html
-          path: web/dist/fmri-qa-phantom.html
-          if-no-files-found: error
-
   # https://jstorrs.github.io/fmri-qa/ from every push to main, once both jobs pass: the documentation at the root and
   # the pages under app/ (web/README.md "Publishing"). It publishes what those jobs built and
   # tested, rather than building again.

@@ -30,6 +30,8 @@ _ALLOWED = (
     "dataclasses",
     "importlib.metadata",
     "json",
+    "math",
+    "numpy",
     "typing",
     "warnings",
     "fmriqa",
@@ -40,7 +42,9 @@ _ALLOWED = (
     "mrqa_scan_kit.versions",
     "mrqa_scan_kit.paths",
     "mrqa_scan_kit.types",
+    "fmriqa_report.content",
     "fmriqa_report.formats.html",
+    "fmriqa_report.summary",
 )
 
 _FORBIDDEN_AT_RUNTIME = (

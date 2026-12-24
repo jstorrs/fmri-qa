@@ -104,14 +104,13 @@ bundle:
 		packages/fmri-qa-launcher/bundle/fmri-qa-run.spec
 	dist/bundle/fmri-qa-run --version
 
-# The browser pages: web/dist/fmri-qa.html, and web/dist/fmri-qa-phantom.html,
-# which simulates FBIRN scans. Each is self-contained and boots Pyodide offline
-# from file:// (see web/README.md). `web-vendor` installs the npm
+# The browser page: web/dist/fmri-qa.html, self-contained, which boots Pyodide
+# offline from file:// (see web/README.md). `web-vendor` installs the npm
 # dependencies if needed and fills the gitignored web/vendor/ with Pyodide, its
 # packages, nibabel, the three shared wheels and the five workspace wheels, every download checked
 # against its lock-file hash; it downloads about 60 MB once, cached after. The
-# pages embed all of it, so `web` needs it. `web-check` is the type check and
-# unit tests, which need only the npm install. `web-e2e` opens the built pages in
+# page embeds all of it, so `web` needs it. `web-check` is the type check and
+# unit tests, which need only the npm install. `web-e2e` opens the built page in
 # Chrome and Firefox (E2E_BROWSERS=chrome,firefox,webkit to choose) and takes
 # a few minutes, most of it Pyodide starting. `npm ci` runs only when the lock
 # file is newer than the install: npm writes node_modules/.package-lock.json on
@@ -142,7 +141,7 @@ web-e2e: web
 	npm --prefix web run e2e
 
 # The GitHub Pages site, as CI's `pages` job publishes it from main: the
-# documentation at the root and the browser pages under app/.
+# documentation at the root and the browser page under app/.
 # The link check runs again over the whole, so the
 # landing page under app/ is checked too.
 PAGES := build/pages

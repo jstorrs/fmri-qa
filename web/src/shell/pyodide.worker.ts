@@ -1,6 +1,6 @@
 /** The page's Pyodide worker, bundled as a classic inline script. `@mr-qa/web-kit/shell/pyodide-worker` does the work. */
-import { baseArguments } from '@mr-qa/web-kit/shell/pyodide-protocol';
 import { serveBridge } from '@mr-qa/web-kit/shell/pyodide-worker';
+import { ARGUMENT_CHECKS } from './pyodide-protocol';
 
 serveBridge({
   module: 'fmriqa_web.bridge',
@@ -11,5 +11,6 @@ import fmriqa
 fmriqa.analyze
 fmriqa.AnalysisSettings
 `,
-  checks: baseArguments,
+  checks: ARGUMENT_CHECKS,
+  generator: { module: 'fmriqa_phantom.page', reportsProgress: true },
 });

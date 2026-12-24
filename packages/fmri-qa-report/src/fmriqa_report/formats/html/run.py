@@ -19,6 +19,7 @@ from ...summary import (
     acquisition_line,
     acquisition_notes,
     device_line,
+    is_simulated,
     package_version,
     provenance_line,
 )
@@ -59,6 +60,7 @@ def render_run_page(
         "idblock": _idblock(analysis),
         "nav": _nav(),
         "metrics": _metrics(analysis),
+        "simulated": _SIMULATED_NOTICE if is_simulated(analysis.provenance) else "",
         "notices": _notices(analysis),
         "acquisition": _acquisition(analysis),
         "figures_image": figures_image,
@@ -94,6 +96,13 @@ def _nav() -> str:
             ("#provenance", "Provenance"),
         ]
     )
+
+
+_SIMULATED_NOTICE = (
+    '<p class="note alert"><span class="pill warn">Simulated</span> '
+    "<strong>These images are not from a scanner.</strong> They were made by a "
+    "phantom simulator, so they say nothing about any equipment.</p>"
+)
 
 
 def _notices(analysis: QAAnalysis) -> str:

@@ -1,12 +1,15 @@
 /** Intake runs alongside Python startup. A fatal error closes intake and preserves prepared downloads. */
 import '@mr-qa/web-kit/shell/qa-page.css';
+import '@mr-qa/web-kit/shell/simulator.css';
+import '@mr-qa/web-kit/shell/views.css';
 import './page.css';
 import { mountAbout } from '@mr-qa/web-kit/shell/about';
-import { BOOT_STAGES, baseArguments, isBridgeFn, type BootStage, type BridgeCall } from '@mr-qa/web-kit/shell/pyodide-protocol';
-import { startPython, type BootEvent } from '@mr-qa/web-kit/shell/python';
+import { BOOT_STAGES, type BootStage } from '@mr-qa/web-kit/shell/pyodide-protocol';
+import type { BootEvent } from '@mr-qa/web-kit/shell/python';
+import { mountApp } from './shell/app';
 import { mountIntake } from './shell/intake-ui';
-import PyodideWorker from './shell/pyodide.worker.ts?worker&inline';
-import { mountRun } from './shell/run';
+import { isBridgeFn, type BridgeCall } from './shell/pyodide-protocol';
+import { startPython } from './shell/python';
 
 const $ = (id: string): HTMLElement => {
   const el = document.getElementById(id);
@@ -74,17 +77,17 @@ const show = (event: BootEvent): void => {
   area.setEnabled(event.type === 'ready');
 };
 
-const python = startPython(() => new PyodideWorker(), show);
+const python = startPython(show);
 python.ready.catch(() => {}); // reported through `show`
 
-mountRun(area, python);
+mountApp(area, python);
 $('workflow').hidden = false;
 mountAbout($('about') as HTMLDetailsElement, $('notices'));
 
 /** Test-facing: the e2e tests run one bridge call and read the worker's diagnostics. Not an API of the page. */
 const testHooks = {
   call: (...call: BridgeCall): Promise<string> => {
-    if (!isBridgeFn(call[0], baseArguments)) return Promise.reject(new Error(`unknown bridge function ${String(call[0])}`));
+    if (!isBridgeFn(call[0])) return Promise.reject(new Error(`unknown bridge function ${String(call[0])}`));
     return python.call(...call);
   },
   diagnostics: () => structuredClone(diagnostics),

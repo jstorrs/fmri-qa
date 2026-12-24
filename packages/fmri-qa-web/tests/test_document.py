@@ -51,6 +51,7 @@ def test_the_contract_pins_the_flags_schema_and_versions() -> None:
     assert list(versions) == [
         "fmri-qa-core",
         "fmri-qa-io",
+        "fmri-qa-phantom",
         "fmri-qa-report",
         "fmri-qa-web",
     ]

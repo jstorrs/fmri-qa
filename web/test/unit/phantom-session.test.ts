@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { archiveName, centerSignal, GROUPS, percentOfMean, PRESETS, readGroundTruth, runLabel, settledPeak, SPEC, ticksFor, windowOf } from '../../src/core/phantom-session';
+import { archiveName, centerSignal, GROUPS, percentOfMean, PRESETS, readGroundTruth, runLabel, settledPeak, SPEC, windowOf } from '../../src/core/phantom-session';
 
 const preset = (key: string) => SPEC.presets.find((p) => p.key === key)!;
 
@@ -54,11 +54,4 @@ test('the full range takes in the bright edge an array coil gives', () => {
 test('the plotted signal leaves out the volumes before the steady state', () => {
   expect(percentOfMean([900, 500, 99, 101])).toEqual([99, 101]);
   expect(percentOfMean([1, 1, 0, 0])).toEqual([0, 0]);
-});
-
-test('ticks are round, cover the values and do not magnify nothing', () => {
-  expect(ticksFor([99.83, 100.21])).toEqual([99.8, 100, 100.2, 100.4]);
-  expect(ticksFor([98.4, 101.6])).toEqual([98, 100, 102]);
-  const flat = ticksFor([100, 100]);
-  expect(flat.at(-1)! - flat[0]!).toBeCloseTo(0.2);
 });

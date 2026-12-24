@@ -367,17 +367,20 @@ def test_run_page_refuses_a_stylesheet_that_could_break_out_of_its_style_block(
         render_run_page(analysis)
 
 
-def test_run_stylesheet_keeps_to_the_system_font_and_five_sizes() -> None:
+def test_run_stylesheet_downloads_no_font_and_keeps_to_its_sizes() -> None:
     css = resources.read_stylesheet()
     assert set(re.findall(r"font-size:\s*([0-9.]+)px", css)) <= {
+        "30",
         "26",
+        "20",
+        "17",
         "15",
         "14",
         "12.5",
         "11.5",
     }
     assert "text-transform" not in css
-    assert "IBM Plex" not in css
+    assert "@font-face" not in css  # IBM Plex where installed, else the system's
     metric_key_rule = ".tile.metric .k{font-family:ui-monospace,monospace}"
     assert metric_key_rule in css
     assert "monospace" not in css.replace(metric_key_rule, "")
@@ -389,4 +392,19 @@ def test_run_stylesheet_spells_no_color_outside_its_tokens_but_the_white_plate()
     css = resources.read_stylesheet()
     rest = re.sub(r":root\{[^}]*\}", "", css)
     assert set(re.findall(r"#[0-9a-fA-F]{3,8}\b", rest)) <= {"#fff"}
+    # On screen the page lies on a grey ground, with a shadow.
+    rest = rest.replace("rgba(0,0,0,.14)", "")
     assert not re.search(r"\b(?:rgba?|hsla?)\(", rest)
+
+
+def test_a_simulated_scan_says_so_before_its_metrics(analysis, monkeypatch) -> None:
+    monkeypatch.setattr(
+        "fmriqa_report.formats.html.run.render_figures",
+        lambda *a, **k: _tiny_rendered_figures(),
+    )
+    words = "These images are not from a scanner."
+    assert words not in render_run_page(analysis)
+
+    provenance = replace(analysis.provenance, manufacturer="Synthetic")
+    page = render_run_page(replace(analysis, provenance=provenance))
+    assert 0 < page.index(words) < page.index('id="metrics"')

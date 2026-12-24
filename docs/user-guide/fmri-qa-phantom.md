@@ -6,10 +6,10 @@ published FBIRN protocols. The result is NIfTI with BIDS sidecars, which
 serves for trying the analysis without a scanner, and for checking it against
 faults of a known size.
 
-It also runs [in the browser](https://jstorrs.github.io/fmri-qa/app/fmri-qa-phantom.html),
-with nothing to install. The page has the same settings, shows the images and
-the signal over each run, and saves a session as a ZIP that the QA page opens as
-it is.
+It is also part of the {doc}`browser page <browser>`, with nothing to install.
+The page has the same settings, shows the images and the signal over each run,
+analyzes them, and sets the measurements against the simulated values. It can
+save the session as a ZIP.
 
 The command is installed separately from the others:
 
@@ -25,7 +25,8 @@ $ fmri-qa session/*.nii.gz
 $ fmri-qa-hilo session/fbirn_flip77.nii.gz session/fbirn_flip10.nii.gz
 ```
 
-Each scan has a `.json` sidecar that names the manufacturer as `Synthetic`.
+Each scan has a `.json` sidecar that names the manufacturer as `Synthetic`, and
+a report on it says first that the images are not from a scanner.
 `ground-truth.json` records every setting and, for each scan, the signal, SNR,
 SFNR, instability and drift to expect at the phantom's center. It also lists
 which volumes have a spike; the readings leave spikes out, and measured SNR and

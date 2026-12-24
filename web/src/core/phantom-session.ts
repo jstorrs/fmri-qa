@@ -1,4 +1,4 @@
-/** The simulator page's settings, and what it works out from the images. Pure. */
+/** The simulator's settings, and what it works out from the images. Pure. */
 import { presetsOf, readGroundTruth as read, type DisplayWindow, type FieldGroup, type FormSpec, type NumberField } from '@mr-qa/web-kit/core/generator';
 import form from '../generated/phantom.json';
 
@@ -142,16 +142,4 @@ export const percentOfMean = (signal: readonly number[]): number[] => {
   const settled = signal.slice(UNSETTLED);
   const mean = settled.reduce((a, b) => a + b, 0) / settled.length;
   return settled.map((v) => (mean > 0 ? (100 * v) / mean : 0));
-};
-
-/** Two to five round tick values covering `values`, and at least 0.2 apart from end to end. */
-export const ticksFor = (values: readonly number[]): number[] => {
-  let [low, high] = [Math.min(...values), Math.max(...values)];
-  if (high - low < 0.2) [low, high] = [(low + high) / 2 - 0.1, (low + high) / 2 + 0.1];
-  const rough = (high - low) / 3;
-  const power = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 5, 10].map((m) => m * power).find((s) => s >= rough)!;
-  const first = Math.floor(low / step + 1e-9);
-  const last = Math.ceil(high / step - 1e-9);
-  return Array.from({ length: last - first + 1 }, (_, i) => Number(((first + i) * step).toPrecision(8)));
 };

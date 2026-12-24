@@ -185,7 +185,7 @@ METRIC_DOCS: tuple[MetricDoc, ...] = (
         "Peak in-plane phantom translation vs the temporal mean.",
         "3dvolreg-style registration with rotation dropped (a rigid phantom).",
         name="max_translation",
-        decimals=2,
+        decimals=3,
         unit=_displacement_unit,
     ),
     MetricDoc(
@@ -193,7 +193,7 @@ METRIC_DOCS: tuple[MetricDoc, ...] = (
         "Peak whole-slice center-of-mass shift.",
         "Circular intensity centroid (bxh volmeasures); first-moment instability.",
         name="max_com_displacement",
-        decimals=2,
+        decimals=3,
         unit=_displacement_unit,
     ),
     MetricDoc(
