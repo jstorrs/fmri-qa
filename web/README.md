@@ -8,6 +8,8 @@ WebAssembly ("Intake and conversion" below), then names and analyzes each series
 image viewer and downloads ("Runs" below). It carries the licences of everything it bundles under "About & licences"
 ("Notices" below).
 
+`web/dist/fmri-qa-phantom.html` is a second page that simulates FBIRN scans ("FBIRN simulator" below).
+
 ## Shared code
 
 Most of the page's code is in two packages from [mr-qa-common](https://github.com/jstorrs/mr-qa-common), which
@@ -25,6 +27,7 @@ fmri-qa's own:
 | `src/core/session.ts` | the saved session's format name and the ZIP's file names |
 | `src/core/run.ts`, `src/core/convert-args.ts` | web-kit's run and dcm2niix arguments, bound to fmri-qa's types and contract |
 | `src/shell/pyodide.worker.ts` | the bridge functions the page may call |
+| `phantom.html`, `src/phantom.*`, `src/core/phantom-session.ts`, `src/shell/phantom-*.ts` | the FBIRN simulator |
 
 ## Build
 
@@ -35,13 +38,13 @@ From the repo root:
 | `make web-vendor` | `npm ci` in `web/` (only when `package-lock.json` is newer than the install), then `uv run python -m mrqa_web_build vendor`: fills the gitignored `web/vendor/` (about 56 MB, downloaded once and cached) and writes `web/vendor/manifest.json` |
 | `make web-check` | the same `npm ci` if needed, then `tsc --noEmit` for the app and the tests, then the vitest unit tests (`test/unit/`) |
 | `make web-notices` | `make web-vendor`, then `uv run python -m mrqa_web_build notices`: rewrites the committed `web/THIRD_PARTY_NOTICES.md` ("Notices" below) |
-| `make web` | `make web-vendor`, then `vite build` to `web/dist/fmri-qa.html`; the build first runs `mrqa_web_build notices --check` and fails if the notices are stale, and `mr-qa-size-check` then fails it over 72 MB ("Limits" below) |
-| `make web-e2e` | `make web`, then `node --test e2e/**/*.test.mjs` (`boot.test.mjs`, `intake.test.mjs`, `run.test.mjs`, `about.test.mjs`) in Chrome and Firefox (`E2E_BROWSERS=chrome,firefox,webkit` to choose) |
-| `make pages` | `make docs` and `make web`, then `scripts/pages_site.py` puts them together in `build/pages`: the documentation at the root, the page at `app/fmri-qa.html` with a landing page at `app/index.html` ("Publishing" below) |
+| `make web` | `make web-vendor`, then `vite build` once for each page, to `web/dist/fmri-qa.html` and `web/dist/fmri-qa-phantom.html`; the build first runs `mrqa_web_build notices --check` and fails if the notices are stale, and `mr-qa-size-check` then fails if either is over its budget ("Limits" below) |
+| `make web-e2e` | `make web`, then `node --test e2e/**/*.test.mjs` (`boot.test.mjs`, `intake.test.mjs`, `run.test.mjs`, `about.test.mjs`, `phantom.test.mjs`) in Chrome and Firefox (`E2E_BROWSERS=chrome,firefox,webkit` to choose) |
+| `make pages` | `make docs` and `make web`, then `scripts/pages_site.py` puts them together in `build/pages`: the documentation at the root, the pages at `app/fmri-qa.html` and `app/fmri-qa-phantom.html` with a landing page at `app/index.html` ("Publishing" below) |
 
 The build's tooling is shared with acr-mr-qa: [mr-qa-web-build](https://github.com/jstorrs/mr-qa-common/blob/main/packages/mr-qa-web-build/README.md) for the Python half and
-web-kit's [`build/`](https://github.com/jstorrs/mr-qa-common/blob/main/packages/web-kit/README.md) for the Vite half. [build.json](build.json) says what page there is and what
-it carries.
+web-kit's [`build/`](https://github.com/jstorrs/mr-qa-common/blob/main/packages/web-kit/README.md) for the Vite half. [build.json](build.json) says what pages there are and
+what each carries.
 
 `mrqa_web_build vendor` collects:
 
@@ -53,7 +56,8 @@ it carries.
 - nibabel, which Pyodide does not ship, and
   mr-qa-report-kit, mr-qa-scan-kit and mr-qa-phantom-kit, the code
   [shared with acr-mr-qa](https://github.com/jstorrs/mr-qa-common): the wheels and sha256s the root `uv.lock` pins;
-- the four workspace wheels (`fmri-qa-core`, `-io`, `-report`, `-web`), built with `uv build`.
+- the four workspace wheels (`fmri-qa-core`, `-io`, `-report`, `-web`), built with `uv build`;
+- for the simulator only, the `fmri-qa-phantom` wheel. Each asset's `pages` in the manifest says which page carries it.
 
 The page unpacks the wheels without a resolver, so the script fails unless every wheel's `Requires-Dist`, with its
 markers evaluated as Pyodide would (`sys_platform == "emscripten"`, Python 3.14), is met by a vendored wheel or a
@@ -301,6 +305,24 @@ opened as NIfTI must give the native record. In Chrome they must be written thro
 Firefox, which has none, through the Blob path. Rows are matched by `data-stem`. The no-violation, no-refusal and no-request checks cover the
 whole flow, in the page and the Pyodide worker (not inside the preview, as above).
 
+## FBIRN simulator
+
+`web/dist/fmri-qa-phantom.html` runs [fmri-qa-phantom](../packages/fmri-qa-phantom/README.md) in the browser: choose a
+protocol and the scanner's faults, look at the images and the signal over the run, and save a ZIP of NIfTI, sidecars
+and `ground-truth.json`. The QA page opens that ZIP as it is and leaves the ground truth out. The form, the worker, the
+slice viewer and the styles are web-kit's (its README, "Scan generator pages"), which acr-mr-qa's scan generator also
+uses.
+
+- `src/core/phantom-session.ts` lays out the form. The defaults, limits and presets come from
+  `fmriqa_phantom.page.form()` through [phantom.json](src/generated/phantom.json). Run
+  `uv run python scripts/web_contract.py` after changing them in Python; a test fails when the file is stale.
+- `src/phantom.worker.ts` calls `fmriqa_phantom.page.generate`, which returns the images for the viewer and the ZIP.
+- `src/shell/phantom-chart.ts` draws the mean of the QA's 21 × 21 voxel region in each volume. It leaves out the
+  first two volumes, which are brighter and which the QA drops too.
+
+The page does not simulate until asked, because 200 volumes of both runs take about 13 s and 100 MB.
+`e2e/phantom.test.mjs` simulates a short session, saves it, and analyzes the ZIP in the QA page.
+
 ## Notices
 
 `web/THIRD_PARTY_NOTICES.md` holds the licence texts of everything in the page: Pyodide (MPL-2.0, with the two files
@@ -381,7 +403,7 @@ with "dcm2niix crashed, probably out of memory (the series may be too large)" an
 worker is terminated). If Python's worker dies, the page says "Python stopped. Reload the page to start it again." and
 the results so far stay on screen until the reload. Memory use is not measured; see "Known gaps".
 
-**Size budget.** `dist/fmri-qa.html` must be at most 72 MB, where MB is 1 000 000 bytes (every size in this file is in
+**Size budget.** `dist/fmri-qa-phantom.html` must be at most 45 MB, and is 36.60 MB. `dist/fmri-qa.html` must be at most 72 MB, where MB is 1 000 000 bytes (every size in this file is in
 that unit). `mr-qa-size-check` (web-kit) runs after `vite build` in `npm run build`, so `make web` fails over the budget.
 It prints each embedded asset (the `<script type="application/octet-stream">` blocks: every Pyodide asset by name,
 `dcm2niix-wasm`, `notices-data`, and the JS), the total and the headroom. The page is 69.21 MB, 2.79 MB under. The budget is
@@ -395,14 +417,15 @@ untested. An older browser than those, or a real hospital machine, has not been 
 **CI.** The `web` job in `.github/workflows/ci.yml` runs `make web-check`, `make web`, the notices and script tests with
 `web/vendor` present, and the e2e tests in Chrome (the runner's) and Firefox (installed with
 `npx browsers install firefox@<build> --path ~/.cache/dicom-util/browsers` from `web/`, which is puppeteer's
-downloader, and cached). It uploads the page as an artifact on a tag.
+downloader, and cached). It uploads the pages as artifacts on a tag.
 
 ## Publishing
 
 Every push to `main` publishes https://jstorrs.github.io/fmri-qa/: the documentation at the root, and the page at
-[`app/`](https://jstorrs.github.io/fmri-qa/app/), a landing page that opens or saves `app/fmri-qa.html`. The `pages` job
+[`app/`](https://jstorrs.github.io/fmri-qa/app/), a landing page that opens or saves
+`app/fmri-qa.html` and `app/fmri-qa-phantom.html`. The `pages` job
 in `.github/workflows/ci.yml` runs only after `check` and `web` both pass, and publishes what they built (the docs site
-and the e2e-tested page, passed on as workflow artifacts), assembled by `scripts/pages_site.py`. `make pages` builds the
+and the e2e-tested pages, passed on as workflow artifacts), assembled by `scripts/pages_site.py`. `make pages` builds the
 same site locally in `build/pages`.
 
 The page's footer says which build it is: `fmri-qa <version>, built from <commit> (<date>)`, where the version is

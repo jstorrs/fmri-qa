@@ -18,6 +18,7 @@ cross-talk, parallel imaging, and the separate channels of an array coil.
 """
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, fields
 
 import numpy as np
@@ -34,7 +35,14 @@ from mrqa_phantom_kit.kspace import (
 
 from .protocol import InvalidSettingError, Protocol, Run, check_range
 
-__all__ = ["REFERENCE_SIGNAL", "Phantom", "Scanner", "simulate", "steady_signal"]
+__all__ = [
+    "REFERENCE_SIGNAL",
+    "Phantom",
+    "Scanner",
+    "simulate",
+    "spiked_volumes",
+    "steady_signal",
+]
 
 #: Steady-state signal of a protocol's first run at the phantom's center. The
 #: other runs share its receiver gain, so a low flip angle gives a low signal.
@@ -224,23 +232,33 @@ def _gains(
     )
 
 
-def _spikes(
-    grid: Grid, volumes: int, count: int, seed: list[int]
-) -> dict[int, _ComplexArray]:
-    """Return the k-space each spiked volume adds to the middle slice."""
+def _spike_rng(run_index: int, seed: int) -> np.random.Generator:
+    return np.random.default_rng([seed, run_index, _SPIKES])
+
+
+def _choose(volumes: int, count: int, rng: np.random.Generator) -> list[int]:
     if count > volumes:
         raise InvalidSettingError("spikes", count, f"at most the {volumes} volumes")
-    rng = np.random.default_rng([*seed, _SPIKES])
-    n = grid.matrix[0]
-    area = grid.fov_mm[0] * grid.fov_mm[1]
+    return [int(v) for v in rng.choice(volumes, size=count, replace=False)]
+
+
+def spiked_volumes(volumes: int, count: int, *, run_index: int, seed: int) -> list[int]:
+    """Return which volumes of a run `simulate` puts a spike in, from 0, sorted."""
+    return sorted(_choose(volumes, count, _spike_rng(run_index, seed)))
+
+
+def _spikes(
+    grid: Grid, volumes: int, count: int, rng: np.random.Generator
+) -> dict[int, _ComplexArray]:
+    """Return the k-space each spiked volume adds to the middle slice."""
+    # `reconstruct` divides by the field of view, so this is the image amplitude.
+    amplitude = SPIKE_AMPLITUDE * REFERENCE_SIGNAL * grid.fov_mm[0] * grid.fov_mm[1]
     spikes: dict[int, _ComplexArray] = {}
-    for volume in rng.choice(volumes, size=count, replace=False):
+    for volume in _choose(volumes, count, rng):
         kspace = np.zeros(grid.matrix, dtype=np.complex128)
         phase = np.exp(2j * np.pi * rng.random())
-        # `reconstruct` divides by the field of view, so this is the image amplitude.
-        amplitude = SPIKE_AMPLITUDE * REFERENCE_SIGNAL * area
-        kspace[tuple(rng.integers(0, n, size=2))] = amplitude * phase
-        spikes[int(volume)] = kspace
+        kspace[tuple(rng.integers(0, grid.matrix[0], size=2))] = amplitude * phase
+        spikes[volume] = kspace
     return spikes
 
 
@@ -251,6 +269,7 @@ def simulate(
     phantom: Phantom | None = None,
     scanner: Scanner | None = None,
     seed: int = 0,
+    on_volume: Callable[[int], object] | None = None,
 ) -> npt.NDArray[np.float32]:
     """Simulate one run of a protocol.
 
@@ -269,6 +288,8 @@ def simulate(
         Defaults to a healthy scanner.
     seed : int
         Non-negative. The same settings and seed always give the same images.
+    on_volume : callable, optional
+        Called after each volume with the number done.
 
     Returns
     -------
@@ -309,7 +330,7 @@ def simulate(
     gains = _gains(protocol, run, phantom, scanner, streams)
     shifts = scanner.shift_mm * np.arange(run.volumes) / (run.volumes - 1)
     moves = np.exp(-2j * np.pi * np.outer(shifts, ky))[:, :, None]
-    spikes = _spikes(grid, run.volumes, scanner.spikes, streams)
+    spikes = _spikes(grid, run.volumes, scanner.spikes, _spike_rng(run_index, seed))
     middle = protocol.slices // 2
 
     noise = REFERENCE_SIGNAL / scanner.snr
@@ -321,4 +342,6 @@ def simulate(
             if z == middle and t in spikes:
                 kspace = kspace + spikes[t]
             out[:, :, z, t] = np.abs(reconstruct(kspace, grid)).T
+        if on_volume:
+            on_volume(t + 1)
     return out

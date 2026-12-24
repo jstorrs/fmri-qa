@@ -104,13 +104,14 @@ bundle:
 		packages/fmri-qa-launcher/bundle/fmri-qa-run.spec
 	dist/bundle/fmri-qa-run --version
 
-# The browser page: one self-contained web/dist/fmri-qa.html that boots Pyodide
-# offline from file:// (see web/README.md). `web-vendor` installs the npm
+# The browser pages: web/dist/fmri-qa.html, and web/dist/fmri-qa-phantom.html,
+# which simulates FBIRN scans. Each is self-contained and boots Pyodide offline
+# from file:// (see web/README.md). `web-vendor` installs the npm
 # dependencies if needed and fills the gitignored web/vendor/ with Pyodide, its
-# packages, nibabel, the three shared wheels and the four workspace wheels, every download checked
+# packages, nibabel, the three shared wheels and the five workspace wheels, every download checked
 # against its lock-file hash; it downloads about 60 MB once, cached after. The
-# page embeds all of it, so `web` needs it. `web-check` is the type check and
-# unit tests, which need only the npm install. `web-e2e` opens the built page in
+# pages embed all of it, so `web` needs it. `web-check` is the type check and
+# unit tests, which need only the npm install. `web-e2e` opens the built pages in
 # Chrome and Firefox (E2E_BROWSERS=chrome,firefox,webkit to choose) and takes
 # a few minutes, most of it Pyodide starting. `npm ci` runs only when the lock
 # file is newer than the install: npm writes node_modules/.package-lock.json on
@@ -141,14 +142,14 @@ web-e2e: web
 	npm --prefix web run e2e
 
 # The GitHub Pages site, as CI's `pages` job publishes it from main: the
-# documentation at the root and the browser page under app/
+# documentation at the root and the browser pages under app/
 # (scripts/pages_site.py). The link check runs again over the whole, so the
 # landing page under app/ is checked too.
 PAGES := build/pages
 
 pages: docs web
 	rm -rf $(PAGES)
-	uv run python scripts/pages_site.py $(SITE) web/dist/fmri-qa.html $(PAGES)
+	uv run python scripts/pages_site.py $(SITE) web/dist $(PAGES)
 	uv run python -m mrqa_web_build links $(PAGES)
 
 # CI-style gate: check each package ships the right LICENSE, then fail on any

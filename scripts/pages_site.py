@@ -1,12 +1,12 @@
-"""Put the documentation site and the browser page together as the GitHub Pages site.
+"""Put the documentation site and the browser pages together as the GitHub Pages site.
 
-The documentation (`make docs`, build/site) is the site's root. The page
-(`make web`, web/dist/fmri-qa.html) goes under `app/`, where its footer says
-the latest version is (web-kit's build/build-info.mjs): `app/fmri-qa.html` is
-the page itself, and `app/index.html` a short page that names that build and
-offers to open or save it, with links to the documentation and the source.
+The documentation (`make docs`, build/site) is the site's root. The pages
+(`make web`, web/dist/fmri-qa.html and web/dist/fmri-qa-phantom.html) go under
+`app/`, where their footers say the latest version is (web-kit's
+build/build-info.mjs). `app/index.html` is a short page that names the build and
+offers to open or save each, with links to the documentation and the source.
 
-Usage: python scripts/pages_site.py DOCS_SITE PAGE OUT
+Usage: python scripts/pages_site.py DOCS_SITE DIST OUT
 """
 
 import html
@@ -19,6 +19,7 @@ APP = "app"
 # The source, as the page's footer names it (web-kit's build/build-info.mjs).
 REPOSITORY = "https://github.com/jstorrs/fmri-qa"
 PAGE_NAME = "fmri-qa.html"
+PHANTOM_NAME = "fmri-qa-phantom.html"
 
 # The footer line the build writes, which starts
 # <p id="build-info" data-version=".." data-commit="..">
@@ -41,10 +42,10 @@ def build_info(page: str) -> tuple[str, str]:
     return html.unescape(match[1]), html.unescape(match[2])
 
 
-def app_index(version: str, commit: str, size: int) -> str:
+def app_index(version: str, commit: str, size: int, phantom_size: int) -> str:
     """Return the `app/` landing page: which build is here, and how to open or save it.
 
-    `size` is the page's size in bytes.
+    `size` and `phantom_size` are the QA page's and the simulator's, in bytes.
     """
     built = f", built from {commit[:7]}" if commit else ""
     name = html.escape(f"fmri-qa {version}{built}")
@@ -70,6 +71,18 @@ It runs in your browser, offline, and sends nothing anywhere.</p>
 <li><a href="{PAGE_NAME}">Open it here</a></li>
 <li><a href="{PAGE_NAME}" download="{PAGE_NAME}">Save it</a>
   to run from your own disk, with no network</li>
+</ul>
+<h2>Simulated FBIRN scans</h2>
+<p>A separate page of {phantom_size / 1_000_000:.0f} MB that simulates FBIRN protocol
+scans of the FBIRN phantom with faults you choose, to test the analysis against
+known answers.</p>
+<ul>
+<li><a href="{PHANTOM_NAME}">Open it here</a></li>
+<li><a href="{PHANTOM_NAME}" download="{PHANTOM_NAME}">Save it</a>
+  to run from your own disk, with no network</li>
+</ul>
+<h2>More</h2>
+<ul>
 <li><a href="../">Documentation</a></li>
 <li><a href="{REPOSITORY}">Source code on GitHub</a></li>
 </ul>
@@ -78,20 +91,32 @@ It runs in your browser, offline, and sends nothing anywhere.</p>
 """
 
 
-def assemble(docs: Path, page: Path, out: Path) -> None:
-    """Write the site to `out`, which must not exist yet."""
+def assemble(docs: Path, dist: Path, out: Path) -> None:
+    """Write the site to `out`, which must not exist yet.
+
+    Raises ValueError when the documentation is not built, a page has no footer
+    line, or the two pages come from different builds.
+    """
     if not (docs / "index.html").is_file():
         raise ValueError(
             f"{docs}: no index.html; build the documentation with `make docs`"
         )
     if (docs / APP).exists():
-        raise ValueError(f"{docs}: already has {APP}/, where the page goes")
+        raise ValueError(f"{docs}: already has {APP}/, where the pages go")
+    page, phantom = dist / PAGE_NAME, dist / PHANTOM_NAME
     version, commit = build_info(page.read_text(encoding="utf-8"))
+    if build_info(phantom.read_text(encoding="utf-8")) != (version, commit):
+        raise ValueError(
+            f"{PAGE_NAME} and {PHANTOM_NAME} have different build-info; "
+            "build both with `make web`"
+        )
     shutil.copytree(docs, out)
     (out / APP).mkdir()
     shutil.copyfile(page, out / APP / PAGE_NAME)
+    shutil.copyfile(phantom, out / APP / PHANTOM_NAME)
     (out / APP / "index.html").write_text(
-        app_index(version, commit, page.stat().st_size), encoding="utf-8"
+        app_index(version, commit, page.stat().st_size, phantom.stat().st_size),
+        encoding="utf-8",
     )
 
 
@@ -99,11 +124,11 @@ def main(argv: list[str]) -> None:
     """Assemble the site; exit non-zero, saying why, if it cannot."""
     if len(argv) != 3:
         sys.exit(__doc__)
-    docs, page, out = map(Path, argv)
+    docs, dist, out = map(Path, argv)
     if out.exists():
         sys.exit(f"{out}: already exists")
     try:
-        assemble(docs, page, out)
+        assemble(docs, dist, out)
     except ValueError as e:
         sys.exit(str(e))
 

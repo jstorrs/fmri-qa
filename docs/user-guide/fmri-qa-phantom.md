@@ -6,7 +6,12 @@ published FBIRN protocols. The result is NIfTI with BIDS sidecars, which
 serves for trying the analysis without a scanner, and for checking it against
 faults of a known size.
 
-It is installed separately from the other commands:
+It also runs [in the browser](https://jstorrs.github.io/fmri-qa/app/fmri-qa-phantom.html),
+with nothing to install. The page has the same settings, shows the images and
+the signal over each run, and saves a session as a ZIP that the QA page opens as
+it is.
+
+The command is installed separately from the others:
 
 ```console
 $ uv tool install "fmri-qa-phantom @ git+https://github.com/jstorrs/fmri-qa#subdirectory=packages/fmri-qa-phantom"
@@ -22,7 +27,10 @@ $ fmri-qa-hilo session/fbirn_flip77.nii.gz session/fbirn_flip10.nii.gz
 
 Each scan has a `.json` sidecar that names the manufacturer as `Synthetic`.
 `ground-truth.json` records every setting and, for each scan, the signal, SNR,
-SFNR, instability and drift to expect at the phantom's center. Files already in
+SFNR, instability and drift to expect at the phantom's center. It also lists
+which volumes have a spike; the readings leave spikes out, and measured SNR and
+SFNR come out lower with them. The browser page can load its settings from this
+file. Files already in
 the directory are replaced only with `--force`.
 
 ## Protocols
@@ -51,6 +59,8 @@ The defaults represent a healthy 3 T scanner.
 | `--shift` | 0 mm | movement along the phase-encode axis over a run, as a center-frequency drift causes |
 | `--spikes` | 0 | volumes per run with an RF spike in the middle slice, the one `fmri-qa` analyzes by default |
 | `--diameter` | 175 mm | phantom diameter |
+| `--t1` | 1350 ms | T1 of the gel |
+| `--t2star` | 60 ms | T2\* of the gel |
 | `--volumes` | 200 | volumes per run |
 | `--field` | 3 | field strength recorded in the sidecar; for `first-birn` it also sets the TE |
 | `--seed` | 0 | random seed; the same settings and seed give the same files |
@@ -74,7 +84,8 @@ Two properties of the phantom are not settled by the FBIRN publications:
 - **Diameter.** Greve et al. give 17.5 cm, and Friedman and Glover 17 cm.
 - **Relaxation times.** The gel is described only as matched to gray matter. The
   simulator uses a T1 of 1350 ms, the gray-matter value at 3 T from Greve et al.,
-  and assumes a T2\* of 60 ms.
+  and assumes a T2\* of 60 ms. Set `--t1` and `--t2star` if you have measured
+  them.
 
 The simulator does not model the plastic shell, susceptibility distortion and
 dropout, parallel imaging, the separate channels of an array coil, or the change
