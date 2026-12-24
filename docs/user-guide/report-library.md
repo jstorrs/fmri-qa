@@ -19,7 +19,7 @@ analysis = load_analysis("qa.nc")
 page = render_run_page(
     analysis,
     title="Bay 2 weekly phantom",
-    theme=Theme(panel_accent="#8a1538"),
+    theme=Theme(accent="#8a1538"),
 )
 write_text_atomically("reports/2026-09-24.html", page)
 ```
@@ -48,21 +48,21 @@ are drawn. Its fields and their defaults are:
 
 | Field | Default | What it sets |
 | --- | --- | --- |
-| `panel_cmap` | `"gray"` | the colormap of the image figures |
-| `panel_accent` | `"#2a78d6"` (the page's `--accent`) | the color of the primary series in every plot |
-| `panel_secondary` | `"#eb6834"` | the color of the second series, such as the fitted trend and the second direction |
-| `panel_overlay` | `"#eb6834"` | the ROI box and the phantom outline drawn on the images |
-| `panel_ink` | `"#0f1417"` (the page's `--ink`) | axis labels and text |
-| `panel_muted` | `"#5c656b"` (the page's `--ink-3`) | tick marks and their labels, and the reference and zero lines |
-| `panel_rule` | `"#c9d1d4"` (the page's `--rule-2`) | the axis edges |
-| `panel_grid` | `"#e0e5e7"` (the page's `--rule`) | grid lines, where a figure draws them |
-| `panel_font_family` | `None` (matplotlib's default family) | the figures' font |
+| `cmap` | `"gray"` | the colormap of the image figures |
+| `accent` | `"#2a78d6"` (the page's `--accent`) | the color of the primary series in every plot |
+| `secondary` | `"#eb6834"` | the color of the second series, such as the fitted trend and the second direction |
+| `overlay` | `"#eb6834"` | the ROI box and the phantom outline drawn on the images |
+| `ink` | `"#0f1417"` (the page's `--ink`) | axis labels and text |
+| `muted` | `"#5c656b"` (the page's `--ink-3`) | tick marks and their labels, and the reference and zero lines |
+| `rule` | `"#c9d1d4"` (the page's `--rule-2`) | the axis edges |
+| `grid` | `"#e0e5e7"` (the page's `--rule`) | grid lines, where a figure draws them |
+| `font_family` | `None` (matplotlib's default family) | the figures' font |
 
 `DEFAULT_THEME` is `Theme()`, the standard appearance of the report. Its colors
 mirror the tokens of the page's stylesheet. A custom appearance is obtained by
 passing another instance, such as
-`Theme(panel_accent=..., panel_font_family=...)`, as `theme`. Plots draw with
-two colors, `panel_accent` and `panel_secondary`; a plot with more traces tells
+`Theme(accent=..., font_family=...)`, as `theme`. Plots draw with
+two colors, `accent` and `secondary`; a plot with more traces tells
 them apart by line style. A theme affects the figures only. The colors of the
 page are set by its stylesheet.
 

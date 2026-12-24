@@ -1,4 +1,6 @@
 /** Intake runs alongside Python startup. A fatal error closes intake and preserves prepared downloads. */
+import '@mr-qa/web-kit/shell/qa-page.css';
+import './page.css';
 import { mountAbout } from '@mr-qa/web-kit/shell/about';
 import { BOOT_STAGES, baseArguments, isBridgeFn, type BootStage, type BridgeCall } from '@mr-qa/web-kit/shell/pyodide-protocol';
 import { startPython, type BootEvent } from '@mr-qa/web-kit/shell/python';

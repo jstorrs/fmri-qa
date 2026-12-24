@@ -24,11 +24,11 @@
 members = ["packages/*"]
 
 [tool.uv.sources]
-mr-qa-web-build = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.1.0/mr_qa_web_build-0.1.0-py3-none-any.whl" }
+mr-qa-web-build = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.2.0/mr_qa_web_build-0.2.0-py3-none-any.whl" }
 
 [dependency-groups]
 # The browser page's build tooling, shared with acr-mr-qa. CI's Pages job installs it alone.
-web-build = ["mr-qa-web-build==0.1.0"]
+web-build = ["mr-qa-web-build==0.2.0"]
 dev = [
     { include-group = "web-build" },
     "hypothesis>=6.100",

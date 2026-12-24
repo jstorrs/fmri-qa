@@ -34,13 +34,13 @@ dependencies = [
     "cycler>=0.10",
     "matplotlib>=3.10.7",
     # The stylesheet, print layouts and review shared with acr-mr-qa.
-    "mr-qa-report-kit==0.1.0",
+    "mr-qa-report-kit==0.2.0",
     "numpy>=2.3.4",
 ]
 
 [tool.uv.sources]
 fmri-qa-core = { workspace = true }
-mr-qa-report-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.1.0/mr_qa_report_kit-0.1.0-py3-none-any.whl" }
+mr-qa-report-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.2.0/mr_qa_report_kit-0.2.0-py3-none-any.whl" }
 
 [build-system]
 requires = ["hatchling"]

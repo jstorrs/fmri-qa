@@ -1,15 +1,13 @@
 """SVG figures rendered for the offline static HTML report."""
 
-import re
 from dataclasses import replace
 from xml.etree import ElementTree
 
 import matplotlib
 import numpy as np
 import pytest
-from cycler import cycler
 
-from fmriqa_report.formats.html import figures, resources
+from fmriqa_report.formats.html import figures
 from fmriqa_report.theme import DEFAULT_THEME, Theme
 
 
@@ -163,64 +161,8 @@ def test_render_figures_forces_inline_images_without_leaking_configuration(
     )
 
 
-def test_a_theme_font_family_reaches_the_rc_params() -> None:
-    assert "font.family" not in Theme().rc_params()
-    assert Theme(panel_font_family="serif").rc_params()["font.family"] == "serif"
-
-
-def test_the_default_theme_cycles_two_page_colors_without_a_legend_frame() -> None:
-    rc = Theme().rc_params()
-
-    assert rc["axes.prop_cycle"].by_key()["color"] == ["#2a78d6", "#eb6834"]
-    assert rc["legend.frameon"] is False
-
-
-def test_each_theme_field_sets_its_own_rc_params() -> None:
-    theme = Theme(
-        panel_cmap="viridis",
-        panel_accent="#000001",
-        panel_secondary="#000002",
-        panel_overlay="#000003",
-        panel_ink="#000004",
-        panel_muted="#000005",
-        panel_rule="#000006",
-        panel_grid="#000007",
-        panel_font_family="serif",
-    )
-
-    assert theme.rc_params() == {
-        "image.cmap": "viridis",
-        "axes.prop_cycle": cycler(color=["#000001", "#000002"]),
-        "axes.edgecolor": "#000006",
-        "axes.labelcolor": "#000004",
-        "text.color": "#000004",
-        "xtick.color": "#000005",
-        "ytick.color": "#000005",
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-        "grid.color": "#000007",
-        "legend.frameon": False,
-        "font.family": "serif",
-    }
-
-
-def test_the_default_theme_matches_the_stylesheet_light_tokens() -> None:
-    light = re.search(r":root\{([^}]*)\}", resources.read_stylesheet())
-    assert light is not None
-    tokens = dict(re.findall(r"(--[\w-]+):\s*([^;]+);", light.group(1)))
-    theme = Theme()
-
-    assert {
-        "--accent": theme.panel_accent,
-        "--ink": theme.panel_ink,
-        "--ink-3": theme.panel_muted,
-        "--rule-2": theme.panel_rule,
-        "--rule": theme.panel_grid,
-    }.items() <= tokens.items()
-
-
 def test_a_theme_accent_reaches_the_rendered_motion_figure(analysis) -> None:
-    rendered = figures.render_figures(analysis, theme=Theme(panel_accent="#8a1538"))
+    rendered = figures.render_figures(analysis, theme=Theme(accent="#8a1538"))
     (motion,) = [item for item in rendered if item.asset.name == "motion"]
 
     assert b"#8a1538" in motion.svg

@@ -11,8 +11,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { unzipSync } from 'fflate';
 import { hooksSource, launch, selectedBrowsers } from '@mr-qa/web-kit/e2e/browsers.mjs';
+import { assertClose, files, unzip } from '@mr-qa/web-kit/e2e/check.mjs';
 
 const WEB = fileURLToPath(new URL('../', import.meta.url));
 const ROOT = path.resolve(WEB, '..');
@@ -23,57 +23,8 @@ const QA = 'packages/fmri-qa-io/tests/fixtures/dicom-qa';
 const SHORT = 'packages/fmri-qa-io/tests/fixtures/dicom';
 /** The boot takes ~50-60 s (web/README.md); a run waits for it, then analyzes (~15 s a series). */
 const BOOT_TIMEOUT_MS = 180_000;
-const RTOL = 1e-9;
 
-const files = (dir) =>
-  fs
-    .readdirSync(`${ROOT}/${dir}`, { recursive: true, withFileTypes: true })
-    .filter((e) => e.isFile())
-    .map((e) => path.join(e.parentPath, e.name))
-    .sort();
-
-/** `actual` equals `expected` with numbers within RTOL; everything else, null included, exactly. */
-const assertClose = (actual, expected, where = 'record') => {
-  if (typeof expected === 'number') {
-    assert.equal(typeof actual, 'number', `${where}: ${JSON.stringify(actual)}, expected ${expected}`);
-    const ok = actual === expected || Math.abs(actual - expected) <= RTOL * Math.abs(expected);
-    assert.ok(ok, `${where}: ${actual}, expected ${expected} (relative difference ${Math.abs(actual - expected) / Math.abs(expected)})`);
-  } else if (Array.isArray(expected)) {
-    assert.ok(Array.isArray(actual) && actual.length === expected.length, `${where}: ${JSON.stringify(actual)}`);
-    expected.forEach((e, i) => assertClose(actual[i], e, `${where}[${i}]`));
-  } else if (expected !== null && typeof expected === 'object') {
-    assert.ok(actual !== null && typeof actual === 'object' && !Array.isArray(actual), `${where}: ${JSON.stringify(actual)}`);
-    assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort(), `${where}: keys`);
-    for (const k of Object.keys(expected)) assertClose(actual[k], expected[k], `${where}.${k}`);
-  } else assert.strictEqual(actual, expected, where);
-};
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-/**
- * Every entry name in the central directory, in order, read from the end-of-central-directory record. An object keyed
- * by name (fflate's) would fold two entries of one name into one; this list does not.
- */
-const centralNames = (zip) => {
-  const eocd = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  assert.ok(eocd >= 0, 'no end-of-central-directory record');
-  const [count, offset] = [zip.readUInt16LE(eocd + 10), zip.readUInt32LE(eocd + 16)];
-  assert.ok(count !== 0xffff && offset !== 0xffffffff, 'a ZIP64 archive: not expected at this size');
-  const names = [];
-  for (let at = offset, i = 0; i < count; i++) {
-    assert.equal(zip.readUInt32LE(at), 0x02014b50, `central record ${i}`);
-    const [name, extra, comment] = [zip.readUInt16LE(at + 28), zip.readUInt16LE(at + 30), zip.readUInt16LE(at + 32)];
-    names.push(zip.toString('utf8', at + 46, at + 46 + name));
-    at += 46 + name + extra + comment;
-  }
-  return names;
-};
-/** A captured ZIP's entries, name to bytes, in archive order; its entry names must be unique. */
-const unzip = (zip) => {
-  const names = centralNames(zip);
-  assert.equal(new Set(names).size, names.length, `duplicate entry names: ${names}`);
-  const entries = Object.fromEntries(Object.entries(unzipSync(new Uint8Array(zip))).map(([n, b]) => [n, Buffer.from(b)]));
-  assert.deepEqual(Object.keys(entries), names);
-  return entries;
-};
 /** The entries of a result's folder: its files and, when done, its report and record. */
 const folder = (want, done) => [...want.files, ...(done ? [`${want.stem}.html`, `${want.stem}.qa.json`] : [])].map((f) => `${want.stem}/${f}`);
 
@@ -123,7 +74,7 @@ for (const name of selectedBrowsers()) {
       return results();
     };
     const runStudy = async (dir, instances) => {
-      await open(files(dir), instances);
+      await open(files(path.join(ROOT, dir)), instances);
       return processAll();
     };
     const button = (stem, action) => `#tree .result[data-stem="${stem}"] button[data-action="${action}"]`;
@@ -193,7 +144,7 @@ for (const name of selectedBrowsers()) {
       assert.equal(document.schema_version, CONTRACT.json_schema_version);
       assert.deepEqual(document.requested, [`${want.stem}.nii.gz`]);
       assert.equal(document.scans.length, 1);
-      assertClose(document.scans[0], want.record, 'scans[0]');
+      assertClose(document.scans[0], want.record, { where: 'scans[0]' });
       assert.deepEqual(document.errors, []);
       assert.match(documentText, /\n {6}"tr": 2\.0,\n/);
       assert.ok(documentText.endsWith('}\n'));
@@ -220,7 +171,7 @@ for (const name of selectedBrowsers()) {
       const all = await exportAll();
       assert.deepEqual(withoutDicom(all.entries), exported([want], true));
       const originals = Object.entries(all.entries).filter(([n]) => n.startsWith('DICOM/')).map(([, b]) => b.toString('base64')).sort();
-      assert.deepEqual(originals, files(QA).map((f) => fs.readFileSync(f).toString('base64')).sort());
+      assert.deepEqual(originals, files(path.join(ROOT, QA)).map((f) => fs.readFileSync(f).toString('base64')).sort());
       for (const [n, bytes] of Object.entries(saved)) {
         const dir = n.endsWith('.html') ? 'reports' : n.endsWith('.qa.json') ? 'results' : 'NIfTI';
         assert.ok(all.entries[`${dir}/${n}`].equals(bytes), `export: ${n}`);
@@ -260,7 +211,7 @@ for (const name of selectedBrowsers()) {
       const [row] = await processAll();
       assert.deepEqual([row.stem, row.status, row.dcm2niixFiles], [want.stem, 'done', '[]']);
       const saved = await downloads(want.stem, ['record']);
-      assertClose(JSON.parse(saved[`${want.stem}.qa.json`]).scans[0], want.record, 'scans[0]');
+      assertClose(JSON.parse(saved[`${want.stem}.qa.json`]).scans[0], want.record, { where: 'scans[0]' });
     });
 
     test('the viewer opens an image over the page and closes', { timeout: 60_000 }, async () => {

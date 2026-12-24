@@ -6958,11 +6958,11 @@ the PDDL version 1.0 available at http://opendatacommons.org/licenses/pddl/1.0/
 is courtesy of the University of Massachusetts Medical School, also released
 under the PDDL.
 
-## mr-qa-phantom-kit 0.2.0
+## mr-qa-phantom-kit 0.3.0
 Licence: MIT (License-Expression)
-Source: the licence files in mr_qa_phantom_kit-0.2.0-py3-none-any.whl
+Source: the licence files in mr_qa_phantom_kit-0.3.0-py3-none-any.whl
 
-### mr_qa_phantom_kit-0.2.0.dist-info/licenses/LICENSE
+### mr_qa_phantom_kit-0.3.0.dist-info/licenses/LICENSE
 
 MIT License
 
@@ -6986,11 +6986,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## mr-qa-report-kit 0.1.0
+## mr-qa-report-kit 0.2.0
 Licence: MIT (License-Expression)
-Source: the licence files in mr_qa_report_kit-0.1.0-py3-none-any.whl
+Source: the licence files in mr_qa_report_kit-0.2.0-py3-none-any.whl
 
-### mr_qa_report_kit-0.1.0.dist-info/licenses/LICENSE
+### mr_qa_report_kit-0.2.0.dist-info/licenses/LICENSE
 
 MIT License
 
@@ -7014,11 +7014,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## mr-qa-scan-kit 0.2.0
+## mr-qa-scan-kit 0.3.0
 Licence: MIT (License-Expression)
-Source: the licence files in mr_qa_scan_kit-0.2.0-py3-none-any.whl
+Source: the licence files in mr_qa_scan_kit-0.3.0-py3-none-any.whl
 
-### mr_qa_scan_kit-0.2.0.dist-info/licenses/LICENSE
+### mr_qa_scan_kit-0.3.0.dist-info/licenses/LICENSE
 
 MIT License
 
@@ -7256,7 +7256,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## @mr-qa/web-kit 0.4.0
+## @mr-qa/web-kit 0.5.0
 Licence: MIT
 Source: the npm package @mr-qa/web-kit
 

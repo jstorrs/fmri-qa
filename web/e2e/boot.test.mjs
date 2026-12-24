@@ -6,11 +6,13 @@ import fs from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { hooksSource, launch, selectedBrowsers } from '@mr-qa/web-kit/e2e/browsers.mjs';
+import { readProject, registerAboutTests, registerBuildTests } from '@mr-qa/web-kit/e2e/pages.mjs';
 
 const WEB = fileURLToPath(new URL('../', import.meta.url));
 const PAGE = `${WEB}dist/fmri-qa.html`;
 const PAGE_URL = pathToFileURL(PAGE).href;
 const FIXTURE = `${WEB}test/fixtures/boot/`;
+const PROJECT = readProject(WEB);
 const readJson = (path) => JSON.parse(fs.readFileSync(path, 'utf8'));
 const CONTRACT = readJson(`${WEB}src/generated/contract.json`);
 const MANIFEST = readJson(`${WEB}vendor/manifest.json`);
@@ -18,20 +20,7 @@ const MANIFEST = readJson(`${WEB}vendor/manifest.json`);
 const BOOT_TIMEOUT_MS = 180_000;
 const STEM = 'phantom';
 
-describe('build output', () => {
-  test('dist holds only the two pages', () => {
-    assert.deepEqual(fs.readdirSync(`${WEB}dist`).sort(), ['fmri-qa-phantom.html', 'fmri-qa.html']);
-  });
-
-  test('every asset of a page is embedded once, and no other', () => {
-    for (const [page, file] of [['qa', PAGE], ['phantom', `${WEB}dist/fmri-qa-phantom.html`]]) {
-      const html = fs.readFileSync(file, 'latin1');
-      for (const { name, pages } of MANIFEST.assets) {
-        assert.equal(html.split(`data-name="${name}"`).length - 1, pages.includes(page) ? 1 : 0, `${name} in ${file}`);
-      }
-    }
-  });
-});
+describe('build output', () => registerBuildTests(PROJECT));
 
 for (const name of selectedBrowsers()) {
   describe(name, () => {
@@ -83,6 +72,8 @@ for (const name of selectedBrowsers()) {
       } else assert.ok(page.requests.includes(PAGE_URL), `page request not captured: ${page.requests}`);
       assert.deepEqual(page.requests.filter((u) => !/^(file|data|blob):/.test(u)), []);
     });
+
+    registerAboutTests(() => page, PROJECT, () => window.__fmriqa.diagnostics().violations);
 
     const analyze = (withSidecar) =>
       page.evaluate(

@@ -40,8 +40,9 @@ from mrqa_phantom_kit.kspace import (
     measure,
     reconstruct,
 )
+from mrqa_phantom_kit.settings import InvalidSettingError, check_range
 
-from .protocol import InvalidSettingError, Protocol, Run, check_range
+from .protocol import Protocol, Run
 
 __all__ = [
     "REFERENCE_SIGNAL",

@@ -7,8 +7,6 @@ runs its real file-I/O path. Rendering reports is `fmri-qa-report`'s job.
 """
 
 import json
-import sys
-import warnings
 from dataclasses import replace
 from pathlib import Path
 
@@ -19,7 +17,6 @@ import fmriqa as q
 import fmriqa_cli as cli
 import fmriqa_io
 from fmriqa_cli import qa, table
-from fmriqa_cli.arguments import attributed_warnings
 
 
 def test_main_prints_table_and_succeeds(tmp_path, write_scan, capsys) -> None:
@@ -342,7 +339,7 @@ def test_table_flags_a_localization_failure(tmp_path, write_scan, capsys) -> Non
     assert rc == 0
     assert "loc" in header
     assert "ROI" in row
-    # the transient form of the same news, now attributed (see `print_warnings`)
+    # the transient form of the same news, now attributed (see `attributed_warnings`)
     assert "scan.nii.gz: warning: " in captured.err
     assert "not fully inside the phantom" in captured.err
 
@@ -372,33 +369,6 @@ def test_batch_warnings_name_the_scan_that_raised_them(
     assert attributed[1].startswith("second.nii.gz: warning: ")
     assert "UserWarning" not in err  # no category, and no path into this package
     assert "qa.py" not in err and "pipeline.py" not in err
-
-
-def test_attributed_warnings_reprint_after_the_blocks_own_error(capsys) -> None:
-    """A failing block prints its ERROR line first, then the warnings it raised."""
-    with attributed_warnings("bad.nii.gz"):
-        try:
-            warnings.warn("odd header", stacklevel=1)
-            raise ValueError("unreadable")
-        except ValueError as exc:
-            sys.stderr.write(f"ERROR: {exc}\n")
-
-    assert capsys.readouterr().err.splitlines() == [
-        "ERROR: unreadable",
-        "bad.nii.gz: warning: odd header",
-    ]
-
-
-def test_attributed_warnings_reprint_when_the_exception_escapes(capsys) -> None:
-    """The warnings still print when nothing inside the block handles the error."""
-    with (
-        pytest.raises(ValueError, match="unreadable"),
-        attributed_warnings("bad.nii.gz"),
-    ):
-        warnings.warn("odd header", stacklevel=1)
-        raise ValueError("unreadable")
-
-    assert capsys.readouterr().err == "bad.nii.gz: warning: odd header\n"
 
 
 def test_localization_flag_names_every_failure(analysis) -> None:

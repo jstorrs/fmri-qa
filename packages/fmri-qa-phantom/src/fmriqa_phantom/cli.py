@@ -6,10 +6,11 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from mrqa_phantom_kit.coil import HEAD_COILS
+from mrqa_phantom_kit.settings import InvalidSettingError
 from mrqa_scan_kit.versions import installed_version
 
 from .files import session_names, write_session
-from .protocol import PROTOCOLS, InvalidSettingError
+from .protocol import PROTOCOLS
 from .session import FIELD_STRENGTHS_T, SessionSettings
 
 __all__ = ["main"]

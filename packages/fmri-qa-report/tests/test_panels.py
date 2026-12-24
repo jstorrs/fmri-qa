@@ -123,7 +123,7 @@ def test_psf_panel_draws_its_two_directions_in_the_theme_colors(analysis) -> Non
     plot_psf(
         ax,
         analysis.curves.psf,
-        theme=Theme(panel_accent="#010203", panel_secondary="#040506"),
+        theme=Theme(accent="#010203", secondary="#040506"),
     )
 
     assert {line.get_color() for line in ax.get_lines()} == {"#010203", "#040506"}
@@ -138,7 +138,7 @@ def test_image_panels_outline_the_roi_solid_and_the_phantom_dashed_in_the_overla
     from fmriqa_report.panels.images import signal_panel
     from fmriqa_report.theme import Theme
 
-    ax = signal_panel(analysis, Theme(panel_overlay="#0a0b0c")).axes[0]
+    ax = signal_panel(analysis, Theme(overlay="#0a0b0c")).axes[0]
     (roi,) = [patch for patch in ax.patches if isinstance(patch, Rectangle)]
     (hull,) = ax.get_lines()
 
@@ -186,7 +186,7 @@ def test_motion_panel_tells_its_five_traces_apart_by_color_and_line_style(
     from fmriqa_report.theme import Theme
 
     accent, secondary = "#010203", "#040506"
-    theme = Theme(panel_accent=accent, panel_secondary=secondary)
+    theme = Theme(accent=accent, secondary=secondary)
     with matplotlib.rc_context(theme.rc_params()):
         fig = Figure()
         ax = fig.add_subplot(111)

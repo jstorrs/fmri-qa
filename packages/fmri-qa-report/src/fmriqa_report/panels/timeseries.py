@@ -48,7 +48,7 @@ def plot_weisskoff(
         wk.cv,
         "o-",
         ms=3,
-        color=theme.panel_accent,
+        color=theme.accent,
         label="measured",
         zorder=3,
     )
@@ -56,7 +56,7 @@ def plot_weisskoff(
         wk.roi_sizes,
         wk.cv_ideal,
         "--",
-        color=theme.panel_muted,
+        color=theme.muted,
         label="ideal (pooled cv1)",
         zorder=2,
     )
@@ -71,12 +71,12 @@ def plot_rdc(ax: Axes, wk: WeisskoffCurve, *, theme: Theme = DEFAULT_THEME) -> N
     r, rdc = wk.roi_sizes, wk.rdc
     # Match the Weisskoff plot: measured is the accent "o-" on top and first in
     # the legend; the ideal reference is a muted dashed line beneath it.
-    ax.plot(r, rdc, "o-", ms=3, color=theme.panel_accent, label="measured", zorder=3)
-    ax.plot(r, r, "--", color=theme.panel_muted, label="ideal (RDC = width)", zorder=2)
+    ax.plot(r, rdc, "o-", ms=3, color=theme.accent, label="measured", zorder=3)
+    ax.plot(r, r, "--", color=theme.muted, label="ideal (RDC = width)", zorder=2)
     valid = np.isfinite(rdc)
     maximum = float(rdc[valid].max()) if valid.any() else 0.0
     if valid.any():
-        ax.axhline(maximum, ls="--", color=theme.panel_muted, lw=0.8, zorder=1)
+        ax.axhline(maximum, ls="--", color=theme.muted, lw=0.8, zorder=1)
     scale = maximum if maximum > 0 else max(1.0, float(r.max()))
     ax.set_ylim(0, min(1.5 * scale, np.finfo(float).max))
     if not valid.all():
@@ -101,14 +101,14 @@ def plot_signal(ax: Axes, curves: Curves, *, theme: Theme = DEFAULT_THEME) -> No
         curves.time,
         curves.roi_signal,
         lw=0.5,
-        color=theme.panel_accent,
+        color=theme.accent,
         label="ROI signal",
     )
     ax.plot(
         curves.time,
         curves.roi_trend,
         lw=1.2,
-        color=theme.panel_secondary,
+        color=theme.secondary,
         label="trend",
     )
     ax.set_xlabel("time (s)")
@@ -126,8 +126,8 @@ def plot_residual(
     series, so a lone volume far off the baseline is visible here and quantified
     in the title.
     """
-    ax.plot(curves.time, curves.roi_residual, lw=0.5, color=theme.panel_accent)
-    ax.axhline(0, color=theme.panel_muted, lw=0.5)
+    ax.plot(curves.time, curves.roi_residual, lw=0.5, color=theme.accent)
+    ax.axhline(0, color=theme.muted, lw=0.5)
     ax.set_xlabel("time (s)")
     ax.set_ylabel("residual")
     ax.set_title(f"ROI mean residual (tcOut {tc_outlier:.1f})", fontsize=_FONT_SIZE)
@@ -135,9 +135,7 @@ def plot_residual(
 
 def plot_outliers(ax: Axes, curves: Curves, *, theme: Theme = DEFAULT_THEME) -> None:
     """Plot the per-TR outlier-voxel fraction (3dToutcount) as a percentage."""
-    ax.plot(
-        curves.time, 100.0 * curves.outlier_fraction, lw=0.7, color=theme.panel_accent
-    )
+    ax.plot(curves.time, 100.0 * curves.outlier_fraction, lw=0.7, color=theme.accent)
     ax.set_xlabel("time (s)")
     ax.set_ylabel("outliers (%)")
     ax.set_title("outlier fraction", fontsize=_FONT_SIZE)
@@ -155,8 +153,8 @@ def plot_motion(ax: Axes, curves: Curves, *, theme: Theme = DEFAULT_THEME) -> No
     figure, so `ax` should own a constrained-layout figure, as `plot_fig` makes.
     """
     t = curves.time
-    accent, secondary = theme.panel_accent, theme.panel_secondary
-    ax.axhline(0, color=theme.panel_muted, lw=0.5)
+    accent, secondary = theme.accent, theme.secondary
+    ax.axhline(0, color=theme.muted, lw=0.5)
     ax.plot(t, curves.translation[:, 0], lw=1.0, color=accent, label="trans0")
     ax.plot(t, curves.translation[:, 1], lw=1.0, color=accent, ls="--", label="trans1")
     ax.set_xlabel("time (s)")
@@ -212,9 +210,9 @@ def plot_com(ax: Axes, curves: Curves, *, theme: Theme = DEFAULT_THEME) -> None:
     makes.
     """
     dev = curves.com_deviation
-    ax.axhline(0, color=theme.panel_muted, lw=0.5)
-    ax.plot(curves.time, dev[:, 0], lw=0.7, color=theme.panel_accent, label="com0")
-    ax.plot(curves.time, dev[:, 1], lw=0.7, color=theme.panel_secondary, label="com1")
+    ax.axhline(0, color=theme.muted, lw=0.5)
+    ax.plot(curves.time, dev[:, 0], lw=0.7, color=theme.accent, label="com0")
+    ax.plot(curves.time, dev[:, 1], lw=0.7, color=theme.secondary, label="com1")
     ax.set_xlabel("time (s)")
     ax.set_ylabel("COM shift (vox)")
     ax.set_title("center of mass", fontsize=_FONT_SIZE)
@@ -236,9 +234,7 @@ def plot_spectrum(
     DC-dropped spectrum, so a dominant periodic artifact shows as a spike here
     and as a large number in the title.
     """
-    ax.plot(
-        curves.spectrum_hz, curves.spectrum_magnitude, lw=0.7, color=theme.panel_accent
-    )
+    ax.plot(curves.spectrum_hz, curves.spectrum_magnitude, lw=0.7, color=theme.accent)
     ax.set_xlabel("frequency (Hz)")
     ax.set_ylabel("magnitude")
     ax.set_title(f"residual spectrum (spec {spec_outlier:.1f})", fontsize=_FONT_SIZE)
@@ -255,7 +251,7 @@ def plot_psf(ax: Axes, psf: PsfCurves, *, theme: Theme = DEFAULT_THEME) -> None:
     reconstruction smoothing. The analysis fixes `xmax` at a few FWHM so a
     narrow PSF isn't squashed, and the empirical points are clipped to it here.
     """
-    colors = (theme.panel_accent, theme.panel_secondary)
+    colors = (theme.accent, theme.secondary)
     for i, (label, color) in enumerate(zip(psf.labels, colors, strict=True)):
         ax.plot(
             psf.model_x[i],

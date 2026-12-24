@@ -1,0 +1,3 @@
+/* What this page adds to web-kit's qa-page.css: the report links and reasons. */
+.tree .report-link + .report-link { margin-top: .5rem; }
+.tree .reason { max-width: 16rem; margin-left: auto; overflow-wrap: anywhere; }

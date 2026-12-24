@@ -39,8 +39,8 @@ From the repo root:
 | `make web-check` | the same `npm ci` if needed, then `tsc --noEmit` for the app and the tests, then the vitest unit tests (`test/unit/`) |
 | `make web-notices` | `make web-vendor`, then `uv run python -m mrqa_web_build notices`: rewrites the committed `web/THIRD_PARTY_NOTICES.md` ("Notices" below) |
 | `make web` | `make web-vendor`, then `vite build` once for each page, to `web/dist/fmri-qa.html` and `web/dist/fmri-qa-phantom.html`; the build first runs `mrqa_web_build notices --check` and fails if the notices are stale, and `mr-qa-size-check` then fails if either is over its budget ("Limits" below) |
-| `make web-e2e` | `make web`, then `node --test e2e/**/*.test.mjs` (`boot.test.mjs`, `intake.test.mjs`, `run.test.mjs`, `about.test.mjs`, `phantom.test.mjs`) in Chrome and Firefox (`E2E_BROWSERS=chrome,firefox,webkit` to choose) |
-| `make pages` | `make docs` and `make web`, then `scripts/pages_site.py` puts them together in `build/pages`: the documentation at the root, the pages at `app/fmri-qa.html` and `app/fmri-qa-phantom.html` with a landing page at `app/index.html` ("Publishing" below) |
+| `make web-e2e` | `make web`, then `node --test e2e/**/*.test.mjs` (`boot.test.mjs`, `intake.test.mjs`, `run.test.mjs`, `phantom.test.mjs`) in Chrome and Firefox (`E2E_BROWSERS=chrome,firefox,webkit` to choose) |
+| `make pages` | `make docs` and `make web`, then `mrqa_web_build site` puts them together in `build/pages`: the documentation at the root, the pages at `app/fmri-qa.html` and `app/fmri-qa-phantom.html` with a landing page at `app/index.html` ("Publishing" below) |
 
 The build's tooling is shared with acr-mr-qa: [mr-qa-web-build](https://github.com/jstorrs/mr-qa-common/blob/main/packages/mr-qa-web-build/README.md) for the Python half and
 web-kit's [`build/`](https://github.com/jstorrs/mr-qa-common/blob/main/packages/web-kit/README.md) for the Vite half. [build.json](build.json) says what pages there are and
@@ -350,7 +350,7 @@ has a heading for each npm dependency at its pinned version.
 
 The page embeds the file as one inert, gzipped, base64 block (`#notices-data`). It is about 350 KB as text and 73 KB
 gzipped, over the size at which it would be inlined plainly. `web-kit/src/shell/about.ts` unpacks it with `DecompressionStream`
-the first time "About & licences" is opened, so the CSP needs nothing new. `e2e/about.test.mjs` checks that nothing is
+the first time "About & licences" is opened, so the CSP needs nothing new. `e2e/boot.test.mjs` checks that nothing is
 unpacked before then, opens the section in Chrome and Firefox and checks the text is the file's.
 
 **If you pass `fmri-qa.html` on, keep the "About & licences" footer, or ship `THIRD_PARTY_NOTICES.md` next to it.**
@@ -425,7 +425,7 @@ Every push to `main` publishes https://jstorrs.github.io/fmri-qa/: the documenta
 [`app/`](https://jstorrs.github.io/fmri-qa/app/), a landing page that opens or saves
 `app/fmri-qa.html` and `app/fmri-qa-phantom.html`. The `pages` job
 in `.github/workflows/ci.yml` runs only after `check` and `web` both pass, and publishes what they built (the docs site
-and the e2e-tested pages, passed on as workflow artifacts), assembled by `scripts/pages_site.py`. `make pages` builds the
+and the e2e-tested pages, passed on as workflow artifacts), assembled by `mrqa_web_build site`. `make pages` builds the
 same site locally in `build/pages`.
 
 The page's footer says which build it is: `fmri-qa <version>, built from <commit> (<date>)`, where the version is
