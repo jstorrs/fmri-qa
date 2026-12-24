@@ -9,6 +9,8 @@ import math
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields, replace
 
+from mrqa_phantom_kit.coil import HeadCoil
+
 from .protocol import PROTOCOLS, InvalidSettingError, Protocol, check_range
 from .simulate import Phantom, Scanner
 
@@ -35,7 +37,7 @@ LIMITS: dict[str, tuple[float, float]] = {
     "instability_pct": (0.0, 5.0),
     "drift_pct": (-20.0, 20.0),
     "ghost_pct": (0.0, 30.0),
-    "shading_pct": (0.0, 50.0),
+    "coil_correction_pct": (0.0, 100.0),
     "shift_mm": (-20.0, 20.0),
     "spikes": (0, 20),
     "seed": (0, 2**31 - 1),
@@ -73,7 +75,8 @@ class SessionSettings:
     instability_pct: float = 0.075
     drift_pct: float = 0.3
     ghost_pct: float = 1.0
-    shading_pct: float = 10.0
+    coil: HeadCoil = "uniform"
+    coil_correction_pct: float = 0.0
     shift_mm: float = 0.0
     spikes: int = 0
     seed: int = 0
@@ -170,6 +173,18 @@ PRESETS: tuple[Preset, ...] = (
         "Signal drift",
         "The signal rises by 3% over each run.",
         {"drift_pct": 3.0},
+    ),
+    Preset(
+        "array",
+        "32-channel coil, uncorrected",
+        "The edge of the phantom is three times as bright as the middle.",
+        {"coil": "32-channel"},
+    ),
+    Preset(
+        "array-corrected",
+        "32-channel coil, corrected",
+        "The scanner evens out the signal, so the noise is strongest in the middle.",
+        {"coil": "32-channel", "coil_correction_pct": 100.0},
     ),
     Preset(
         "ghosting",

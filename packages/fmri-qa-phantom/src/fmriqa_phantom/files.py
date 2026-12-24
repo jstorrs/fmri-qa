@@ -67,8 +67,9 @@ def expected_readings(
 ) -> dict[str, float]:
     """Return what the settings imply for one run, at the phantom's center.
 
-    A measurement differs a little: it averages over a region that the coil
-    shading makes brighter, and drops the first volumes.
+    A measurement differs a little: it averages over a region, and drops the
+    first volumes. An array coil's SNR rises away from the center, so its
+    measured SNR and SFNR are up to about 15% higher.
 
     Returns
     -------

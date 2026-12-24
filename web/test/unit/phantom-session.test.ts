@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { archiveName, centerSignal, GROUPS, percentOfMean, PRESETS, readGroundTruth, runLabel, SPEC, ticksFor } from '../../src/core/phantom-session';
+import { archiveName, centerSignal, GROUPS, percentOfMean, PRESETS, readGroundTruth, runLabel, settledPeak, SPEC, ticksFor, windowOf } from '../../src/core/phantom-session';
 
 const preset = (key: string) => SPEC.presets.find((p) => p.key === key)!;
 
@@ -41,6 +41,14 @@ test('the central region is the 21 voxels around the phantom center', () => {
   expect(centerSignal([image, image.map((v) => 2 * v)], 64)).toEqual([100, 200]);
   image[21 * 64 + 22] = 541; // a corner counts once
   expect(centerSignal([image], 64)).toEqual([101]);
+});
+
+test('the full range takes in the bright edge an array coil gives', () => {
+  const run = [9000, 10, 6400, 20].map((v) => Uint16Array.of(0, v)); // two volumes of two slices
+  expect(settledPeak(run, 2)).toBe(6400);
+  expect(windowOf('full', 2000, 6400)).toEqual({ low: 0, high: 6400 });
+  expect(windowOf('full', 2000, 2200)).toEqual({ low: 0, high: 2500 });
+  expect(windowOf('phantom', 2000, 6400)).toEqual({ low: 1800, high: 2300 });
 });
 
 test('the plotted signal leaves out the volumes before the steady state', () => {

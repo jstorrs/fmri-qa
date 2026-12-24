@@ -6958,11 +6958,11 @@ the PDDL version 1.0 available at http://opendatacommons.org/licenses/pddl/1.0/
 is courtesy of the University of Massachusetts Medical School, also released
 under the PDDL.
 
-## mr-qa-phantom-kit 0.1.0
+## mr-qa-phantom-kit 0.2.0
 Licence: MIT (License-Expression)
-Source: the licence files in mr_qa_phantom_kit-0.1.0-py3-none-any.whl
+Source: the licence files in mr_qa_phantom_kit-0.2.0-py3-none-any.whl
 
-### mr_qa_phantom_kit-0.1.0.dist-info/licenses/LICENSE
+### mr_qa_phantom_kit-0.2.0.dist-info/licenses/LICENSE
 
 MIT License
 

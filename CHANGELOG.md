@@ -11,8 +11,9 @@ versioning when the first stable public interface is released.
 - **`fmri-qa-phantom` simulates FBIRN protocol scans of the FBIRN phantom.** It
   writes NIfTI with sidecars for either published protocol, including the
   77/10 degree pair `fmri-qa-hilo` reads, with a chosen SNR, instability, drift,
-  ghost, coil shading, shift and spikes. `ground-truth.json` records the settings
-  and the readings to expect. It is a new package, installed separately.
+  ghost, shift and spikes, and the shading of an 8, 32 or 64 channel head coil
+  with or without the scanner's intensity correction. `ground-truth.json` records
+  the settings and the readings to expect. It is a new package, installed separately.
 - **The simulator also runs in the browser**, on a page of its own. It shows the
   images and the signal over each run, and saves a ZIP that the QA page opens as
   it is.

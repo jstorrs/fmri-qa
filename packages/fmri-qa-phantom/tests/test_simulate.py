@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+from mrqa_phantom_kit.coil import HeadCoil
 
 from fmriqa_phantom import (
     PROTOCOLS,
@@ -17,9 +18,7 @@ from fmriqa_phantom import (
 )
 from fmriqa_phantom.simulate import spiked_volumes
 
-IDEAL = Scanner(
-    snr=1e6, instability_pct=0.0, drift_pct=0.0, ghost_pct=0.0, shading_pct=0.0
-)
+IDEAL = Scanner(snr=1e6, instability_pct=0.0, drift_pct=0.0, ghost_pct=0.0)
 C = 32  # the phantom's center voxel
 
 
@@ -110,13 +109,35 @@ def test_ghost_is_half_a_field_of_view_along_y() -> None:
     assert series[0:3, C].mean() / signal < 0.01
 
 
-def test_shading_brightens_the_rim_evenly() -> None:
+def test_an_array_coil_brightens_the_rim_and_correction_undoes_it() -> None:
     flat = simulate(short(), scanner=IDEAL)[:, :, 0, -1]
-    shaded = simulate(short(), scanner=replace(IDEAL, shading_pct=20.0))[:, :, 0, -1]
-    ratio = shaded[C - 20 : C + 21, C] / flat[C - 20 : C + 21, C]
-    assert ratio[20] == pytest.approx(1.0, abs=2e-3)
-    assert ratio[0] == pytest.approx(ratio[-1], rel=5e-3)
-    assert 1.1 < ratio[0] < 1.2
+
+    def rise(coil: HeadCoil, correction_pct: float = 0.0) -> np.ndarray:
+        scanner = replace(IDEAL, coil=coil, coil_correction_pct=correction_pct)
+        shaded = simulate(short(), scanner=scanner)[:, :, 0, -1]
+        return (shaded / flat)[C - 20 : C + 21, C]
+
+    eight, many = rise("8-channel"), rise("64-channel")
+    assert eight[20] == pytest.approx(1.0, abs=5e-3)
+    assert many[20] == pytest.approx(1.0, abs=5e-3)
+    assert eight[0] == pytest.approx(eight[-1], rel=5e-3)
+    assert 1.4 < eight[0] < many[0]
+    assert rise("64-channel", 100.0) == pytest.approx(1.0, abs=0.02)
+
+
+def test_correction_makes_the_noise_uneven() -> None:
+    scanner = replace(IDEAL, snr=100.0, coil="32-channel", coil_correction_pct=100.0)
+    series = simulate(short(volumes=60), scanner=scanner)[:, C - 3 : C + 4, 0, 4:]
+    noise = series.std(axis=-1, ddof=1).mean(axis=1)
+    assert noise[C - 3 : C + 4].mean() == pytest.approx(20.0, rel=0.05)
+    assert noise[C + 21 : C + 24].mean() < 10.0
+
+
+def test_the_superior_slices_are_nearer_a_helmets_dome() -> None:
+    protocol = replace(short(slices=2), gap_mm=96.0)
+    scanner = replace(IDEAL, coil="32-channel")
+    low, high = simulate(protocol, scanner=scanner)[C, C, :, -1]
+    assert high > 1.3 * low
 
 
 def test_spikes_hit_the_middle_slice_only() -> None:
@@ -136,6 +157,8 @@ def test_spikes_hit_the_middle_slice_only() -> None:
         (lambda: Run(77.0, volumes=1), "volumes"),
         (lambda: Scanner(snr=math.nan), "snr"),
         (lambda: Scanner(ghost_pct=-1.0), "ghost_pct"),
+        (lambda: Scanner(coil="16-channel"), "coil"),  # type: ignore[arg-type]
+        (lambda: Scanner(coil_correction_pct=101.0), "coil_correction_pct"),
         (lambda: Phantom(t1_ms=0.0), "t1_ms"),
         (lambda: Protocol("x", (), slices=1), "runs"),
         (lambda: Protocol("x", (Run(77.0),), slices=1, matrix=63), "matrix"),
