@@ -22,6 +22,7 @@ members = [
     "fmri-qa-core",
     "fmri-qa-io",
     "fmri-qa-launcher",
+    "fmri-qa-phantom",
     "fmri-qa-report",
     "fmri-qa-web",
 ]
@@ -930,6 +931,25 @@ requires-dist = [
     { name = "fmri-qa-io", editable = "packages/fmri-qa-io" },
     { name = "fmri-qa-report", editable = "packages/fmri-qa-report" },
     { name = "mr-qa-scan-kit", extras = ["convert"], url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" },
+]
+
+[[package]]
+name = "fmri-qa-phantom"
+version = "0.1.0"
+source = { editable = "packages/fmri-qa-phantom" }
+dependencies = [
+    { name = "mr-qa-phantom-kit" },
+    { name = "mr-qa-scan-kit" },
+    { name = "nibabel" },
+    { name = "numpy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "mr-qa-phantom-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.1.0/mr_qa_phantom_kit-0.1.0-py3-none-any.whl" },
+    { name = "mr-qa-scan-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" },
+    { name = "nibabel", specifier = ">=5.3.2" },
+    { name = "numpy", specifier = ">=2.3.4" },
 ]
 
 [[package]]

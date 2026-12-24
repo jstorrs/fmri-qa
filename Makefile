@@ -1,7 +1,8 @@
 # Standard development loop for fmri-qa. See style/tooling.md.
 #
-# The repo is a uv workspace of six distributions (fmri-qa-core, fmri-qa-io,
-# fmri-qa-cli, fmri-qa-report, fmri-qa-launcher and the private fmri-qa-web).
+# The repo is a uv workspace of seven distributions (fmri-qa-core, fmri-qa-io,
+# fmri-qa-cli, fmri-qa-report, fmri-qa-launcher, fmri-qa-phantom and the private
+# fmri-qa-web).
 # Every target runs against the whole workspace, so a change to the analysis file is checked on every side.
 # Sync the workspace once first (see style/tooling.md). The heavy notebook
 # stack is a separate group, `make sync-notebooks`.
@@ -79,6 +80,7 @@ license:
 	cmp LICENSE packages/fmri-qa-cli/LICENSE
 	cmp LICENSE packages/fmri-qa-report/LICENSE
 	cmp LICENSE packages/fmri-qa-launcher/LICENSE
+	cmp LICENSE packages/fmri-qa-phantom/LICENSE
 	cmp LICENSE packages/fmri-qa-web/LICENSE
 
 build:

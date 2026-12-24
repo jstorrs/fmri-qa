@@ -68,6 +68,17 @@ analysis-file
 - **{doc}`The analysis file <analysis-file>`** (`.qa.nc`) contains every number,
   curve and image, and can be opened in MATLAB, R and Python.
 
+## Simulated scans
+
+```{toctree}
+:maxdepth: 1
+
+fmri-qa-phantom
+```
+
+- **{doc}`fmri-qa-phantom`** simulates an FBIRN session of the FBIRN phantom,
+  with faults of a chosen size, as NIfTI that every tool above can read.
+
 ## Use from Python
 
 ```{toctree}

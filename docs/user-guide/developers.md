@@ -5,7 +5,7 @@ it. None of it is needed to run an analysis.
 
 ## The packages
 
-fmri-qa consists of five installable Python distributions and a private sixth
+fmri-qa consists of six installable Python distributions and a private seventh
 for the browser page. Calculation reads no files, file input and output are
 kept separate, and the applications are built on both.
 
@@ -16,6 +16,7 @@ kept separate, and the applications are built on both.
 | `fmri-qa-cli` | `fmriqa_cli` | the `fmri-qa`, `fmri-qa-hilo`, `fmri-qa-import` and `fmri-qa-report` commands | core, io, report |
 | `fmri-qa-report` | `fmriqa_report` | the figures and the HTML report, rendered from an analysis file. A library: its command is in `fmri-qa-cli` | core, matplotlib |
 | `fmri-qa-launcher` | `fmriqa_launcher` | `fmri-qa-run` and the desktop panel | cli, core, io, report; the standard library's `tkinter` for the panel |
+| `fmri-qa-phantom` | `fmriqa_phantom` | {doc}`simulated FBIRN protocol scans <fmri-qa-phantom>` and their command. Independent of the packages it helps to check | mr-qa-phantom-kit, mr-qa-scan-kit, nibabel, numpy |
 | `fmri-qa-web` (private) | `fmriqa_web` | the browser page's Python: bytes in, file names, report and record out | core, io, report |
 
 Each distribution installs the packages it depends on. To use the results in
@@ -99,7 +100,7 @@ Python, its tests, its size budget, and how it is published.
 ## The single-file executable
 
 `make bundle` builds `fmri-qa-run` as a single executable that contains the
-interpreter, all five packages and dcm2niix, for computers without Python. It
+interpreter, the five packages it runs and dcm2niix, for computers without Python. It
 uses PyInstaller, in an environment resolved from `uv.lock`, and writes to
 `dist/bundle`. PyInstaller does not cross-compile, so the executable must be
 built on the platform on which it will run. On Windows, which lacks `make`,
