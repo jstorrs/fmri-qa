@@ -26,11 +26,11 @@ export interface Pair<Key> {
   readonly low: Key;
 }
 
-/** What two runs must share to be of one session, apart from the flip angle. Python checks the geometry again. */
-const sessionOf = ({ scanner, serial, field_strength, datetime, tr, te, voxel_mm, matrix, slices, volumes, trimmed }: Inspection): string =>
-  JSON.stringify([scanner, serial, field_strength, datetime?.slice(0, 10), tr, te, voxel_mm, matrix, slices, volumes + trimmed]);
+/** What two runs must share to be of one session, apart from the flip angle and the length. Python checks the geometry again. */
+const sessionOf = ({ scanner, serial, field_strength, datetime, tr, te, voxel_mm, matrix, slices }: Inspection): string =>
+  JSON.stringify([scanner, serial, field_strength, datetime?.slice(0, 10), tr, te, voxel_mm, matrix, slices]);
 
-/** Each session's high and low flip-angle run. A session with any other set of flip angles has no pair. */
+/** Each run at a session's higher flip angle, with its one run at the lower. A session with any other set of flip angles has no pair. */
 export const noisePairs = <Key>(runs: readonly Candidate<Key>[]): Pair<Key>[] => {
   const sessions = new Map<string, Candidate<Key>[]>();
   for (const run of runs) {
@@ -38,9 +38,11 @@ export const noisePairs = <Key>(runs: readonly Candidate<Key>[]): Pair<Key>[] =>
     sessions.set(key, [...(sessions.get(key) ?? []), run]);
   }
   return [...sessions.values()].flatMap((session) => {
-    const [low, high] = session.toSorted((a, b) => (a.inspection.flip_angle ?? 0) - (b.inspection.flip_angle ?? 0));
-    if (session.length !== 2 || !low?.inspection.flip_angle || low.inspection.flip_angle === high!.inspection.flip_angle) return [];
-    return [{ high: high!.key, low: low.key }];
+    const flips = new Set(session.map(({ inspection }) => inspection.flip_angle ?? 0));
+    const lowest = Math.min(...flips);
+    const low = session.filter(({ inspection }) => inspection.flip_angle === lowest);
+    if (flips.size !== 2 || lowest <= 0 || low.length !== 1) return [];
+    return session.filter((run) => run !== low[0]).map((run) => ({ high: run.key, low: low[0]!.key }));
   });
 };
 

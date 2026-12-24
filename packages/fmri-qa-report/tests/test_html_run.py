@@ -281,7 +281,7 @@ def test_run_page_marks_nonfinite_values_and_analysis_warnings(
         'id="metric-snr"><span class="k">SNR</span><span class="v num">—</span>' in page
     )
     assert "BAD PHANTOM MASK (70% of frame, 1.4× contrast)" in page
-    assert "CLIP 2 in analyzed data (+1 pre-SS) @ 4095 (12-bit)" in page
+    assert "CLIP 2 in analyzed data (+1 in dropped volumes) @ 4095 (12-bit)" in page
 
 
 def test_run_page_puts_metric_units_in_small_and_leaves_bare_numbers(

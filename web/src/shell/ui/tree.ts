@@ -57,7 +57,7 @@ export const buildTreeView = (studies: readonly StudySeries[][], initial: Select
       s.echoTimes && s.echoTimes.length > 1 && h('div', {}, `Echo times (ms) ${s.echoTimes.map(formatMs).join(', ')}`),
       h('div', {}, `Study UID ${study.uid || '—'}`),
       h('div', {}, `Series UID ${s.uid === image?.nifti.nifti.name ? '—' : s.uid}`));
-    const stage = h('td', { class: 'stage' }, '—');
+    const stage = h('td', { class: 'job-stage' }, '—');
     const result = h('td', {}, '—');
     const outputs = h('div');
     const files = h('details', { class: 'outputs', attrs: { hidden: true } }, h('summary', {}, 'Files and reports'), outputs);

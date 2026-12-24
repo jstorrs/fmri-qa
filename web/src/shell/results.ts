@@ -65,8 +65,12 @@ export const runNames = (results: Results, run: DoneRun): { readonly name: strin
   const inspection = results.inspection(run);
   const name = run.description || run.stem;
   const flip = flipOf(inspection);
-  const date = inspection?.datetime?.slice(0, 10) ?? '';
-  const detail = [flip && `${flip} run`, date].filter(Boolean).join(', ');
-  const alike = results.runs.some((other) => other !== run && (other.description || other.stem) === name);
-  return { name, detail: alike && run.stem !== name ? [run.stem, detail].filter(Boolean).join(', ') : detail };
+  /** To the minute, such as 2026-12-24 17:53. */
+  const minuteOf = (one: DoneRun): string => results.inspection(one)?.datetime?.slice(0, 16).replace('T', ' ') ?? '';
+  const minute = minuteOf(run);
+  const alike = results.runs.filter((other) => other !== run && (other.description || other.stem) === name);
+  const byTime = minute.length === 16 && alike.every((other) => minuteOf(other) !== minute);
+  const when = alike.length && byTime ? minute : minute.slice(0, 10);
+  const file = alike.length && !byTime && run.stem !== name ? run.stem : '';
+  return { name, detail: [file, flip && `${flip} run`, when].filter(Boolean).join(', ') };
 };

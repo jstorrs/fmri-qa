@@ -18,6 +18,7 @@ from ...content import METRIC_DOCS, MetricDoc
 from ...summary import (
     acquisition_line,
     acquisition_notes,
+    acquisition_remark,
     device_line,
     package_version,
     provenance_line,
@@ -105,14 +106,18 @@ _SIMULATED_NOTICE = (
 
 
 def _notices(analysis: QAAnalysis) -> str:
-    notes = acquisition_notes(analysis)
+    notes, remark = acquisition_notes(analysis), acquisition_remark(analysis)
+    quiet = f'<p class="note">{kit.escape(remark)}</p>' if remark else ""
     if notes:
         return (
             '<p class="note alert"><span class="pill warn">Warning</span> '
             "<strong>Localization or clipping warning.</strong> "
-            f"{kit.escape(notes)}</p>"
+            f"{kit.escape(notes)}</p>{quiet}"
         )
-    return '<p class="note">No localization or clipping warnings were recorded.</p>'
+    return (
+        quiet
+        or '<p class="note">No localization or clipping warnings were recorded.</p>'
+    )
 
 
 def _metrics(analysis: QAAnalysis) -> str:

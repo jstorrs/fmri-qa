@@ -44,7 +44,7 @@ def test_clipping_in_the_analyzed_data_is_called_out(analysis) -> None:
     )
     assert "CLIP" not in summary.acquisition_line(biased)
     line = summary.acquisition_notes(biased)
-    assert "CLIP 12 in analyzed data (+3 pre-SS) @ 4095 (12-bit)" in line
+    assert "CLIP 12 in analyzed data (+3 in dropped volumes) @ 4095 (12-bit)" in line
 
 
 def test_clipping_confined_to_warm_up_is_reported_quietly(analysis) -> None:
@@ -58,9 +58,8 @@ def test_clipping_confined_to_warm_up_is_reported_quietly(analysis) -> None:
         clip_ceiling=4095.0,
         clip_bits=12,
     )
-    line = summary.acquisition_notes(warmup)
-    assert "clip 7 pre-SS only @ 4095 (12-bit)" in line
-    assert "CLIP" not in line
+    assert summary.acquisition_notes(warmup) == ""
+    assert "7 clipped samples, at 4095 (12-bit)" in summary.acquisition_remark(warmup)
 
 
 def test_a_clean_run_carries_no_clipping_note(analysis) -> None:

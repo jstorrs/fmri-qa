@@ -70,7 +70,7 @@ for (const name of selectedBrowsers()) {
       await page.waitFor(() => !document.getElementById('run').disabled, undefined, 10_000);
       await page.click('#run');
       // The stage is filled in as the click lands, so a missed click fails here rather than as an empty table.
-      await page.waitFor(() => document.querySelectorAll('#tree .stage[data-job]').length > 0, undefined, 10_000);
+      await page.waitFor(() => document.querySelectorAll('#tree .job-stage[data-job]').length > 0, undefined, 10_000);
       await page.waitFor(() => document.body.dataset.state === 'ready', undefined, BOOT_TIMEOUT_MS + 120_000);
       if (await page.evaluate(() => document.querySelectorAll('#tree .report-link').length > 0)) await backToOpen(page);
       return results();
