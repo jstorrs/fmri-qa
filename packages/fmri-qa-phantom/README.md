@@ -12,7 +12,7 @@ fmri-qa-hilo session/fbirn_flip77.nii.gz session/fbirn_flip10.nii.gz
 
 The [user guide](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa-phantom.html)
 describes the protocols, the settings, and what is not modeled. The simulator
-also runs [in the browser](https://jstorrs.github.io/fmri-qa/app/fmri-qa-phantom.html).
+is also part of the [browser page](https://jstorrs.github.io/fmri-qa/app/fmri-qa.html).
 
 From Python:
 

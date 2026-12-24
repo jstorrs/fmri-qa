@@ -22,9 +22,16 @@ versioning when the first stable public interface is released.
   ghost, shift and spikes, and the shading of an 8, 32 or 64 channel head coil
   with or without the scanner's intensity correction. `ground-truth.json` records
   the settings and the readings to expect. It is a new package, installed separately.
-- **The simulator also runs in the browser**, on a page of its own. It shows the
-  images and the signal over each run, and saves a ZIP that the QA page opens as
-  it is.
+- **The browser page has a new interface**, in one style with acr-mr-qa's, dark or
+  light as the computer is set. **Inspect** shows the image, the region and the
+  curve behind each measurement. **Compare runs** sets runs side by side and splits
+  the noise of a high and low flip-angle pair. **Report** shows and prints the
+  reports. **Process** is now **Analyze**.
+- **The browser page simulates scans with a known fault**, analyzes them, and shows
+  the measurements against the simulated values under **Known answers**. It can
+  save the session as a ZIP of NIfTI and sidecars.
+- **A report on a simulated scan says first that its images are not from a
+  scanner.** Reports have a new look, and give motion to three decimals.
 - **The browser page opens NIfTI images** (`.nii`, `.nii.gz`) with their JSON
   sidecars, and analyzes them without conversion.
 - **An image viewer in the browser page** shows a series in axial, coronal and
@@ -33,7 +40,7 @@ versioning when the first stable public interface is released.
   again** with the saved results. You choose which of DICOM, NIfTI, results and
   reports to include. An index page lists the reports with their main
   measurements.
-- **Reprocess all** discards the results of the checked series and starts over.
+- **Analyze again** discards the results of the checked series and starts over.
 - **Review and finalize a saved HTML report.** **Review report** adds an
   inspector's name, an assessment and remarks on each section. **Finalize
   report** downloads a dated copy without scripts. The browser asks before
@@ -105,7 +112,7 @@ versioning when the first stable public interface is released.
 
 - **The browser page groups series by scanner and date**, shows TR and TE, skips
   DICOM files that are not MR images, and shows each result in the row of its
-  series. **Process** replaces "Run QA on selected" and leaves finished series
+  series. **Analyze** replaces "Run QA on selected" and leaves finished series
   alone.
 - **The browser page's `.zip` has a new layout.** `DICOM/`, `NIfTI/`, `results/`
   and `reports/` replace one folder per series. The batch file `fmri-qa.json` is

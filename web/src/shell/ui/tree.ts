@@ -73,7 +73,7 @@ export const buildTreeView = (studies: readonly StudySeries[][], initial: Select
   };
 
   const el = h('div', { class: 'tree', attrs: { id: 'tree' } });
-  if (studies.length) el.append(h('p', { class: 'muted' }, 'Check Use for the phantom series to process. Each converted image gets its own report.'));
+  if (studies.length) el.append(h('p', { class: 'muted' }, 'Check Use for the phantom series to analyze. Each converted image gets its own report.'));
   for (const study of studies) {
     const { study: source, mr: m } = seriesMetadata(study[0]!);
     const scanner = [m?.manufacturer, m?.manufacturerModelName, m?.magneticFieldStrength && `${m.magneticFieldStrength} T`].filter(Boolean).join(' ') || 'Unknown scanner';
@@ -120,7 +120,7 @@ export const buildTreeView = (studies: readonly StudySeries[][], initial: Select
     progress(job, actions, canZip) {
       const cell = job.series.source && cells.get(job.series.source.key);
       if (!cell) return;
-      // An image reopened without a report waits for Process like any other.
+      // An image reopened without a report waits for Analyze like any other.
       const first = job.status === 'converted' ? job.results[0] : undefined;
       if (first?.status === 'ready-to-analyze' && first.preflight.kind === 'deferred') return;
       const stage = jobStage(job);

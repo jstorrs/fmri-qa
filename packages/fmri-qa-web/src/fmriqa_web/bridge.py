@@ -6,15 +6,20 @@ and supplies `names_json`. Records already carry `None` for non-finite floats
 page saves as `<stem>.qa.json` without parsing it.
 """
 
+import math
 from collections.abc import Buffer
 
 from mrqa_scan_kit.documents import strict_json
 from mrqa_scan_kit.page.bridge import copy_bytes, names_json, series_json
+from mrqa_scan_kit.page.series import SeriesFailure
+
+from fmriqa.exceptions import IncompatibleScansError
 
 from .document import batch_document, contract
-from .series import analyze_series
+from .inspection import inspection
+from .series import analyze_series, inspect_series, split_noise
 
-__all__ = ["analyze_json", "contract_json", "names_json"]
+__all__ = ["analyze_json", "contract_json", "inspect_json", "names_json", "noise_json"]
 
 
 def analyze_json(nifti: Buffer, sidecar: Buffer | None, stem: str) -> str:
@@ -30,6 +35,52 @@ def analyze_json(nifti: Buffer, sidecar: Buffer | None, stem: str) -> str:
         copy_bytes(nifti), None if sidecar is None else copy_bytes(sidecar), stem=stem
     )
     return series_json(result, lambda report: batch_document([report]))
+
+
+def inspect_json(nifti: Buffer, sidecar: Buffer | None, stem: str) -> str:
+    """Return what the page draws of one series: `inspection.inspection`.
+
+    The same bytes `analyze_json` had recently are not analyzed again. A series
+    that cannot be analyzed gives `{"kind": "failure", "reason": ...}`.
+    """
+    analysis = inspect_series(
+        copy_bytes(nifti), None if sidecar is None else copy_bytes(sidecar), stem=stem
+    )
+    if isinstance(analysis, SeriesFailure):
+        return strict_json({"kind": "failure", "reason": analysis.reason})
+    return strict_json(inspection(analysis))
+
+
+def noise_json(
+    high: Buffer, high_sidecar: Buffer, low: Buffer, low_sidecar: Buffer
+) -> str:
+    """Split the noise of a high and a low flip-angle run of one session.
+
+    `{"kind": "noise", "thermal": ..., "instability": ..., "fell_back": ...}`, the
+    two variances as percent of the high-flip signal squared, null where the split
+    is undefined. Runs that cannot be paired give `{"kind": "refused", "reason": ...}`.
+    """
+    try:
+        found = split_noise(
+            (copy_bytes(high), copy_bytes(high_sidecar)),
+            (copy_bytes(low), copy_bytes(low_sidecar)),
+        )
+    except IncompatibleScansError as exc:
+        return strict_json({"kind": "refused", "reason": str(exc)})
+    signal = found.mean_high**2
+
+    def share(variance: float) -> float | None:
+        value = 1e4 * variance / signal if signal else math.nan
+        return value if math.isfinite(value) else None
+
+    return strict_json(
+        {
+            "kind": "noise",
+            "thermal": share(found.thermal_var),
+            "instability": share(found.instability_var),
+            "fell_back": found.fell_back,
+        }
+    )
 
 
 def contract_json() -> str:

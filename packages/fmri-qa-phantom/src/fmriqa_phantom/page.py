@@ -1,6 +1,6 @@
 """The browser page's entry points: JSON text in, JSON text and bytes out.
 
-`web/src/phantom.worker.ts` calls `generate` under Pyodide. Nothing here holds
+`web/src/shell/pyodide.worker.ts` calls `generate` under Pyodide. Nothing here holds
 state or touches a file.
 """
 

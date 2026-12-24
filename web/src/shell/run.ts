@@ -1,5 +1,5 @@
 /**
- * "Process": wires the shared drivers (`@mr-qa/web-kit/shell/drive`) to the page. The state is `src/core/run.ts`'s, and
+ * "Analyze": wires the shared drivers (`@mr-qa/web-kit/shell/drive`) to the page. The state is `src/core/run.ts`'s, and
  * every event redraws the rows it changed. The page is `working` for the whole run, waiting for Python included.
  */
 import { isRunning } from '@mr-qa/web-kit/core/run';
@@ -8,7 +8,6 @@ import type { SeriesNode } from '@mr-qa/web-kit/core/types';
 import { label, runOne } from '@mr-qa/web-kit/shell/conversions';
 import { dcm2niixWasm } from '@mr-qa/web-kit/shell/dcm2niix-wasm';
 import { bindDrive, driveNifti, drivePipeline } from '@mr-qa/web-kit/shell/drive';
-import type { Python } from '@mr-qa/web-kit/shell/python';
 import { bindRunDownloads } from '@mr-qa/web-kit/shell/run-downloads';
 import type { OutcomeKind } from '@mr-qa/web-kit/shell/ui/outcome';
 import { showSavedFiles } from '@mr-qa/web-kit/shell/ui/saved-files';
@@ -19,6 +18,8 @@ import { NO_PREFLIGHT, isFinished, planRun, settle, startRun, step } from '../co
 import type { FmriShape, Report, Run, RunEvent, SeriesRef } from '../core/run';
 import { SESSION_FORMAT, ZIP_PREFIX } from '../core/session';
 import type { IntakeArea } from './intake-ui';
+import type { Python } from './python';
+import type { DoneRun } from './results';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -28,25 +29,23 @@ const $ = <T extends HTMLElement>(id: string): T => {
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-export const mountRun = (area: IntakeArea, python: Python, flags: readonly string[] = CONTRACT_FLAGS): void => {
+export interface RunOptions {
+  /** The finished runs have changed. */
+  readonly onResults: (runs: readonly DoneRun[]) => void;
+  /** Processing has ended, with at least one report. */
+  readonly onFinished: () => void;
+  readonly onPreview: (report: Report) => void;
+}
+
+const doneRuns = (run: Run): DoneRun[] => run.jobs.flatMap((job) => (job.status !== 'converted' ? [] : job.results.flatMap((r) =>
+  (r.status === 'done' ? [{ stem: r.stem, description: job.series.source?.description ?? '', files: r.files, report: r.report }] : []))));
+
+export const mountRun = (area: IntakeArea, python: Python, options: RunOptions, flags: readonly string[] = CONTRACT_FLAGS): void => {
   const button = $<HTMLButtonElement>('run');
   const reprocess = $<HTMLButtonElement>('reprocess');
-  const preview = $<HTMLIFrameElement>('preview');
   let run: Run = startRun([]);
   let epoch = 0;
 
-  const showPreview = (report: Report): void => {
-    preview.srcdoc = report.html; // the iframe is sandboxed with no allow-* tokens (index.html): no script runs in it
-    preview.title = `Report for ${report.stem}`;
-    preview.dataset['stem'] = report.stem;
-    preview.hidden = false;
-    preview.scrollIntoView({ block: 'start' });
-  };
-  const clearPreview = (): void => {
-    preview.hidden = true;
-    preview.removeAttribute('srcdoc');
-    delete preview.dataset['stem'];
-  };
   const outcome = (text: string, kind: OutcomeKind = 'ok'): void => {
     area.log(text);
     area.notify(text, kind);
@@ -54,10 +53,19 @@ export const mountRun = (area: IntakeArea, python: Python, flags: readonly strin
 
   const { download, zipSeries, zipSelection } = bindRunDownloads(area, outcome);
   const showExport = mountSelectionExport(area, ZIP_PREFIX, zipSelection);
-  const actions = { preview: showPreview, download, zip: zipSeries };
+  const actions = { preview: options.onPreview, download, zip: zipSeries };
   // dcm2niix needs no Python, so a run can start while it boots.
   const canProcess = (): boolean => area.phase() === 'ready' && area.selected().length > 0 &&
     (python.state.type === 'booting' || python.state.type === 'ready');
+
+  let published: readonly DoneRun[] = [];
+  const publish = (): void => {
+    const runs = doneRuns(run);
+    if (runs.length === published.length && runs.every((r, i) => r.report === published[i]!.report)) return;
+    published = runs;
+    options.onResults(runs);
+  };
+  const finished = (): void => { if (published.length) options.onFinished(); };
 
   const show = (): void => {
     /** The page is free (no run, no ZIP being written) and the run has settled. */
@@ -67,6 +75,7 @@ export const mountRun = (area: IntakeArea, python: Python, flags: readonly strin
     reprocess.disabled = button.disabled;
     for (const job of run.jobs) area.view()?.progress(job, actions, settled);
     showExport(settled, (selected) => selectionExport<FmriShape>({ selected, run, format: SESSION_FORMAT, reportIndex }));
+    publish();
   };
   const dispatch = (event: RunEvent): void => {
     run = step(run, event);
@@ -82,7 +91,6 @@ export const mountRun = (area: IntakeArea, python: Python, flags: readonly strin
       epoch++;
       run = startRun([]);
       showSavedFiles([], outcome);
-      clearPreview();
     }
     const saved = area.phase() === 'ready' ? area.takeRestored() : null;
     if (saved) {
@@ -90,6 +98,7 @@ export const mountRun = (area: IntakeArea, python: Python, flags: readonly strin
       // Images reopened without any result are only opened: there is no run to show yet.
       const processed = saved.jobs.some((job) => job.status === 'converted' && job.results.some((r) => r.status === 'done' || r.status === 'failed'));
       if (!area.isNifti() || processed) run = { jobs: saved.jobs.map(settle) };
+      if (processed) queueMicrotask(finished);
       showSavedFiles([...saved.remaining], outcome);
     }
     show();
@@ -103,18 +112,19 @@ export const mountRun = (area: IntakeArea, python: Python, flags: readonly strin
     const planned = planRun(previous, refs);
     const reused = isFinished(planned);
     area.view()?.clearJobs();
-    clearPreview();
     run = planned;
     const mine = ++epoch;
     show();
     if (reused) {
-      outcome('The selected series are already processed. Choose Reprocess all to run them again.');
+      outcome('These series are already analyzed. Choose Analyze again to repeat it.');
+      finished();
       return;
     }
-    void area.runExclusive('Processing selected series…', (signal) => {
+    let stopped = false;
+    void area.runExclusive('Analyzing the selected series…', async (signal) => {
       const inputs = { ...driveInputs(mine, signal), accept: () => mine === epoch, allOutputs: true };
-      if (area.isNifti()) return driveNifti<FmriShape>(inputs);
-      return drivePipeline<SeriesNode, FmriShape>({
+      if (area.isNifti()) await driveNifti<FmriShape>(inputs);
+      else await drivePipeline<SeriesNode, FmriShape>({
         ...inputs,
         series: series.filter((s): s is SeriesNode => 'instances' in s),
         label,
@@ -122,7 +132,8 @@ export const mountRun = (area: IntakeArea, python: Python, flags: readonly strin
         runOne: (s, wasm, sig) => runOne(s, flags, wasm, sig),
         log: area.log,
       });
-    }).catch((e: unknown) => outcome(`Processing stopped: ${message(e)}`, 'error'));
+      stopped = signal.aborted;
+    }).then(() => { if (mine === epoch && !stopped) finished(); }).catch((e: unknown) => outcome(`The analysis stopped: ${message(e)}`, 'error'));
   };
   button.addEventListener('click', () => start(run));
   reprocess.addEventListener('click', () => start(startRun([])));

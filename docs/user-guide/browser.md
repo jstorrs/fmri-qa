@@ -5,7 +5,7 @@ single HTML file that converts and analyzes DICOM on the user's own computer.
 Nothing is uploaded, and the page makes no network request once it has loaded.
 It performs the same analysis as the installed commands.
 
-The page can be opened from the website, or the file (about 67 MB) can be saved
+The page can be opened from the website, or the file (about 70 MB) can be saved
 and opened locally. A saved copy works without a network connection, which suits
 a scanner console or a hospital computer on which nothing can be installed.
 Chrome and Firefox are tested. Safari is not.
@@ -19,15 +19,23 @@ Chrome and Firefox are tested. Safari is not.
    NIfTI images (`.nii`, `.nii.gz`) with their JSON sidecars. Open DICOM and
    NIfTI in separate sets. The series are grouped by scanner and date, with
    their TR and TE. Files that are not MR images are listed as skipped.
-3. **Check the series to process** and press **Process**. Each DICOM series is
+3. **Check the series to analyze** and press **Analyze**. Each DICOM series is
    converted with dcm2niix and analyzed. A NIfTI image is analyzed as it is.
    **Cancel** stops a conversion immediately. An analysis that is already
    running completes and keeps its report, and no further series is started.
-   Pressing **Process** again skips the series that are finished. **Reprocess
-   all** discards their results and starts over.
-4. **Review the results.** The result appears in the row of its series, with the
-   SNR and SFNR. The report can be shown on the page, and the image can be opened
-   in a viewer. Under **Files and reports** each file can be downloaded: the
+   Pressing **Analyze** again skips the series that are finished. **Analyze
+   again** discards their results and starts over.
+4. **Look at the results.** The page moves to its results when the analysis
+   ends, and the tabs at the top move between them.
+   - **Inspect** shows one run: the image each measurement was read from, with
+     the region it was read in, the curve behind it, and every value.
+   - **Compare runs** sets the runs side by side, each against the one you pick.
+     For a pair of runs that differ only in flip angle it also splits the noise
+     into a thermal part and an instability, as {doc}`fmri-qa-hilo <analyses/hilo>`
+     does.
+   - **Report** shows each run's report, and prints or saves it.
+
+   **Open** returns to the list of series, where each file can be downloaded: the
    NIfTI, its sidecar, the HTML report, and the numerical results as JSON
    (`<series>.qa.json`). **Zip** saves the files of that series together.
 5. **Download** the checked series as one `.zip`. The original DICOM files, the
@@ -36,10 +44,21 @@ Chrome and Firefox are tested. Safari is not.
    files may contain patient identifiers.
 
 The page can open that `.zip` again and shows the series with their saved results.
-A series that failed shows its reason and can be processed again. A `.zip` saved by
+A series that failed shows its reason and can be analyzed again. A `.zip` saved by
 another version of the page may be refused.
 
-The page reports measurements and applies no pass or fail limits.
+The page reports measurements and applies no pass or fail limits. A stronger tint
+under **Compare runs** marks a larger change, not a worse one.
+
+## Simulated scans
+
+The opening screen can also simulate an FBIRN session with a known fault, such as
+low SNR, drift, ghosting or RF spikes, or with settings of your own. After the
+analysis, **Known answers** sets each measurement against the value that was
+simulated. {doc}`fmri-qa-phantom` describes the settings and what is not modeled.
+
+Everything about a simulated scan is marked **Simulated**, in the page and in the
+report. The files are NIfTI with sidecars. The simulator does not write DICOM.
 
 Series are named as {doc}`fmri-qa-run <run-output>` names them. Patient
 identifiers are omitted from the sidecar and the dates are retained, as under

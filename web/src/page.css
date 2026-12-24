@@ -1,3 +1,72 @@
-/* What this page adds to web-kit's qa-page.css: the report links and reasons. */
-.tree .report-link + .report-link { margin-top: .5rem; }
+/* What this page adds to web-kit's theme and views: the report links, the curves, and Compare runs. */
+.tree .report-link + .report-link { margin-top: 8px; }
 .tree .reason { max-width: 16rem; margin-left: auto; overflow-wrap: anywhere; }
+
+#warnings { display: inline-flex; align-items: center; gap: 8px; border-color: transparent; font-size: 14px; font-weight: 500; }
+#warnings:disabled { opacity: 1; color: var(--mute); cursor: default; }
+#warnings[data-warnings="true"] { color: var(--marginal); font-weight: 600; }
+
+/* A curve: the first line in the accent, the second in another colour and dashed, a reference dashed and quiet. */
+.curves { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.curves figcaption { font-size: 13px; color: var(--mute); }
+.curves svg { display: block; width: 100%; }
+.plot { touch-action: pan-y; }
+.plot.chooses { cursor: crosshair; }
+.plot text { fill: var(--mute); font: 12px var(--mono); }
+.plot .grid { stroke: var(--line); }
+.plot .cursor { stroke: var(--edge); }
+.plot .dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.curves path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.curves circle[data-tone] { fill: var(--accent); }
+.curves [data-tone="second"] { --tone: var(--marginal); }
+.curves path:is([data-tone="second"], [data-tone="trend"]) { stroke: var(--marginal); }
+.curves path[data-tone="second"] { stroke-dasharray: 6 3; }
+.curves path[data-tone="trend"] { stroke-width: 2.5; }
+.curves path[data-tone="reference"] { stroke: var(--mute); stroke-dasharray: 5 4; }
+.curves circle[data-tone="second"] { fill: var(--marginal); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--mute); }
+.key span { display: inline-flex; align-items: center; gap: 8px; }
+.key svg { width: 22px; flex: none; stroke: var(--accent); stroke-width: 2; }
+.key circle { fill: var(--accent); stroke: none; }
+.key [data-tone="second"] svg, .key [data-tone="trend"] svg { stroke: var(--marginal); }
+.key [data-tone="second"] line, .key [data-tone="reference"] line { stroke-dasharray: 5 3; }
+.key [data-tone="second"] circle { fill: var(--marginal); }
+.key [data-tone="reference"] svg { stroke: var(--mute); }
+.readout { min-height: 20px; font-size: 13px; color: var(--mute); }
+
+/* Inspect */
+#inspect .reading-row { flex-direction: row; align-items: baseline; justify-content: space-between; min-height: 56px; padding: 14px 16px; }
+#inspect .reading-row .mono { font-size: 18px; white-space: nowrap; }
+#inspect .reading-row small { font-size: 12px; }
+#inspect .notes { padding: 16px; font-size: 13px; color: var(--mute); overflow-wrap: anywhere; }
+#inspect .doubt { margin-top: 10px; color: var(--marginal); }
+
+/* Compare runs */
+.compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 32px; align-items: start; padding: 28px 24px; }
+.compare > section h2 { font-size: 26px; }
+.compare aside h2 { font-size: 18px; }
+.compare aside > section { gap: 14px; }
+.comparison { width: 100%; border-collapse: separate; border-spacing: 4px; margin: -4px; }
+.comparison th { text-align: left; font-weight: 600; }
+.comparison thead th { min-width: 130px; vertical-align: bottom; }
+.comparison thead button { width: 100%; padding: 8px 12px; border-radius: 3px; text-align: left; line-height: 1.35; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.comparison thead small { font-size: 12px; font-weight: 400; }
+.comparison thead button[aria-pressed="true"] { border-color: var(--accent); background: var(--raise); }
+.comparison tbody th { padding-right: 12px; }
+.comparison tbody th small { font-size: 12px; font-weight: 400; }
+.cell { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 12px; border: 1px solid transparent; border-radius: 3px; background: color-mix(in srgb, var(--accent) var(--change, 0%), var(--cell)); }
+.cell .mono { font-size: 16px; font-weight: 500; }
+.cell small { color: var(--ink); font-size: 12px; white-space: nowrap; }
+.split { display: flex; gap: 2px; height: 14px; margin: 5px 0; }
+.thermal { background: var(--zone-best); }
+.instability { background: var(--accent); }
+.key i { width: 14px; height: 14px; }
+
+/* Simulate */
+#simulator .volume { flex: 1 1 14rem; display: flex; align-items: center; gap: 10px; }
+#simulator .volume input { flex: 1; min-width: 6rem; padding: 0; border: 0; }
+#simulator .image { width: min(100%, 48vh); }
+#spiked:empty { display: none; }
+
+@media (max-width: 1150px) { .compare { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .compare { padding: 16px 12px; } }

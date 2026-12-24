@@ -12,6 +12,7 @@ import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { hooksSource, launch, selectedBrowsers } from '@mr-qa/web-kit/e2e/browsers.mjs';
+import { backToOpen, showView } from './views.mjs';
 import { assertClose, files, unzip } from '@mr-qa/web-kit/e2e/check.mjs';
 
 const WEB = fileURLToPath(new URL('../', import.meta.url));
@@ -61,7 +62,7 @@ for (const name of selectedBrowsers()) {
           text: el.textContent,
         }));
       });
-    /** Process every series of the open set and wait for the run to end. */
+    /** Analyze every series of the open set and wait for the run to end. */
     const processAll = async () => {
       // A click is aimed at where the button is, and the startup notes above can move it. Once booted the page holds still.
       await page.waitFor(() => document.body.dataset.python !== 'booting', undefined, BOOT_TIMEOUT_MS);
@@ -71,6 +72,7 @@ for (const name of selectedBrowsers()) {
       // The stage is filled in as the click lands, so a missed click fails here rather than as an empty table.
       await page.waitFor(() => document.querySelectorAll('#tree .stage[data-job]').length > 0, undefined, 10_000);
       await page.waitFor(() => document.body.dataset.state === 'ready', undefined, BOOT_TIMEOUT_MS + 120_000);
+      if (await page.evaluate(() => document.querySelectorAll('#tree .report-link').length > 0)) await backToOpen(page);
       return results();
     };
     const runStudy = async (dir, instances) => {
@@ -161,6 +163,8 @@ for (const name of selectedBrowsers()) {
       });
       assert.deepEqual(frame, { hidden: false, sandbox: '', tokens: 0, stem: want.stem, srcdoc: html.length });
 
+      await showView(page, 'open');
+
       // The row's ZIP: its folder, with the single downloads' bytes.
       const one = await zipDownload(button(want.stem, 'zip'));
       assert.equal(one.name, `${want.stem}.zip`);
@@ -182,12 +186,14 @@ for (const name of selectedBrowsers()) {
       study = { zip: all, saved };
     });
 
-    test('Process leaves finished series alone, and Reprocess all runs them again', { timeout: 120_000 }, async () => {
+    test('Analyze leaves finished series alone, and Analyze again runs them again', { timeout: 120_000 }, async () => {
       await page.click('#run');
-      assert.match(await page.evaluate(() => document.getElementById('outcome').textContent), /already processed/);
+      assert.match(await page.evaluate(() => document.getElementById('outcome').textContent), /already analyzed/);
+      await backToOpen(page);
       await page.click('#reprocess');
       await page.waitFor(() => document.body.dataset.state === 'working', undefined, 10_000);
       await page.waitFor(() => document.body.dataset.state === 'ready', undefined, 120_000);
+      await backToOpen(page);
       assert.deepEqual((await results()).map((r) => [r.stem, r.status]), [[want.stem, 'done']]);
     });
 
@@ -196,6 +202,7 @@ for (const name of selectedBrowsers()) {
       const file = path.join(scratch, study.zip.name);
       fs.writeFileSync(file, study.zip.bytes);
       await open([file], 36);
+      await backToOpen(page);
       await page.waitFor(() => document.querySelectorAll('#tree .result').length > 0, undefined, 10_000);
       const [row] = await results();
       assert.deepEqual([row.stem, row.status], [want.stem, 'done']);

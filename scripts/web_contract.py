@@ -6,7 +6,7 @@ source. It also returns the package versions, for the page to show; they are lef
 out of this file because they change with every release and would make it
 non-deterministic.
 
-The simulator page is built from `phantom.json` beside it: the form's defaults,
+The simulator is built from `phantom.json` beside it: the form's defaults,
 limits and presets, from `fmriqa_phantom.page.form()`.
 
 `packages/fmri-qa-web/tests/test_contract.py` fails when a committed file drifts
@@ -28,7 +28,7 @@ PHANTOM = OUTPUT.with_name("phantom.json")
 
 
 def phantom() -> str:
-    """Return the simulator page's form as its file's exact text."""
+    """Return the simulator's form as its file's exact text."""
     return json.dumps(form(), sort_keys=True, indent=2) + "\n"
 
 

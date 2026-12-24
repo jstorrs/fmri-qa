@@ -2,55 +2,66 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; img-src data: blob:; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; img-src data: blob:; font-src data:; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>fMRI phantom QA</title>
 </head>
 <body data-python="booting" data-state="empty">
-<h1>fMRI phantom QA</h1>
-<header>
-<p class="intro">Measure the stability of phantom fMRI scans from DICOM or NIfTI files. Everything runs locally in this page. Nothing is uploaded.</p>
+<header id="app-header">
+  <div><h1 id="app-title">fMRI phantom QA</h1><div id="app-context">Stability over a time series</div></div>
+  <nav id="app-views" aria-label="Views"></nav>
+  <span class="spacer"></span>
+  <span id="simulated" class="simulated" hidden>Simulated</span>
+  <button type="button" id="warnings" class="verdict" hidden></button>
+</header>
 <section id="startup" aria-label="Analysis tools">
-<p id="python-status" role="status">Unpacking the analysis tools…</p>
+<div class="row"><span id="python-status" role="status">Unpacking the analysis tools…</span>
 <progress id="python-progress" max="6" value="0" aria-label="Startup stages completed"></progress>
-<p id="python-help" class="muted">You can open scans and convert DICOM files during setup.</p>
+<span id="python-help">You can open scans and convert DICOM files during setup.</span></div>
 <pre id="python-error"></pre>
 <details id="startup-details"><summary>Startup details</summary>
 <ol id="python-stages"></ol>
 <pre id="python-contract"></pre>
 </details>
 </section>
-</header>
 
 <main id="workflow" hidden>
 <div role="status" id="status" class="sr-only"></div>
-<progress id="progress" hidden></progress>
-<p><span id="progress-text"></span> <button type="button" id="cancel" hidden>Cancel</button></p>
-<p id="outcome" role="status"></p>
-<section id="intake-screen" class="screen" aria-labelledby="intake-heading">
-<h2 id="intake-heading" tabindex="-1">Open your scans</h2>
-<p>Choose DICOM series to process, or existing NIfTI files with their matching JSON sidecars. Folders and .zip archives are supported.</p>
-<div class="pick">
+<div id="activity">
+  <progress id="progress" hidden></progress>
+  <p class="row"><span id="progress-text"></span> <button type="button" id="cancel" class="small" hidden>Cancel</button></p>
+  <p id="outcome" role="status"></p>
+</div>
+<div id="open" class="page stack">
+<section id="intake-screen" class="stack" aria-labelledby="intake-heading">
+<div id="open-panel">
+  <div id="drop"><h2 id="intake-heading" tabindex="-1">Drop phantom scans anywhere</h2>
+  <p>DICOM, or NIfTI with JSON sidecars, as files, a folder or a ZIP. Nothing leaves this computer.</p></div>
   <button type="button" data-action="open-folder" disabled>Open folder</button>
   <button type="button" data-action="open-files" class="primary" disabled>Open files</button>
 </div>
 <input type="file" id="open-folder" webkitdirectory hidden>
 <input type="file" id="open-files" multiple hidden>
-<div id="drop">Drop DICOM or NIfTI files, folders or .zip archives here</div>
+<section id="simulate-panel" class="panel stack" aria-labelledby="simulate-heading">
+  <div><h2 id="simulate-heading">Or simulate a scan</h2>
+  <p class="muted">See what a fault looks like, and check the analysis against known answers.</p></div>
+  <div id="simulate-tiles"></div>
+</section>
 <p id="counts" role="status" tabindex="-1"></p>
 <div id="tree-host"></div>
 <div id="skipped-host"></div>
-<p id="summary"></p>
-<p class="pick">
+<div class="row" id="run-row">
   <button type="button" id="select-all">Select all</button>
   <button type="button" id="select-none">Select none</button>
-  <button type="button" id="run" class="primary" disabled>Process</button>
-  <button type="button" id="reprocess" hidden disabled title="Discard previous results and start over for all series checked under Use">Reprocess all</button>
-</p>
-<section id="download" aria-labelledby="download-heading" hidden>
-  <h2 id="download-heading">Download</h2>
-  <p>Includes available files for series checked under Use. You can save original images before processing.</p>
+  <span id="summary" class="muted"></span>
+  <span class="spacer"></span>
+  <button type="button" id="reprocess" hidden disabled title="Discard previous results and start over for all series checked under Use">Analyze again</button>
+  <button type="button" id="run" class="primary" disabled>Analyze</button>
+</div>
+<section id="download" class="panel stack" aria-labelledby="download-heading" hidden>
+  <div><h2 id="download-heading">Download</h2>
+  <p class="muted">Includes available files for series checked under Use. You can save original images before analyzing.</p></div>
   <fieldset id="zip-options">
     <legend class="sr-only">Include in ZIP</legend>
     <label><input id="zip-dicom" type="checkbox" checked> DICOM<small>Original files</small></label>
@@ -59,21 +70,28 @@
     <label><input id="zip-reports" type="checkbox" checked> Reports<small>HTML pages</small></label>
   </fieldset>
   <p id="zip-warning">Original DICOM files may contain patient identifiers. Check before sharing.</p>
-  <p class="pick">
+  <div class="row">
     <label for="zip-name">ZIP filename</label>
     <input id="zip-name" type="text" autocomplete="off" spellcheck="false">
     <button type="button" id="download-all" class="primary" aria-disabled="true">Download ZIP</button>
-  </p>
+  </div>
   <div id="zip-size" role="status"></div>
 </section>
 </section>
-<!-- A report is shown inert: an empty sandbox allows no script and gives it no origin. -->
-<iframe id="preview" sandbox="" title="Report preview" hidden></iframe>
-<section id="saved-files" hidden aria-labelledby="saved-heading">
+<section id="saved-files" class="panel stack" hidden aria-labelledby="saved-heading">
   <h2 id="saved-heading">Other saved files</h2>
   <p>These files have no matching image, JSON record or report in this export. They remain separate from current results.</p>
-  <div class="pick"></div>
+  <div class="pick row"></div>
 </section>
+</div>
+<div id="simulator" hidden></div>
+<div id="known" class="page stack" hidden></div>
+<div id="inspect" hidden></div>
+<div id="compare" hidden></div>
+<div id="report" hidden>
+<!-- A report is shown inert: an empty sandbox allows no script and gives it no origin. -->
+<iframe id="preview" sandbox="" title="Report preview" hidden></iframe>
+</div>
 <details id="log" hidden><summary>Messages</summary><ul id="log-list"></ul></details>
 </main>
 <footer>
