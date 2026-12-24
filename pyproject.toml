@@ -24,11 +24,11 @@
 members = ["packages/*"]
 
 [tool.uv.sources]
-mr-qa-web-build = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.2.0/mr_qa_web_build-0.2.0-py3-none-any.whl" }
+mr-qa-web-build = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.3.0/mr_qa_web_build-0.3.0-py3-none-any.whl" }
 
 [dependency-groups]
 # The browser page's build tooling, shared with acr-mr-qa. CI's Pages job installs it alone.
-web-build = ["mr-qa-web-build==0.2.0"]
+web-build = ["mr-qa-web-build==0.3.0"]
 dev = [
     { include-group = "web-build" },
     "hypothesis>=6.100",
@@ -87,6 +87,12 @@ bundle = [
 # Sync the dev group by default; notebooks, docs and bundle stay opt-in.
 [tool.uv]
 default-groups = ["dev"]
+# The native dcm2niix must be the same release as the page's WebAssembly build
+# (`@niivue/dcm2niix` in web/package.json), so the e2e tests can require the
+# page's NIfTI bytes and sidecar values to match the native import. Move both
+# together. This pins the development environment only; the requirement in
+# mr-qa-scan-kit stays a floor.
+constraint-dependencies = ["dcm2niix==1.0.20260724"]
 
 [tool.ruff]
 line-length = 88

@@ -89,7 +89,8 @@ class SmoothnessResult(ArrayValue):
         `displacement` so the model shares the empirical PSF's units.
         """
         sigma = self.fwhm_axis(axis) / SIGMA_TO_FWHM
-        return np.exp(-0.5 * (np.asarray(x, dtype=float) / sigma) ** 2)
+        profile: FloatArray = np.exp(-0.5 * (np.asarray(x, dtype=float) / sigma) ** 2)
+        return profile
 
     # -- combined (AFNI ccomb) ---------------------------------------------- #
     @property

@@ -183,7 +183,8 @@ make test                 # uv run pytest      — see testing.md
 
 Or run `make all` (= `lint typecheck pyright test`). `make check` is the gate. It runs the
 same steps with `ruff format --check` instead of a rewrite, plus a coverage floor, a `cmp`
-that each package's shipped `LICENSE` matches the root one, and a `make docs` build into
+that each package's shipped `LICENSE` matches the root one, a check that every
+pin of a shared package agrees (`make pins`), and a `make docs` build into
 `build/site`. The site's figures are rendered by running the pipeline, so a clean `-W`
 build (warnings are errors) checks that the docs still describe the package. The Sphinx
 stack is an opt-in group (`make sync-docs`). CI runs `make check` verbatim.

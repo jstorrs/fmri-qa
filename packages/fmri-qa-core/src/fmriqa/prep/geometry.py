@@ -206,7 +206,8 @@ def _roi_indexes(roi_center: IntArray, n: int) -> tuple[slice, slice]:
 
 def _image_center(shape: tuple[int, ...]) -> IntArray:
     """Return the geometric center (row, col) of an image, in array order."""
-    return np.array(shape[:2]) // 2
+    center: IntArray = np.array(shape[:2]) // 2
+    return center
 
 
 def _clamp_center(center: IntArray, n: int, shape: tuple[int, ...]) -> IntArray:
