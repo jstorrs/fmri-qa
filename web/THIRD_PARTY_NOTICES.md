@@ -7014,11 +7014,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## mr-qa-scan-kit 0.5.0
+## mr-qa-scan-kit 0.6.0
 Licence: MIT (License-Expression)
-Source: the licence files in mr_qa_scan_kit-0.5.0-py3-none-any.whl
+Source: the licence files in mr_qa_scan_kit-0.6.0-py3-none-any.whl
 
-### mr_qa_scan_kit-0.5.0.dist-info/licenses/LICENSE
+### mr_qa_scan_kit-0.6.0.dist-info/licenses/LICENSE
 
 MIT License
 

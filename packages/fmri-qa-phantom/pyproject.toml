@@ -31,7 +31,7 @@ dependencies = [
     # The analytic shapes and k-space sampling shared with acr-mr-qa.
     "mr-qa-phantom-kit==0.3.0",
     # Error base class and atomic writes.
-    "mr-qa-scan-kit[marks]==0.5.0",
+    "mr-qa-scan-kit[marks]==0.6.0",
 ]
 
 [project.scripts]
@@ -39,7 +39,7 @@ fmri-qa-phantom = "fmriqa_phantom.cli:main"
 
 [tool.uv.sources]
 mr-qa-phantom-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.3.0/mr_qa_phantom_kit-0.3.0-py3-none-any.whl" }
-mr-qa-scan-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.5.0/mr_qa_scan_kit-0.5.0-py3-none-any.whl" }
+mr-qa-scan-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.6.0/mr_qa_scan_kit-0.6.0-py3-none-any.whl" }
 
 [build-system]
 requires = ["hatchling"]

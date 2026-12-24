@@ -33,7 +33,7 @@ dependencies = [
     # DICOM import, shared with acr-mr-qa. The `convert` extra brings the dcm2niix
     # binary: `fmri-qa-import` must never be installed and still not run. A site
     # with its own dcm2niix names it with `--dcm2niix`.
-    "mr-qa-scan-kit[convert]==0.5.0",
+    "mr-qa-scan-kit[convert]==0.6.0",
 ]
 
 # The entry points name `fmriqa_cli`. It reaches core only through the lazy
@@ -48,7 +48,7 @@ fmri-qa-report = "fmriqa_cli:report_main"
 fmri-qa-core = { workspace = true }
 fmri-qa-io = { workspace = true }
 fmri-qa-report = { workspace = true }
-mr-qa-scan-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.5.0/mr_qa_scan_kit-0.5.0-py3-none-any.whl" }
+mr-qa-scan-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.6.0/mr_qa_scan_kit-0.6.0-py3-none-any.whl" }
 
 [build-system]
 requires = ["hatchling"]

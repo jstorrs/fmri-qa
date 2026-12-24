@@ -25,11 +25,11 @@ $ fmri-qa session/*.nii.gz
 $ fmri-qa-hilo session/fbirn_flip77.nii.gz session/fbirn_flip10.nii.gz
 ```
 
-Every image has a mark burned into it, so that it cannot pass for a scan: a
-checkerboard frame two pixels wide and an AprilTag in each corner. The analysis
+Every image has a mark burned into it, so that it cannot pass for a scan: an
+AprilTag, 10 pixels wide, in the top left and bottom right corners. The analysis
 finds the mark in the pixels, leaves it out of every measurement and calls the
 scan simulated, even without its sidecar. A phantom that is larger than about
-190 mm, or that moves far, runs under the mark.
+210 mm, or that moves far, runs under the mark.
 
 Each scan has a `.json` sidecar that names the manufacturer as `Synthetic`, and
 a report on it says first that the images are not from a scanner.
