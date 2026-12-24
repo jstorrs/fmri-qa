@@ -31,7 +31,7 @@ members = [
 bundle = [{ name = "pyinstaller", specifier = ">=6.11" }]
 dev = [
     { name = "hypothesis", specifier = ">=6.100" },
-    { name = "mr-qa-web-build", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.1.0/mr_qa_web_build-0.1.0-py3-none-any.whl" },
+    { name = "mr-qa-web-build", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.2.0/mr_qa_web_build-0.2.0-py3-none-any.whl" },
     { name = "mypy", specifier = ">=1.18" },
     { name = "packaging", specifier = ">=25" },
     { name = "pre-commit", specifier = ">=4" },
@@ -60,7 +60,7 @@ notebooks = [
     { name = "pydicom", specifier = ">=3.0.1" },
     { name = "scikit-fem", specifier = ">=12.0.2" },
 ]
-web-build = [{ name = "mr-qa-web-build", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.1.0/mr_qa_web_build-0.1.0-py3-none-any.whl" }]
+web-build = [{ name = "mr-qa-web-build", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.2.0/mr_qa_web_build-0.2.0-py3-none-any.whl" }]
 
 [[package]]
 name = "accessible-pygments"
@@ -867,7 +867,7 @@ requires-dist = [
     { name = "fmri-qa-core", editable = "packages/fmri-qa-core" },
     { name = "fmri-qa-io", editable = "packages/fmri-qa-io" },
     { name = "fmri-qa-report", editable = "packages/fmri-qa-report" },
-    { name = "mr-qa-scan-kit", extras = ["convert"], url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" },
+    { name = "mr-qa-scan-kit", extras = ["convert"], url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.3.0/mr_qa_scan_kit-0.3.0-py3-none-any.whl" },
 ]
 
 [[package]]
@@ -884,8 +884,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "mr-qa-phantom-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.2.0/mr_qa_phantom_kit-0.2.0-py3-none-any.whl" },
-    { name = "mr-qa-scan-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" },
+    { name = "mr-qa-phantom-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.3.0/mr_qa_phantom_kit-0.3.0-py3-none-any.whl" },
+    { name = "mr-qa-scan-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.3.0/mr_qa_scan_kit-0.3.0-py3-none-any.whl" },
     { name = "numpy", specifier = ">=2.3.4" },
     { name = "scikit-image", specifier = ">=0.25.2" },
     { name = "scipy", specifier = ">=1.16.2" },
@@ -906,7 +906,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fmri-qa-core", editable = "packages/fmri-qa-core" },
-    { name = "mr-qa-scan-kit", extras = ["nifti"], url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" },
+    { name = "mr-qa-scan-kit", extras = ["nifti"], url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.3.0/mr_qa_scan_kit-0.3.0-py3-none-any.whl" },
     { name = "netcdf4", marker = "sys_platform != 'emscripten'", specifier = ">=1.7" },
     { name = "nibabel", specifier = ">=5.3.2" },
     { name = "numpy", specifier = ">=2.3.4" },
@@ -930,7 +930,7 @@ requires-dist = [
     { name = "fmri-qa-core", editable = "packages/fmri-qa-core" },
     { name = "fmri-qa-io", editable = "packages/fmri-qa-io" },
     { name = "fmri-qa-report", editable = "packages/fmri-qa-report" },
-    { name = "mr-qa-scan-kit", extras = ["convert"], url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" },
+    { name = "mr-qa-scan-kit", extras = ["convert"], url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.3.0/mr_qa_scan_kit-0.3.0-py3-none-any.whl" },
 ]
 
 [[package]]
@@ -946,8 +946,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "mr-qa-phantom-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.2.0/mr_qa_phantom_kit-0.2.0-py3-none-any.whl" },
-    { name = "mr-qa-scan-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" },
+    { name = "mr-qa-phantom-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.3.0/mr_qa_phantom_kit-0.3.0-py3-none-any.whl" },
+    { name = "mr-qa-scan-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.3.0/mr_qa_scan_kit-0.3.0-py3-none-any.whl" },
     { name = "nibabel", specifier = ">=5.3.2" },
     { name = "numpy", specifier = ">=2.3.4" },
 ]
@@ -969,7 +969,7 @@ requires-dist = [
     { name = "cycler", specifier = ">=0.10" },
     { name = "fmri-qa-core", editable = "packages/fmri-qa-core" },
     { name = "matplotlib", specifier = ">=3.10.7" },
-    { name = "mr-qa-report-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.1.0/mr_qa_report_kit-0.1.0-py3-none-any.whl" },
+    { name = "mr-qa-report-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.2.0/mr_qa_report_kit-0.2.0-py3-none-any.whl" },
     { name = "numpy", specifier = ">=2.3.4" },
 ]
 
@@ -989,7 +989,7 @@ requires-dist = [
     { name = "fmri-qa-core", editable = "packages/fmri-qa-core" },
     { name = "fmri-qa-io", editable = "packages/fmri-qa-io" },
     { name = "fmri-qa-report", editable = "packages/fmri-qa-report" },
-    { name = "mr-qa-scan-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" },
+    { name = "mr-qa-scan-kit", url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.3.0/mr_qa_scan_kit-0.3.0-py3-none-any.whl" },
 ]
 
 [[package]]
@@ -2025,14 +2025,14 @@ wheels = [
 
 [[package]]
 name = "mr-qa-phantom-kit"
-version = "0.2.0"
-source = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.2.0/mr_qa_phantom_kit-0.2.0-py3-none-any.whl" }
+version = "0.3.0"
+source = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.3.0/mr_qa_phantom_kit-0.3.0-py3-none-any.whl" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },
 ]
 wheels = [
-    { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.2.0/mr_qa_phantom_kit-0.2.0-py3-none-any.whl", hash = "sha256:2a20cd608a7ed5d414da26cbf8bd7a0a3f631ade35061973416e8aa0350c1258" },
+    { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.3.0/mr_qa_phantom_kit-0.3.0-py3-none-any.whl", hash = "sha256:bf1fde52dc833b3165f782dd417baf510ed37f1b6d63ecd80da38b8648e269db" },
 ]
 
 [package.metadata]
@@ -2043,18 +2043,18 @@ requires-dist = [
 
 [[package]]
 name = "mr-qa-report-kit"
-version = "0.1.0"
-source = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.1.0/mr_qa_report_kit-0.1.0-py3-none-any.whl" }
+version = "0.2.0"
+source = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.2.0/mr_qa_report_kit-0.2.0-py3-none-any.whl" }
 wheels = [
-    { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.1.0/mr_qa_report_kit-0.1.0-py3-none-any.whl", hash = "sha256:054cc46e6b34da417e4e1c45057b09fc434cc9d5f8585d30e8f038a733ff05e0" },
+    { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-report-kit-0.2.0/mr_qa_report_kit-0.2.0-py3-none-any.whl", hash = "sha256:4f42ff03b6272390409ba726d74a31deee432c626dd0f2e70f29b7b6a06f731e" },
 ]
 
 [[package]]
 name = "mr-qa-scan-kit"
-version = "0.2.0"
-source = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" }
+version = "0.3.0"
+source = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.3.0/mr_qa_scan_kit-0.3.0-py3-none-any.whl" }
 wheels = [
-    { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl", hash = "sha256:8a2d4622aeb23749b636caad2d3b3a2ee183d74ede5b233b4fc27c8ce76c60dd" },
+    { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.3.0/mr_qa_scan_kit-0.3.0-py3-none-any.whl", hash = "sha256:2940349b8fdcc90ea163ebe120a0999eb6ff12494c83c286932c5320bf695697" },
 ]
 
 [package.optional-dependencies]
@@ -2076,13 +2076,13 @@ provides-extras = ["convert", "nifti"]
 
 [[package]]
 name = "mr-qa-web-build"
-version = "0.1.0"
-source = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.1.0/mr_qa_web_build-0.1.0-py3-none-any.whl" }
+version = "0.2.0"
+source = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.2.0/mr_qa_web_build-0.2.0-py3-none-any.whl" }
 dependencies = [
     { name = "packaging" },
 ]
 wheels = [
-    { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.1.0/mr_qa_web_build-0.1.0-py3-none-any.whl", hash = "sha256:fe189dbc4d09fa62fd054886c623c405ff408eb03f22a6a3db9dbba5748af6bd" },
+    { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-web-build-0.2.0/mr_qa_web_build-0.2.0-py3-none-any.whl", hash = "sha256:f5a81b2852d47336b3aff002c3426232e2b45f15cf44cb47869e03c049581a31" },
 ]
 
 [package.metadata]

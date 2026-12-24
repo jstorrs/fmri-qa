@@ -10,12 +10,13 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from mrqa_scan_kit.diagnostics import attributed_warnings
+
 import fmriqa as q
 import fmriqa_io
 
 from .arguments import (
     PrintVersion,
-    attributed_warnings,
     nonnegative_float,
     nonnegative_int,
 )
@@ -64,7 +65,7 @@ def hilo_main(argv: Sequence[str] | None = None) -> int:
     lo_name = Path(args.low).name
     res: q.HiLoResult | None = None
     # The pair is analyzed together, so a warning belongs to both scans. Naming
-    # them still makes the line actionable (see `print_warnings`).
+    # them still makes the line actionable (see `attributed_warnings`).
     with attributed_warnings(f"{hi_name} + {lo_name}"):
         try:
             high = fmriqa_io.load_scan(args.high)

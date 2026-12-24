@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { zipSync } from 'fflate';
 import { hooksSource, launch, selectedBrowsers } from '@mr-qa/web-kit/e2e/browsers.mjs';
+import { files } from '@mr-qa/web-kit/e2e/check.mjs';
 
 const WEB = fileURLToPath(new URL('../', import.meta.url));
 const ROOT = path.resolve(WEB, '..');
@@ -27,12 +28,6 @@ const BOOT_TIMEOUT_MS = 180_000;
 // NIfTI-1 datatype codes that are integers: uint8 2, int16 4, int32 8, int8 256, uint16 512, uint32 768, int64 1024, uint64 1280.
 const INTEGER_DATATYPES = new Set([2, 4, 8, 256, 512, 768, 1024, 1280]);
 
-const files = (dir) =>
-  fs
-    .readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((e) => e.isFile())
-    .map((e) => path.join(e.parentPath, e.name))
-    .sort();
 const qaFiles = files(QA);
 assert.equal(qaFiles.length, 36, 'dicom-qa should hold 36 files');
 const twoFiles = files(TWO); // 8 .dcm files and generate.py, which is not DICOM

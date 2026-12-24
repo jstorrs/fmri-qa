@@ -10,6 +10,7 @@ from pathlib import Path
 import nibabel as nib
 import numpy as np
 import numpy.typing as npt
+from mrqa_phantom_kit.files import stored
 from mrqa_scan_kit.rename import atomic_file
 from mrqa_scan_kit.versions import installed_version
 
@@ -114,13 +115,13 @@ def _sidecar(protocol: Protocol, index: int, field_t: float) -> dict[str, object
     }
 
 
-def _nifti(protocol: Protocol, stored: npt.NDArray[np.uint16]) -> bytes:
+def _nifti(protocol: Protocol, images: npt.NDArray[np.uint16]) -> bytes:
     """Encode a run as gzipped NIfTI."""
     pixel, spacing = protocol.pixel_mm, protocol.spacing_mm
     affine = np.diag([pixel, pixel, spacing, 1.0])
     affine[:2, 3] = -(protocol.matrix // 2) * pixel
     affine[2, 3] = protocol.slice_centers_mm()[0]
-    image = nib.Nifti1Image(stored, affine)
+    image = nib.Nifti1Image(images, affine)
     image.header.set_zooms((pixel, pixel, spacing, protocol.tr_ms / 1000))
     image.header.set_xyzt_units("mm", "sec")
     # mtime=0, so the same settings give the same bytes. The images are mostly
@@ -189,12 +190,11 @@ def simulate_session(
             seed=settings.seed,
             on_volume=on_volume,
         )
-        limit = np.iinfo(np.uint16).max
-        stored = np.clip(np.rint(series), 0, limit).astype(np.uint16)
+        images = stored(series)
         yield SimulatedRun(
             stem=_stem(protocol, run),
-            images=stored,
-            nifti=_nifti(protocol, stored),
+            images=images,
+            nifti=_nifti(protocol, images),
             sidecar=_json(_sidecar(protocol, index, settings.field_t)),
         )
 

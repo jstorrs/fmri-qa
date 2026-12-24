@@ -1,17 +1,12 @@
-"""Argument types and diagnostics all three commands share.
+"""Argument types the commands share, and their `--version`.
 
 The `argparse` `type=` callables that reject an out-of-range value at parse
 time, so a bad flag is a usage error with a clear message and not a traceback
-deep in the pipeline. Also the warning reprinter that all three commands route
-their captured warnings through, and the shared `--version` action.
+deep in the pipeline.
 """
 
 import argparse
 import math
-import sys
-import warnings
-from collections.abc import Iterable, Iterator
-from contextlib import contextmanager
 
 import fmriqa as q
 
@@ -66,31 +61,3 @@ def nonnegative_int(value: str) -> int:
             "expected an integer greater than or equal to 0"
         )
     return parsed
-
-
-def print_warnings(caught: Iterable[warnings.WarningMessage], subject: str) -> None:
-    """Reprint captured warnings on stderr, named for what was being analyzed.
-
-    Python's default formatter names the source line and category, which for
-    this package's warnings is the console-script frame, and says nothing about
-    the data. In a batch, an operator needs the scan that provoked the warning.
-    So warnings are captured around each scan's analysis and reprinted with the
-    scan's name on stderr, where the table's diagnostics go.
-    """
-    for entry in caught:
-        print(f"{subject}: warning: {entry.message}", file=sys.stderr)
-
-
-@contextmanager
-def attributed_warnings(subject: str) -> Iterator[None]:
-    """Capture warnings raised in the block and reprint them naming `subject`.
-
-    The reprint happens on every exit, so a block that fails still reports the
-    warnings it raised. A handler inside the block prints its own error first.
-    """
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        try:
-            yield
-        finally:
-            print_warnings(caught, subject)

@@ -52,7 +52,7 @@ def test_undeterminable_clipping_survives_the_archive(tmp_path) -> None:
         ("SliceThickness", [3.0], "slice_thickness"),
         ("MagneticFieldStrength", float("nan"), "field_strength"),
         ("Manufacturer", {"name": "Acme"}, "manufacturer"),
-        ("SeriesDescription", ["qa"], "series"),
+        ("SeriesDescription", {"text": "QA"}, "series"),
     ],
 )
 def test_a_malformed_sidecar_field_reads_back_as_unknown(

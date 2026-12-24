@@ -11,6 +11,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from mrqa_scan_kit.diagnostics import attributed_warnings
 from mrqa_scan_kit.documents import document_text
 from mrqa_scan_kit.path_arguments import expand_globs
 
@@ -24,7 +25,6 @@ from fmriqa.analysis.record import (
 
 from .arguments import (
     PrintVersion,
-    attributed_warnings,
     nonempty,
     nonnegative_float,
     positive_int,

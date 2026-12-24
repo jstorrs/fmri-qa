@@ -142,14 +142,14 @@ web-e2e: web
 	npm --prefix web run e2e
 
 # The GitHub Pages site, as CI's `pages` job publishes it from main: the
-# documentation at the root and the browser pages under app/
-# (scripts/pages_site.py). The link check runs again over the whole, so the
+# documentation at the root and the browser pages under app/.
+# The link check runs again over the whole, so the
 # landing page under app/ is checked too.
 PAGES := build/pages
 
 pages: docs web
 	rm -rf $(PAGES)
-	uv run python scripts/pages_site.py $(SITE) web/dist $(PAGES)
+	uv run python -m mrqa_web_build site $(SITE) $(PAGES)
 	uv run python -m mrqa_web_build links $(PAGES)
 
 # CI-style gate: check each package ships the right LICENSE, then fail on any

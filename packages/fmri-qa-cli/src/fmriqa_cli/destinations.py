@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TextIO
 
-from mrqa_scan_kit.path_arguments import same_file
+from mrqa_scan_kit.path_arguments import same_file, shared_outputs
 from mrqa_scan_kit.paths import nifti_stem, sidecar_path
 
 import fmriqa as q
@@ -42,7 +42,7 @@ def analysis_destinations(base: str, paths: Sequence[str]) -> list[tuple[str, Pa
 
     An input named twice keeps both pairs. Collapsing them would silently
     forgive `fmri-qa a.nii.gz a.nii.gz --analysis-file out/`, which
-    `analysis_collisions` below must refuse.
+    `report_destination_problems` below must refuse.
     """
     batch = len(paths) > 1
     if batch or Path(base).is_dir():
@@ -69,23 +69,6 @@ def overwritten_inputs(
     return [(dest, src) for dest in dests for src in inputs if same_file(dest, src)]
 
 
-def analysis_collisions(
-    destinations: Sequence[tuple[str, Path]],
-) -> dict[Path, list[str]]:
-    """Return destinations that more than one input scan would be written to.
-
-    A batch names each analysis file by the scan's stem, so inputs in different
-    directories with the same file name (`sub-01/qa.nii.gz`, `sub-02/qa.nii.gz`)
-    collide. Writing them in turn would leave one file holding the last analysis
-    and silently drop the rest. `main` checks this up front and refuses instead
-    of analyzing work it can't keep.
-    """
-    by_dest: dict[Path, list[str]] = {}
-    for path, dest in destinations:
-        by_dest.setdefault(dest, []).append(path)
-    return {dest: srcs for dest, srcs in by_dest.items() if len(srcs) > 1}
-
-
 def report_destination_problems(destinations: Sequence[tuple[str, Path]]) -> bool:
     """Print every `--analysis-file` destination problem; return True to stop the run.
 
@@ -103,10 +86,10 @@ def report_destination_problems(destinations: Sequence[tuple[str, Path]]) -> boo
         stop = True
     if stop:  # a destination that eats an input is fatal on its own
         return True
-    collisions = analysis_collisions(destinations)
-    for destination, sources in sorted(collisions.items()):
+    collisions = shared_outputs((str(dest), path) for path, dest in destinations)
+    for output, sources in sorted(collisions.items()):
         print(
-            f"ERROR: {' and '.join(sources)} would both be saved as {destination}",
+            f"ERROR: {' and '.join(sources)} would both be saved as {output}",
             file=sys.stderr,
         )
     if collisions:

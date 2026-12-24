@@ -12,8 +12,8 @@ shows is derived here (`_pe_direction`) from that resolved axis.
 import math
 from dataclasses import dataclass
 
+from mrqa_scan_kit import fields
 from mrqa_scan_kit.types import Sidecar
-from mrqa_scan_kit.warn import warn
 
 from ..exceptions import InvalidScanError
 from ..types import in_plane
@@ -67,65 +67,6 @@ class ScanMeta:
             )
 
 
-def _acq_datetime(sidecar: Sidecar) -> str | None:
-    """Read the acquisition date/time from the sidecar, or None if absent.
-
-    The time is truncated to whole seconds. Siemens often anonymizes the date
-    away, leaving only `AcquisitionTime`.
-    """
-    if dt := sidecar.get("AcquisitionDateTime"):
-        return str(dt).split(".")[0].replace("T", " ")
-    date, time = sidecar.get("AcquisitionDate"), sidecar.get("AcquisitionTime")
-    date = str(date) if date else None
-    time = str(time).split(".")[0] if time else None
-    return " ".join(x for x in (date, time) if x) or None
-
-
-def _malformed(key: str, value: object, expected: str) -> None:
-    """Warn that a sidecar field is unusable and is being recorded as unknown.
-
-    The sidecar is optional and these fields only describe the acquisition, so
-    a malformed one is treated like an absent one, with a warning naming it
-    because the metadata exists and is being dropped. Coercing it instead (a
-    string that happens to parse as a number) would guess at what the converter
-    meant.
-    """
-    warn(
-        f"sidecar {key} {value!r} is not {expected}; recording it as unknown",
-    )
-
-
-def _optional_number(sidecar: Sidecar, key: str) -> float | None:
-    """Read a finite number from the sidecar, or None if absent or malformed."""
-    value = sidecar.get(key)
-    if value is None:
-        return None
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        _malformed(key, value, "a number")
-        return None
-    if not math.isfinite(value):
-        _malformed(key, value, "a finite number")
-        return None
-    return float(value)
-
-
-def _optional_text(sidecar: Sidecar, key: str) -> str | None:
-    """Read a text field from the sidecar, or None if absent or malformed.
-
-    A number is kept as its text (a serial number written unquoted is still a
-    serial number). Anything structured is not a value this field can hold.
-    """
-    value = sidecar.get(key)
-    if value is None:
-        return None
-    if isinstance(value, str):
-        return value
-    if isinstance(value, int | float) and not isinstance(value, bool):
-        return str(value)
-    _malformed(key, value, "text")
-    return None
-
-
 def _pe_direction(pe_axis: int | None) -> str | None:
     """Name the row/col word for the resolved axis, or None if unresolved.
 
@@ -168,16 +109,16 @@ def scan_meta(
     return ScanMeta(
         voxel_mm=voxel_mm,
         matrix=matrix,
-        te=_optional_number(sidecar, "EchoTime"),
-        flip_angle=_optional_number(sidecar, "FlipAngle"),
-        slice_thickness=_optional_number(sidecar, "SliceThickness"),
+        te=fields.number(sidecar, "EchoTime"),
+        flip_angle=fields.number(sidecar, "FlipAngle"),
+        slice_thickness=fields.number(sidecar, "SliceThickness"),
         pe_dir=_pe_direction(pe_axis),
-        coil=_optional_text(sidecar, "ReceiveCoilName"),
-        manufacturer=_optional_text(sidecar, "Manufacturer"),
-        model=_optional_text(sidecar, "ManufacturersModelName"),
-        serial=_optional_text(sidecar, "DeviceSerialNumber"),
-        field_strength=_optional_number(sidecar, "MagneticFieldStrength"),
-        software=_optional_text(sidecar, "SoftwareVersions"),
-        datetime=_acq_datetime(sidecar),
-        series=_optional_text(sidecar, "SeriesDescription"),
+        coil=fields.text(sidecar, "ReceiveCoilName"),
+        manufacturer=fields.text(sidecar, "Manufacturer"),
+        model=fields.text(sidecar, "ManufacturersModelName"),
+        serial=fields.text(sidecar, "DeviceSerialNumber"),
+        field_strength=fields.number(sidecar, "MagneticFieldStrength"),
+        software=fields.text(sidecar, "SoftwareVersions"),
+        datetime=fields.acquisition_time(sidecar),
+        series=fields.text(sidecar, "SeriesDescription"),
     )

@@ -25,29 +25,9 @@ References
 import math
 from dataclasses import dataclass
 
-from mrqa_scan_kit.exceptions import MrQaError
+from mrqa_phantom_kit.settings import InvalidSettingError, check_range
 
-__all__ = ["PROTOCOLS", "InvalidSettingError", "Protocol", "Run"]
-
-
-class InvalidSettingError(MrQaError, ValueError):
-    """A simulation setting is out of range. Also a `ValueError`."""
-
-    def __init__(self, name: str, value: object, expected: str) -> None:
-        super().__init__(f"{name} must be {expected}, got {value!r}")
-        self.name = name
-        self.value = value
-
-
-def check_range(
-    name: str, value: float, low: float, high: float, *, open_low: bool = False
-) -> None:
-    """Raise unless `value` is within ``[low, high]``, or ``(low, high]``."""
-    # Written so that NaN fails too.
-    if not (low < value <= high or (value == low and not open_low)):
-        bound = "above" if open_low else "from"
-        joint = "and at most" if open_low else "to"
-        raise InvalidSettingError(name, value, f"{bound} {low:g} {joint} {high:g}")
+__all__ = ["PROTOCOLS", "Protocol", "Run"]
 
 
 @dataclass(frozen=True, slots=True)

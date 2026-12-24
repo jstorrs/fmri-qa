@@ -155,7 +155,7 @@ def test_missing_sidecar_and_dim_info_leaves_the_axis_unresolved(tmp_path) -> No
         ("SliceThickness", [3.0], "slice_thickness"),
         ("MagneticFieldStrength", float("nan"), "field_strength"),
         ("Manufacturer", {"name": "Acme"}, "manufacturer"),
-        ("SeriesDescription", ["qa"], "series"),
+        ("SeriesDescription", {"text": "QA"}, "series"),
     ],
 )
 def test_a_malformed_sidecar_field_is_unknown_and_named(

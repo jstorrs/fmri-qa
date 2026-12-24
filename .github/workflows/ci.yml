@@ -294,7 +294,7 @@ jobs:
           if-no-files-found: error
 
   # https://jstorrs.github.io/fmri-qa/ from every push to main, once both jobs pass: the documentation at the root and
-  # the pages under app/ (scripts/pages_site.py, web/README.md "Publishing"). It publishes what those jobs built and
+  # the pages under app/ (web/README.md "Publishing"). It publishes what those jobs built and
   # tested, rather than building again.
   pages:
     needs: [check, web]
@@ -330,7 +330,7 @@ jobs:
 
       - name: Put the site together
         run: |
-          python3 scripts/pages_site.py build/site web/dist build/pages
+          uv run --locked --only-group web-build python -m mrqa_web_build site build/site build/pages
           uv run --locked --only-group web-build python -m mrqa_web_build links build/pages
 
       - uses: actions/configure-pages@v6

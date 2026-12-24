@@ -8,6 +8,14 @@ versioning when the first stable public interface is released.
 
 ### Added
 
+- **More code is shared with acr-mr-qa**, in `mr-qa-common`: the import command,
+  sidecar field reading, the report `Theme`, the simulator's setting checks and
+  presets, and the browser page's styles. `Theme` is now
+  `mrqa_report_kit.Theme`, takes keywords only, and its fields lost their
+  `panel_` prefix: `panel_accent` is `accent`.
+- **`fmri-qa --analysis-file` refuses scans whose names differ only in case.**
+  macOS and Windows would write both to one file and keep only the last.
+
 - **`fmri-qa-phantom` simulates FBIRN protocol scans of the FBIRN phantom.** It
   writes NIfTI with sidecars for either published protocol, including the
   77/10 degree pair `fmri-qa-hilo` reads, with a chosen SNR, instability, drift,
@@ -106,9 +114,9 @@ versioning when the first stable public interface is released.
   [mr-qa-common](https://github.com/jstorrs/mr-qa-common)**, which acr-mr-qa also
   uses.
 - **The report's plots take every color from the `Theme`, whose defaults now
-  mirror the page's colors.** `panel_accent` defaults to `#2a78d6`, the page
-  accent (was matplotlib's `tab:blue`). The new fields `panel_secondary`,
-  `panel_overlay`, `panel_ink`, `panel_muted`, `panel_rule` and `panel_grid` set
+  mirror the page's colors.** `accent` defaults to `#2a78d6`, the page
+  accent (was matplotlib's `tab:blue`). The new fields `secondary`,
+  `overlay`, `ink`, `muted`, `rule` and `grid` set
   the second series, the ROI box and phantom outline, text, reference lines,
   axis edges and grid. Plots use two colors and tell further traces apart by
   line style, and have plain axes: no top or right spine and no legend frame.

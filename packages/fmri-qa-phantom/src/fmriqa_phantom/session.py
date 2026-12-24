@@ -5,19 +5,23 @@ in. `LIMITS` bounds the numbers, `PRESETS` lists ready-made faults, and
 `settings_from_dict` reads settings back from a `ground-truth.json`.
 """
 
-import math
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields, replace
 
 from mrqa_phantom_kit.coil import HeadCoil
+from mrqa_phantom_kit.settings import (
+    InvalidSettingError,
+    Preset,
+    check_range,
+    typed_as,
+)
 
-from .protocol import PROTOCOLS, InvalidSettingError, Protocol, check_range
+from .protocol import PROTOCOLS, Protocol
 from .simulate import Phantom, Scanner
 
 __all__ = [
     "LIMITS",
     "PRESETS",
-    "Preset",
     "SessionSettings",
     "settings_from_dict",
 ]
@@ -112,21 +116,6 @@ class SessionSettings:
         return Scanner(**{f.name: getattr(self, f.name) for f in fields(Scanner)})
 
 
-def _coerce(name: str, value: object, default: object) -> object:
-    """Return a JSON value as the type of the setting's default."""
-    if isinstance(default, str):
-        if isinstance(value, str):
-            return value
-        raise InvalidSettingError(name, value, "text")
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        raise InvalidSettingError(name, value, "a number")
-    if isinstance(default, int):
-        if not math.isfinite(value) or value != int(value):
-            raise InvalidSettingError(name, value, "a whole number")
-        return int(value)
-    return float(value)
-
-
 def settings_from_dict(raw: Mapping[str, object]) -> SessionSettings:
     """Build settings from `asdict(settings)` or its JSON; absent ones default.
 
@@ -135,23 +124,9 @@ def settings_from_dict(raw: Mapping[str, object]) -> SessionSettings:
     InvalidSettingError
         For an unknown name, a wrong type or a value out of range.
     """
-    defaults = asdict(SessionSettings())
-    for name in raw:
-        if name not in defaults:
-            raise InvalidSettingError("settings", name, "names this version knows")
-    values = {name: _coerce(name, v, defaults[name]) for name, v in raw.items()}
-    # `_coerce` matched each value to its field's type.
+    values = typed_as(raw, asdict(SessionSettings()))
+    # `typed_as` matched each value to its field's type.
     return SessionSettings(**values)  # type: ignore[arg-type]
-
-
-@dataclass(frozen=True, slots=True)
-class Preset:
-    """A named set of changes to the default `SessionSettings`."""
-
-    key: str
-    label: str
-    note: str  # what it does, in a sentence
-    settings: Mapping[str, float | str]
 
 
 PRESETS: tuple[Preset, ...] = (

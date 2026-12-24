@@ -58,7 +58,7 @@ def _draw_roi(ax: Axes, roi: RoiBox, theme: Theme) -> None:
             (roi.col0 - 0.5 - pad, roi.row0 - 0.5 - pad),
             (roi.col1 - roi.col0) + 2 * pad,
             (roi.row1 - roi.row0) + 2 * pad,
-            edgecolor=theme.panel_overlay,
+            edgecolor=theme.overlay,
             facecolor="none",
             lw=_ROI_LW,
         )
@@ -75,9 +75,7 @@ def _draw_hull(ax: Axes, hull: FloatArray, theme: Theme) -> None:
     """
     if hull.shape[0] < 3:
         return
-    ax.plot(
-        hull[:, 0], hull[:, 1], color=theme.panel_overlay, lw=_HULL_LW, ls=_HULL_DASH
-    )
+    ax.plot(hull[:, 0], hull[:, 1], color=theme.overlay, lw=_HULL_LW, ls=_HULL_DASH)
 
 
 def _panel_fig(
@@ -95,9 +93,7 @@ def _panel_fig(
     data = np.log(np.clip(img, 1e-9, None)) if log else img
     finite = data[np.isfinite(data)]
     vmin, vmax = np.percentile(finite, [2, 98]) if finite.size else (0, 1)
-    ax.imshow(
-        data, cmap=theme.panel_cmap, vmin=vmin, vmax=vmax, interpolation="nearest"
-    )
+    ax.imshow(data, cmap=theme.cmap, vmin=vmin, vmax=vmax, interpolation="nearest")
     ax.set_xticks([])
     ax.set_yticks([])
     # An image has no axis scale to frame, and with the theme's top and right
@@ -141,7 +137,7 @@ def _ghost_panel_fig(images: SummaryImages, theme: Theme) -> Figure:
     ax = fig.add_subplot(111)
     ax.imshow(
         images.signal,
-        cmap=theme.panel_cmap,
+        cmap=theme.cmap,
         vmin=0,
         vmax=np.percentile(images.signal, 99),
         interpolation="nearest",

@@ -12,6 +12,8 @@
       "name": "qa",
       "input": "index.html",
       "output": "fmri-qa.html",
+      "title": "Stability analysis",
+      "summary": "Measures the stability of a phantom time series from DICOM or NIfTI, and writes a report for each run.",
       "budgetMB": 72,
       "roots": [
         "numpy",
@@ -38,6 +40,8 @@
       "name": "phantom",
       "input": "phantom.html",
       "output": "fmri-qa-phantom.html",
+      "title": "Simulated FBIRN scans",
+      "summary": "Simulates FBIRN protocol scans of the FBIRN phantom with faults you choose, to test the analysis against known answers.",
       "budgetMB": 45,
       "roots": [
         "numpy",

@@ -4,14 +4,14 @@
 state or touches a file.
 """
 
-import io
 import json
-import zipfile
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 
+from mrqa_phantom_kit.files import zip_files
+from mrqa_phantom_kit.settings import read_json
+
 from .files import GROUND_TRUTH, ground_truth, simulate_session
-from .protocol import InvalidSettingError
 from .session import LIMITS, PRESETS, SessionSettings, settings_from_dict
 
 __all__ = ["GeneratedSession", "form", "generate"]
@@ -39,16 +39,6 @@ def form() -> dict[str, object]:
     }
 
 
-def _zip(files: dict[str, bytes]) -> bytes:
-    """Return a ZIP of `files`, the same bytes for the same files."""
-    buffer = io.BytesIO()
-    # Stored: the images are compressed already.
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
-        for name, content in files.items():
-            archive.writestr(zipfile.ZipInfo(name), content)
-    return buffer.getvalue()
-
-
 def generate(
     settings_json: str, on_progress: Callable[[float], object] | None = None
 ) -> GeneratedSession:
@@ -61,13 +51,7 @@ def generate(
     InvalidSettingError
         For text that is not a JSON object, or settings that are not valid.
     """
-    try:
-        raw = json.loads(settings_json)
-    except json.JSONDecodeError as error:
-        raise InvalidSettingError("settings", settings_json, "JSON") from error
-    if not isinstance(raw, dict):
-        raise InvalidSettingError("settings", raw, "a JSON object")
-    settings = settings_from_dict(raw)
+    settings = settings_from_dict(read_json(settings_json))
 
     reported = 0.0
 
@@ -98,5 +82,7 @@ def generate(
         "spiked_volumes": truth["spiked_volumes"],
     }
     return GeneratedSession(
-        summary_json=json.dumps(summary), pixels=b"".join(pixels), archive=_zip(files)
+        summary_json=json.dumps(summary),
+        pixels=b"".join(pixels),
+        archive=zip_files(files, compress=False),  # the images are compressed already
     )
