@@ -16,6 +16,8 @@ flip-angle algebra, kept pure so it can be tested directly.
 * `compatibility` -- the geometry and acquisition checks the two scans must pass
 """
 
+from dataclasses import replace
+
 from mrqa_scan_kit.warn import warn
 
 from ..exceptions import IncompatibleScansError
@@ -51,9 +53,11 @@ def run_hilo(
     """Separate thermal from instability noise in a high/low flip-angle pair.
 
     Follows Greve's high/low flip-angle method (bxh's `fmriqa_*` tools). `high` and
-    `low` must be the same acquisition except for flip angle, with the high-flip
-    run first. Each scan is reduced to a temporal-mean map and a
-    temporal-SD-of-residual map over the whole volume (`hilo_stats`). The
+    `low` must be the same acquisition except for flip angle and length, with the
+    high-flip run first. A longer run is cut to the length of the shorter, so that
+    both are detrended alike and hold the same slow changes. Each scan
+    is reduced to a temporal-mean map and a temporal-SD-of-residual map over the
+    whole volume (`hilo_stats`). The
     statistics are pooled over the **shared** eroded phantom core, the
     intersection of the two scans' core masks, so `mean_high` and `mean_low` are
     averaged over identical voxels. `separate_noise` then does the flip-angle
@@ -67,6 +71,8 @@ def run_hilo(
     """
     validate_hilo_run(high, low, trim_sec=trim_sec, erode=erode)
     require_compatible_scans(high, low)
+    frames = min(high.data.shape[-1], low.data.shape[-1])
+    high, low = (replace(s, data=s.data[..., :frames]) for s in (high, low))
 
     fh = high.meta.flip_angle if high.meta else None
     fl = low.meta.flip_angle if low.meta else None

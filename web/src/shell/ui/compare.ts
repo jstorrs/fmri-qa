@@ -41,7 +41,7 @@ export const mountCompare = (host: HTMLElement, results: Results, python: Python
         h('div', { class: 'row' }, h('span', { class: 'spacer' }, runNames(results, high).name),
           h('span', { class: 'muted' }, noise === null ? 'Working it out…' : 'problem' in noise ? '' : `${Math.round((100 * noise.instability) / total(noise))} % instability`)),
         noise && ('problem' in noise ? h('p', { class: 'problem' }, noise.problem) : h('div', { class: 'split', attrs: { 'aria-hidden': 'true' } }, bar('thermal', noise.thermal), bar('instability', noise.instability))),
-        h('small', { class: 'block' }, `${flipOf(results.inspection(high))} run against its ${flipOf(results.inspection(low))} run`))),
+        h('small', { class: 'block' }, `${runNames(results, high).detail}, against the ${flipOf(results.inspection(low))} run`))),
       h('p', { class: 'key' }, h('span', {}, h('i', { class: 'thermal' }), 'Thermal'), h('span', {}, h('i', { class: 'instability' }), 'Instability')),
       h('small', {}, 'Noise variance at the high flip angle. Thermal noise stays the same when the flip angle changes, and instability follows the signal.'));
   };

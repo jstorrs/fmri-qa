@@ -55,6 +55,8 @@ test('a session of two flip angles is a pair, and no other is', () => {
   expect(noisePairs([run('a', 77), run('b', 77)])).toEqual([]);
   expect(noisePairs([run('a', 77), run('b', null)])).toEqual([]);
   expect(noisePairs([run('a', 77), run('b', 10), run('c', 10)])).toEqual([]);
+  expect(noisePairs([run('a', 77), run('b', 77), run('c', 10, { volumes: 98 })])).toEqual([{ high: 'a', low: 'c' }, { high: 'b', low: 'c' }]);
+  expect(noisePairs([run('a', 77), run('b', 40), run('c', 10)])).toEqual([]);
   expect(noisePairs([run('a', 77), run('b', 10, { datetime: '2026-12-25T10:00:00' })])).toEqual([]);
 });
 

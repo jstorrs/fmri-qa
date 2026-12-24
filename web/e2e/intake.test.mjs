@@ -76,8 +76,8 @@ for (const name of selectedBrowsers()) {
     /** Start a run and wait until the series is converted (or failed); the run goes on to Python afterwards. */
     const convert = async () => {
       await page.click('#run');
-      await page.waitFor(() => document.querySelector('#tree .stage[data-job]') !== null &&
-        !['Queued', 'Converting'].includes(document.querySelector('#tree .stage').textContent), undefined, 60_000);
+      await page.waitFor(() => document.querySelector('#tree .job-stage[data-job]') !== null &&
+        !['Queued', 'Converting'].includes(document.querySelector('#tree .job-stage').textContent), undefined, 60_000);
       return page.evaluate(() =>
         [...document.querySelectorAll('#tree .result')].map((el) => ({
           series: el.dataset.series,

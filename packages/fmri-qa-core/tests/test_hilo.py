@@ -1,13 +1,15 @@
 """High/low flip-angle noise separation: the pure variance algebra."""
 
 import warnings
+from dataclasses import replace
 
 import numpy as np
 import pytest
 from scipy import ndimage
 
-from fmriqa.hilo import separate_noise
+from fmriqa.hilo import run_hilo, separate_noise
 from fmriqa.hilo.mask import HILO_ERODE, phantom_core_mask
+from fmriqa.load.scan import QAScan
 
 
 @pytest.mark.parametrize(("radius", "noisy"), [(8, False), (8, True), (12, True)])
@@ -112,3 +114,20 @@ def test_m_is_infinite_when_the_low_flip_signal_is_zero() -> None:
 def test_instability_fraction_is_share_of_high_variance() -> None:
     res = separate_noise(mean_high=200.0, mean_low=100.0, var_high=30.0, var_low=15.0)
     assert np.isclose(res.instability_fraction, res.instability_var / res.var_high)
+
+
+def test_run_hilo_cuts_the_longer_run_to_the_shorter() -> None:
+    z, y, x = np.mgrid[:32, :32, :32]
+    sphere = (x - 16) ** 2 + (y - 16) ** 2 + (z - 16) ** 2 < 12**2
+    rng = np.random.default_rng(0)
+    noise = rng.normal(scale=8.0, size=(2, *sphere.shape, 40))
+    signal = np.where(sphere, 1000.0, 20.0)[..., None]
+    high, low = (
+        QAScan(data=np.abs(level * signal + part), tr=2.0)
+        for level, part in zip((1.0, 0.2), noise, strict=True)
+    )
+    first = replace(high, data=high.data[..., :20])
+    short = replace(low, data=low.data[..., :20])
+
+    assert run_hilo(high, short) == run_hilo(first, short)
+    assert run_hilo(high, short) != run_hilo(high, low)

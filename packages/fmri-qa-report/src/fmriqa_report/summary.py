@@ -9,7 +9,7 @@ Tile labels and value formatting live in `content`; a format driver (see
 
 from importlib.metadata import PackageNotFoundError, version
 
-from fmriqa.analysis import Provenance, QAAnalysis
+from fmriqa.analysis import Measurements, Provenance, QAAnalysis
 
 # The separator between fields on a metadata line.
 _SEP = "   ·   "
@@ -52,8 +52,28 @@ def acquisition_line(analysis: QAAnalysis) -> str:
     return _SEP.join(parts)
 
 
+def _rail(m: Measurements) -> str:
+    bits = "" if m.clip_bits is None else f" ({m.clip_bits}-bit)"
+    return f"{m.clip_ceiling:.0f}{bits}"
+
+
+def acquisition_remark(analysis: QAAnalysis) -> str:
+    """Say that only the dropped warm-up volumes are clipped; empty if not so.
+
+    This is expected on some scanners and touches no measurement, so it is kept
+    apart from `acquisition_notes`, which make the measurements doubtful.
+    """
+    m = analysis.measurements
+    if not m.clipped_any or m.clipped_kept or m.clip_ceiling is None:
+        return ""
+    return (
+        f"The volumes dropped from the start of the run have {m.n_clipped_pre} "
+        f"clipped samples, at {_rail(m)}. The analyzed volumes have none."
+    )
+
+
 def acquisition_notes(analysis: QAAnalysis) -> str:
-    """Clipping and localization notes, separate from acquisition metadata."""
+    """Clipping and localization notes that make the measurements doubtful."""
     return _SEP.join(
         note
         for note in (_clipping_note(analysis), _localization_note(analysis))
@@ -90,8 +110,8 @@ def _clipping_note(analysis: QAAnalysis) -> str:
     """Build the ADC-saturation warning for the notes block; empty if none.
 
     Clipping inside the analyzed data biases every metric and is called out in
-    capitals. Clipping confined to the dropped warm-up volumes is expected on
-    some scanners and is reported quietly.
+    capitals. Clipping confined to the dropped warm-up volumes is in
+    `acquisition_remark`.
 
     A `clipped_any` of None means the series wasn't integer samples, so the rail
     test couldn't run. It gets its own line, since silence would read as "no
@@ -100,17 +120,12 @@ def _clipping_note(analysis: QAAnalysis) -> str:
     m = analysis.measurements
     if m.clipped_any is None:
         return "clip not determinable (non-integer storage)"
-    if not m.clipped_any or m.clip_ceiling is None:
+    if not m.clipped_kept or m.clip_ceiling is None:
         return ""
-    rail = f"{m.clip_ceiling:.0f}"
-    if m.clip_bits is not None:
-        rail += f" ({m.clip_bits}-bit)"
-    if not m.clipped_kept:
-        return f"clip {m.n_clipped_pre} pre-SS only @ {rail}"
     text = f"CLIP {m.n_clipped_kept} in analyzed data"
     if m.n_clipped_pre:
-        text += f" (+{m.n_clipped_pre} pre-SS)"
-    return f"{text} @ {rail}"
+        text += f" (+{m.n_clipped_pre} in dropped volumes)"
+    return f"{text} @ {_rail(m)}"
 
 
 def provenance_line(prov: Provenance) -> str:

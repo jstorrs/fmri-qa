@@ -30,7 +30,7 @@ Chrome and Firefox are tested. Safari is not.
    - **Inspect** shows one run: the image each measurement was read from, with
      the region it was read in, the curve behind it, and every value.
    - **Compare runs** sets the runs side by side, each against the one you pick.
-     For a pair of runs that differ only in flip angle it also splits the noise
+     For runs that differ only in flip angle, and perhaps in length, it also splits the noise
      into a thermal part and an instability, as {doc}`fmri-qa-hilo <analyses/hilo>`
      does.
    - **Report** shows each run's report, and prints or saves it.

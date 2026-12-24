@@ -69,8 +69,10 @@ matching `3dAutomask -q -erode 5`) are removed to exclude edge and
 partial-volume voxels. The two masks are then intersected, so that both means
 cover the same voxels, as the ratio $M$ requires.
 
-The two scans must agree in array geometry, frame count, affine, voxel size, TR,
-and, where recorded, TE. A mismatch is rejected before either scan is processed,
+The two scans must agree in array geometry, affine, voxel size, TR, and, where
+recorded, TE. Their lengths may differ. The longer scan is then cut to the
+number of frames of the shorter, so that both are detrended alike and hold the
+same slow changes. A mismatch is rejected before either scan is processed,
 so that acquisitions sampled differently are never pooled by array index. The
 loader converts voxel sizes and the world coordinates of the affine, translation
 included, to millimeters, so that scans recorded in meters, millimeters, and
@@ -90,17 +92,17 @@ $ uv run fmri-qa-hilo HIGH_flip.nii.gz LOW_flip.nii.gz
 # hi/lo flip-angle thermal/instability noise separation (Greve)
 # high = FBIRN_QA_fMRI_flip77_14.nii.gz (flip 77)
 # low  = FBIRN_QA_fMRI_flip10_15.nii.gz (flip 10)
-# core voxels = 20502
-ThermalFSNR                639.6224
-InstabilityFSNR           3083.9969
-MeanHigh                  1023.3249
-MeanLow                    184.3902
-VarHigh                      2.6697
+# core voxels = 20507
+ThermalFSNR                639.9512
+InstabilityFSNR           3544.7842
+MeanHigh                  1024.0214
+MeanLow                    184.4177
+VarHigh                      2.6440
 VarLow                       2.5632
-ThermalVar                   2.5596
-InstabilityVar               0.1101
-M                           30.8000
-InstabilityFraction          0.0412
+ThermalVar                   2.5605
+InstabilityVar               0.0835
+M                           30.8328
+InstabilityFraction          0.0316
 ```
 
 The analysis reduces a pair of runs to ten scalars, so there is no figure.

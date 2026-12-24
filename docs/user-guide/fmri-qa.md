@@ -114,7 +114,7 @@ The document has the form
 
 ## Thermal and instability noise: `fmri-qa-hilo`
 
-`fmri-qa-hilo` takes two scans that differ only in flip angle and separates
+`fmri-qa-hilo` takes two scans that differ only in flip angle, and perhaps in length, and separates
 thermal (additive) from instability (multiplicative) noise by the method of
 Greve et al. (2011), which is described in {doc}`analyses/hilo`.
 

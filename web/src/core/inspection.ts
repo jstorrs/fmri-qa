@@ -70,6 +70,8 @@ export interface Inspection {
   readonly simulated: boolean;
   /** What makes the readings doubtful, or null. */
   readonly notes: string | null;
+  /** What is worth knowing and makes no reading doubtful, or null. */
+  readonly remark: string | null;
   readonly metrics: readonly Metric[];
   readonly maps: Readonly<Record<MapName, DisplayMap>>;
   readonly roi: { readonly row0: number; readonly col0: number; readonly row1: number; readonly col1: number };

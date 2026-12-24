@@ -314,8 +314,8 @@ the run just made. Results opened from a saved ZIP are analyzed again, because a
 - **Inspect** (`ui/inspect.ts`). `MEASURES` in `core/inspection.ts` says which image, shapes and curve show each
   measurement. Blue is the phase-encode direction and yellow the readout, in the regions and in the curves.
 - **Compare runs** (`ui/compare.ts`). Each cell says how far a run is from the reference column. The tint is the size of
-  the change in either direction, because fmri-qa sets no limits. `noise_json` splits the noise of two runs that differ
-  only in flip angle (`noisePairs` in `core/compare.ts`).
+  the change in either direction, because fmri-qa sets no limits. `noise_json` splits the noise of each run at the higher
+  flip angle against the one at the lower (`noisePairs` in `core/compare.ts`).
 - **Report** is web-kit's.
 
 The curves (`ui/plot.ts`) are drawn to the width they have, so they are drawn in the frame after they are placed.

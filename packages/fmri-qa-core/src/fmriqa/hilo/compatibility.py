@@ -12,15 +12,18 @@ _GEOMETRY_ATOL = 1e-4
 def require_compatible_scans(high: QAScan, low: QAScan) -> None:
     """Require matching geometry and acquisition parameters before pooling.
 
+    The runs may have different numbers of frames: `run_hilo` reads the longer one
+    only as far as the shorter one goes.
+
     Affines and voxel sizes are in millimeters, as supplied by `fmriqa_io.load_scan`
     or by callers constructing `QAScan` directly.
     """
-    if high.data.shape != low.data.shape:
+    if high.data.shape[:3] != low.data.shape[:3]:
         raise IncompatibleScansError(
             "data geometry",
-            high.data.shape,
-            low.data.shape,
-            "the scans must differ only in flip angle",
+            high.data.shape[:3],
+            low.data.shape[:3],
+            "the scans must differ only in flip angle and length",
         )
     if not np.isclose(high.tr, low.tr, rtol=_GEOMETRY_RTOL, atol=_GEOMETRY_ATOL):
         raise IncompatibleScansError("TR", high.tr, low.tr)

@@ -41,6 +41,12 @@ export const mountInspect = (host: HTMLElement, results: Results, onAdd: () => v
       h('table', { class: 'readings' }, h('tbody', {}, ...metrics.map((name) => metricOf(inspection, name)).filter((m) => m !== null).map((m) =>
         h('tr', {}, h('th', { attrs: { scope: 'row' } }, m.label, h('small', { class: 'block' }, m.definition)), h('td', {}, `${formatValue(m)} ${m.unit}`))))));
 
+  /** Noise and ringing are in the ghost regions too, so the ghost is read against the readout side. */
+  const baseline = (inspection: Inspection): string[] => {
+    const m = inspection.regions && metricOf(inspection, 'ro_ghost_pct');
+    return m && m.value !== null ? [` The readout side, where no ghost falls, reads ${formatValue(m)} %.`] : [];
+  };
+
   return () => {
     const { run, measure } = results;
     // Drawing replaces the buttons, so give the focus back to the one that had it.
@@ -69,13 +75,13 @@ export const mountInspect = (host: HTMLElement, results: Results, onAdd: () => v
           document.getElementById('map')?.focus();
         } } }, ...Object.entries(MAPS).map(([name, label]) => h('option', { attrs: { value: name, selected: name === map } }, label))),
         viewNiftiButton(run.files.nifti) ?? ''),
-      h('p', {}, measure.what),
+      h('p', {}, measure.what, ...(measure.overlay === 'ghost' ? baseline(inspection) : [])),
       ...(m?.value === null ? [h('p', { class: 'problem' }, 'This run gave no number for it.')] : []),
       ...(measure.overlay === 'ghost' && !inspection.regions ? [h('p', { class: 'problem' }, 'No phase-encode direction was found, so there are no ghost regions.')] : []),
       measurePlot(inspection, measure.plot), allReadings(inspection, measure));
     measures.replaceChildren(...MEASURES.map((one) => measureButton(inspection, run, one)));
     const doubts = [inspection.notes, ...run.report.warnings].filter(Boolean);
-    notes.replaceChildren('These values are descriptive. No limits are applied.', ...(doubts.length ? [h('span', { class: 'block doubt' }, h('strong', {}, 'Analysis warnings. '), doubts.join(' '))] : []));
+    notes.replaceChildren('These values are descriptive. No limits are applied.', ...(inspection.remark ? [h('span', { class: 'block' }, inspection.remark)] : []), ...(doubts.length ? [h('span', { class: 'block doubt' }, h('strong', {}, 'Analysis warnings. '), doubts.join(' '))] : []));
     const again = focused['measure'] ? `[data-measure="${focused['measure']}"]` : focused['stem'] ? `[data-stem="${CSS.escape(focused['stem'])}"]` : null;
     if (again) host.querySelector<HTMLElement>(again)?.focus();
   };
