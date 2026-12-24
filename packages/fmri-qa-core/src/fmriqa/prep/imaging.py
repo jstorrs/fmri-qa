@@ -141,7 +141,9 @@ def _phantom_area(image: FloatArray) -> int:
     return 0
 
 
-def select_slice(data: FloatArray, center: RoiCenter = "image") -> int:
+def select_slice(
+    data: FloatArray, center: RoiCenter = "image", mark: BoolArray | None = None
+) -> int:
     """Select the index of the QA slice in an (X, Y, Z, T) volume.
 
     "image": the geometric middle slice (Glover/FBIRN convention).
@@ -150,6 +152,8 @@ def select_slice(data: FloatArray, center: RoiCenter = "image") -> int:
     prescription that runs off the end of the phantom can't win on a
     segmentation of its own air. If no slice holds a recognizable phantom, the
     middle slice is used and a warning says so.
+
+    `mark` is the (X, Y) mask of a simulated scan's mark, which is not signal.
 
     Raises
     ------
@@ -166,12 +170,12 @@ def select_slice(data: FloatArray, center: RoiCenter = "image") -> int:
         case "image":
             return int(data.shape[2] // 2)
         case "phantom":
-            return _largest_phantom_slice(data)
+            return _largest_phantom_slice(data, mark)
         case _:
             assert_never(center)
 
 
-def _largest_phantom_slice(data: FloatArray) -> int:
+def _largest_phantom_slice(data: FloatArray, mark: BoolArray | None) -> int:
     """Find the slice with the largest phantom cross-section.
 
     Falls back to the middle slice, with a warning, when no slice holds a
@@ -179,6 +183,8 @@ def _largest_phantom_slice(data: FloatArray) -> int:
     to pick and `center="image"`'s answer is the fallback.
     """
     mip = data.max(axis=-1)
+    if mark is not None:
+        mip[mark] = 0.0
     areas = [_phantom_area(s) for s in np.moveaxis(mip, -1, 0)]
     if any(areas):
         return int(np.argmax(areas))

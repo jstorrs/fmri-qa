@@ -10,6 +10,8 @@ depend on the metric or report layers.
 from dataclasses import dataclass
 from functools import cached_property
 
+import numpy as np
+
 from .._arrays import ArrayValue, readonly
 from ..types import BoolArray, FloatArray
 from .detrend import Detrender
@@ -65,6 +67,9 @@ class QAImages(ArrayValue):
     detrender: Detrender | None = None
     slice_index: int | None = None  # which plane of the volume this is (0-based)
     n_slices: int | None = None  # how many planes the volume had
+    # (X, Y) the mark burned into a simulated scan, NaN where there is none. None
+    # for a scan without one. `center_slice` is nulled where the mark is.
+    mark: FloatArray | None = None
 
     @cached_property
     def trend(self) -> FloatArray:
@@ -93,13 +98,24 @@ class QAImages(ArrayValue):
 
     @cached_property
     def valid_mask(self) -> BoolArray:
-        """(X, Y) real-data mask: True except on entirely-nulled image edges.
+        """(X, Y) real-data mask: True except on nulled image edges and the mark.
 
         Detected from the time-MIP, so a voxel that ever carries signal counts
         as valid, and against `zero_value` instead of 0.0, since a stored zero
         reads back as the scan's intercept (see `edge_valid_mask`).
         """
-        return readonly(edge_valid_mask(self.mip, zero=self.zero_value))
+        valid = edge_valid_mask(self.mip, zero=self.zero_value)
+        if self.mark is not None:
+            valid &= np.isnan(self.mark)
+        return readonly(valid)
+
+    @cached_property
+    def shown(self) -> FloatArray:
+        """(X, Y) `mean_image` with a simulated scan's mark put back, to display."""
+        if self.mark is None:
+            return self.mean_image
+        unmarked = np.isnan(self.mark)
+        return readonly(np.where(unmarked, self.mean_image, self.mark))
 
     @cached_property
     def static_noise(self) -> FloatArray:

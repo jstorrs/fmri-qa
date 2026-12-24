@@ -405,6 +405,6 @@ def test_a_simulated_scan_says_so_before_its_metrics(analysis, monkeypatch) -> N
     words = "These images are not from a scanner."
     assert words not in render_run_page(analysis)
 
-    provenance = replace(analysis.provenance, manufacturer="Synthetic")
+    provenance = replace(analysis.provenance, simulated=True)
     page = render_run_page(replace(analysis, provenance=provenance))
     assert 0 < page.index(words) < page.index('id="metrics"')

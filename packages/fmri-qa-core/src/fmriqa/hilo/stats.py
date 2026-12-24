@@ -3,6 +3,7 @@
 from ..load.scan import QAScan
 from ..prep.detrend import Detrender
 from ..prep.imaging import fluctuation_noise, trim_initial
+from ..prep.marks import simulation_mark
 from ..types import BoolArray, DetrendMethod, FloatArray
 from .mask import phantom_core_mask
 
@@ -17,10 +18,13 @@ def hilo_stats(
     like the rest of the pipeline. The mean map is taken on the trimmed signal
     and the SD map on the per-voxel detrended residual (poly degree scaled to
     this scan's own run length, as elsewhere). The core mask comes from the mean
-    map.
+    map, without the mark of a simulated scan.
     """
     data = trim_initial(scan.data, tr=scan.tr, trim_sec=trim_sec)  # (X, Y, Z, T)
     mean_map = data.mean(axis=-1)
+    mark = simulation_mark(data)
+    if mark is not None:
+        mean_map[mark] = scan.inter
     detrender = Detrender.for_series(data, scan.tr, detrend)
     sd_map = fluctuation_noise(detrender(data))
     return mean_map, sd_map, phantom_core_mask(mean_map, erode)

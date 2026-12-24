@@ -2,13 +2,16 @@
 
 import ast
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
+from mrqa_scan_kit.marks import find_marks
 
 import fmriqa
 import fmriqa_phantom
+from fmriqa.settings import AnalysisSettings
 from fmriqa_io import load_scan
 from fmriqa_phantom.cli import main
 
@@ -31,6 +34,27 @@ def test_the_qa_reads_back_the_settings(session: Path) -> None:
         assert m.snr == pytest.approx(expected["snr"], rel=0.08)
         assert m.sfnr == pytest.approx(expected["sfnr"], rel=0.08)
         assert m.drift_pct == pytest.approx(expected["drift_pct"], rel=0.1)
+
+
+def test_the_mark_is_found_without_the_sidecar_and_left_out(session: Path) -> None:
+    scan = load_scan(session / "fbirn_flip77.nii.gz")
+    unnamed = replace(scan, meta=replace(scan.meta, manufacturer="Acme"))
+    analysis = fmriqa.analyze(unnamed, AnalysisSettings(center="phantom"))
+    assert analysis.provenance.simulated
+    assert analysis.provenance.slice_index in (14, 15)
+    mask = find_marks(scan.data[:, :, 15].mean(axis=-1)).mask
+    images = analysis.images
+    assert images.signal[mask].max() > 0.8 * images.signal.max()  # still shown
+    for region in (images.phantom_mask, images.ghost.pe_ghost, images.ghost.ro_ghost):
+        assert region.any()
+        assert not (region & mask).any()
+    assert not images.fluctuation_noise[mask].any()
+
+
+def test_the_tags_read_the_right_way_round_as_displayed(session: Path) -> None:
+    volume = load_scan(session / "fbirn_flip77.nii.gz").data[..., 0]
+    tags = find_marks(volume.transpose(2, 1, 0)[:, ::-1]).tags
+    assert [tag.id for tag in tags] == [583, 584, 585, 586]
 
 
 def test_hilo_separates_the_noise(session: Path) -> None:

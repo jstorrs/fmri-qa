@@ -20,7 +20,7 @@ from ..settings import AnalysisSettings
 from ..version import core_version
 from .values import QAAnalysis
 
-JSON_SCHEMA_VERSION = 6
+JSON_SCHEMA_VERSION = 7
 
 
 class ScanError(TypedDict):
@@ -59,6 +59,7 @@ def metric_record(analysis: QAAnalysis) -> dict[str, object]:
         # sidecar), then the shape of the series the numbers were measured on.
         "source": prov.source,
         "datetime": prov.datetime,
+        "simulated": prov.simulated,  # made by a phantom simulator, not a scanner
         "tr": prov.tr,
         "n_frames": prov.n_frames,  # frames analyzed, after the warm-up trim
         "n_trimmed": prov.n_trimmed,  # warm-up volumes dropped

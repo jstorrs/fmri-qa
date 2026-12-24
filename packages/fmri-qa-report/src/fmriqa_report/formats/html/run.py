@@ -19,7 +19,6 @@ from ...summary import (
     acquisition_line,
     acquisition_notes,
     device_line,
-    is_simulated,
     package_version,
     provenance_line,
 )
@@ -60,7 +59,7 @@ def render_run_page(
         "idblock": _idblock(analysis),
         "nav": _nav(),
         "metrics": _metrics(analysis),
-        "simulated": _SIMULATED_NOTICE if is_simulated(analysis.provenance) else "",
+        "simulated": _SIMULATED_NOTICE if analysis.provenance.simulated else "",
         "notices": _notices(analysis),
         "acquisition": _acquisition(analysis),
         "figures_image": figures_image,

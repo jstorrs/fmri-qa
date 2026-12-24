@@ -13,7 +13,7 @@ from mrqa_scan_kit.page.inspection import encode_images
 from fmriqa.analysis import Curves, Measurements, QAAnalysis, RoiBox, SummaryImages
 from fmriqa.types import BoolArray, FloatArray
 from fmriqa_report.content import METRIC_DOCS
-from fmriqa_report.summary import acquisition_notes, is_simulated
+from fmriqa_report.summary import acquisition_notes
 
 __all__ = ["inspection"]
 
@@ -185,7 +185,7 @@ def inspection(analysis: QAAnalysis) -> dict[str, object]:
         "trimmed": provenance.n_trimmed,
         "slice_index": provenance.slice_index,
         "slices": provenance.n_slices,
-        "simulated": is_simulated(provenance),
+        "simulated": provenance.simulated,
         "notes": notes or None,
         "metrics": _metrics(analysis.measurements),
         "maps": _maps(images),
