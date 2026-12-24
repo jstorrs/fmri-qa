@@ -1,8 +1,8 @@
 /** The shared intake area with this page's tree and saved sessions. */
-import { selectNone } from '@mr-qa/web-kit/core/selection';
 import * as kit from '@mr-qa/web-kit/shell/intake-ui';
 import type { GeometryCheck } from '@mr-qa/web-kit/shell/nifti-series';
 import { restore, type Restored } from '@mr-qa/web-kit/shell/restore';
+import { fmriRuns } from '../core/fmri-runs';
 import { parseSavedReport } from '../core/record';
 import type { FmriShape } from '../core/run';
 import { SESSION_FORMAT } from '../core/session';
@@ -19,7 +19,7 @@ export const mountIntake = (): IntakeArea => kit.mountIntake({
   checkGeometry,
   restore: (session, studies, signal) => restore<FmriShape>(session, studies, signal, { parseReport: parseSavedReport, checkGeometry }),
   buildView: (studies, restored, select) => {
-    const selection = restored ? new Set(restored.choices.keys()) : selectNone();
+    const selection = restored ? new Set(restored.choices.keys()) : fmriRuns(studies);
     return { view: buildTreeView(studies, selection, select), selection };
   },
 });
