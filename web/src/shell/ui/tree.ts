@@ -73,7 +73,7 @@ export const buildTreeView = (studies: readonly StudySeries[][], initial: Select
   };
 
   const el = h('div', { class: 'tree', attrs: { id: 'tree' } });
-  if (studies.length) el.append(h('p', { class: 'muted' }, 'Check Use for the phantom series to analyze. Each converted image gets its own report.'));
+  if (studies.length) el.append(h('p', { class: 'muted' }, `${initial.size ? 'Series that look like fMRI runs are checked. Change Use to analyze others.' : 'Check Use for the phantom series to analyze.'} Each converted image gets its own report.`));
   for (const study of studies) {
     const { study: source, mr: m } = seriesMetadata(study[0]!);
     const scanner = [m?.manufacturer, m?.manufacturerModelName, m?.magneticFieldStrength && `${m.magneticFieldStrength} T`].filter(Boolean).join(' ') || 'Unknown scanner';

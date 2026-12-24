@@ -19,7 +19,9 @@ Chrome and Firefox are tested. Safari is not.
    NIfTI images (`.nii`, `.nii.gz`) with their JSON sidecars. Open DICOM and
    NIfTI in separate sets. The series are grouped by scanner and date, with
    their TR and TE. Files that are not MR images are listed as skipped.
-3. **Check the series to analyze** and press **Analyze**. Each DICOM series is
+3. **Check the series to analyze** and press **Analyze**. The series that look
+   like fMRI runs, echo-planar time series of at least 20 volumes that are not
+   diffusion, are already checked. Each DICOM series is
    converted with dcm2niix and analyzed. A NIfTI image is analyzed as it is.
    **Cancel** stops a conversion immediately. An analysis that is already
    running completes and keeps its report, and no further series is started.
