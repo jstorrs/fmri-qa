@@ -7,7 +7,7 @@
 # Sync the workspace once first (see style/tooling.md). The heavy notebook
 # stack is a separate group, `make sync-notebooks`.
 
-.PHONY: all format format-check lint typecheck pyright test test-cov license check sync sync-notebooks \
+.PHONY: all format format-check lint typecheck pyright test test-cov license pins check sync sync-notebooks \
 	sync-docs docs docs-clean build bundle web-vendor web-notices web-check web web-e2e pages
 
 all: lint typecheck pyright test
@@ -152,11 +152,16 @@ pages: docs web
 	uv run python -m mrqa_web_build site $(SITE) $(PAGES)
 	uv run python -m mrqa_web_build links $(PAGES)
 
+# The shared packages from mr-qa-common are pinned in several files, and `uv lock`
+# accepts a stale `==`. This checks that every pin names the same release.
+pins:
+	uv run python -m mrqa_web_build pins
+
 # CI-style gate: check each package ships the right LICENSE, then fail on any
 # formatting drift or lint hit, then run both type checkers and the tests with a
 # coverage floor (guards the core against silent regression), and finally build
 # the whole documentation site. The docs are in the gate because their figures
 # come from running the pipeline, so a clean build shows the pages still
 # describe the package. It takes about 25 s.
-check: license format-check lint typecheck pyright test-cov
+check: license pins format-check lint typecheck pyright test-cov
 	$(MAKE) docs
