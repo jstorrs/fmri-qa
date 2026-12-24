@@ -1,4 +1,4 @@
-# uv workspace root for fmri-qa. The project has six members, five published
+# uv workspace root for fmri-qa. The project has seven members, six published
 # distributions and one private one:
 #
 #   packages/fmri-qa-core     the calculation half: metrics, pipeline, and the
@@ -11,6 +11,8 @@
 #                             built from an analysis (`fmri-qa-report`)
 #   packages/fmri-qa-launcher the application shell: a one-step DICOM-directory-in,
 #                             report-directory-out pipeline over the packages above
+#   packages/fmri-qa-phantom  simulated FBIRN protocol scans of the FBIRN phantom
+#                             (`fmri-qa-phantom`); depends on none of the others
 #   packages/fmri-qa-web      private, never published: the Python glue of the
 #                             browser page (bytes in; names, report and record out)
 #
@@ -77,7 +79,7 @@ docs = [
 # packages/fmri-qa-launcher/bundle/fmri-qa-run.spec). Like `notebooks` and
 # `docs`, it builds a distribution and is never part of one. `make bundle`
 # resolves an isolated environment from the lock with `dev` left out, so the
-# executable carries only what the five packages declare.
+# executable carries only what the packages in it declare.
 bundle = [
     "pyinstaller>=6.11",
 ]
@@ -95,6 +97,7 @@ src = [
     "packages/fmri-qa-cli/src",
     "packages/fmri-qa-report/src",
     "packages/fmri-qa-launcher/src",
+    "packages/fmri-qa-phantom/src",
     "packages/fmri-qa-web/src",
 ]
 # Reference notebooks and the Pyodide spike are exploratory scratch, not maintained
@@ -153,7 +156,7 @@ convention = "numpy"
 "stubs/**" = ["A001", "A002", "D"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["fmriqa", "fmriqa_io", "fmriqa_cli", "fmriqa_report", "fmriqa_launcher", "fmriqa_web"]
+known-first-party = ["fmriqa", "fmriqa_io", "fmriqa_cli", "fmriqa_report", "fmriqa_launcher", "fmriqa_phantom", "fmriqa_web"]
 
 [tool.mypy]
 python_version = "3.13"
@@ -166,6 +169,7 @@ files = [
     "packages/fmri-qa-cli/src",
     "packages/fmri-qa-report/src",
     "packages/fmri-qa-launcher/src",
+    "packages/fmri-qa-phantom/src",
     "packages/fmri-qa-web/src",
     "scripts",
 ]
@@ -191,6 +195,7 @@ include = [
     "packages/fmri-qa-cli/src",
     "packages/fmri-qa-report/src",
     "packages/fmri-qa-launcher/src",
+    "packages/fmri-qa-phantom/src",
     "packages/fmri-qa-web/src",
     "scripts",
 ]
@@ -208,6 +213,7 @@ testpaths = [
     "packages/fmri-qa-cli/tests",
     "packages/fmri-qa-report/tests",
     "packages/fmri-qa-launcher/tests",
+    "packages/fmri-qa-phantom/tests",
     "packages/fmri-qa-web/tests",
     "scripts/tests",
 ]
@@ -228,6 +234,7 @@ source = [
     "packages/fmri-qa-cli/src/fmriqa_cli",
     "packages/fmri-qa-report/src/fmriqa_report",
     "packages/fmri-qa-launcher/src/fmriqa_launcher",
+    "packages/fmri-qa-phantom/src/fmriqa_phantom",
     "packages/fmri-qa-web/src/fmriqa_web",
 ]
 branch = true

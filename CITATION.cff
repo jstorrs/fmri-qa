@@ -3,11 +3,12 @@ message: "If you use fmri-qa in published work, please cite this software."
 title: "fmri-qa"
 type: software
 abstract: >-
-  Phantom fMRI quality assurance, distributed as five packages: fmri-qa-core
+  Phantom fMRI quality assurance, distributed as six packages: fmri-qa-core
   (metrics and the analysis file; pure calculation), fmri-qa-io (scan and
   analysis files, DICOM import), fmri-qa-cli (the fmri-qa commands),
-  fmri-qa-report (plots and a self-contained HTML report), and fmri-qa-launcher
-  (a one-step DICOM-in, report-out application shell).
+  fmri-qa-report (plots and a self-contained HTML report), fmri-qa-launcher
+  (a one-step DICOM-in, report-out application shell), and fmri-qa-phantom
+  (simulated FBIRN phantom scans).
 authors:
   - family-names: "Storrs"
     given-names: "Judd"

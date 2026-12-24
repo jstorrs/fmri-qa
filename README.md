@@ -98,6 +98,7 @@ from a synthetic phantom.
 | [`fmri-qa`](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa.html) | analyze NIfTI scans into a table, JSON, or analysis files |
 | [`fmri-qa-hilo`](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa.html#thermal-and-instability-noise-fmri-qa-hilo) | thermal versus instability noise from a flip-angle pair |
 | [`fmri-qa-report`](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa-report.html) | render an analysis file as a report |
+| [`fmri-qa-phantom`](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa-phantom.html) | simulate FBIRN protocol scans of the FBIRN phantom, with faults you choose (installed separately) |
 
 Each takes `--help` and `--version`.
 
@@ -105,8 +106,8 @@ Each takes `--help` and `--version`.
 
 fmri-qa is a [uv](https://docs.astral.sh/uv/) workspace of Python packages:
 calculation (`fmri-qa-core`), file IO (`fmri-qa-io`), the commands
-(`fmri-qa-cli`), the report (`fmri-qa-report`) and the launcher
-(`fmri-qa-launcher`). Calculation reads no files, which is what lets it run in
+(`fmri-qa-cli`), the report (`fmri-qa-report`), the launcher
+(`fmri-qa-launcher`) and the FBIRN phantom simulator (`fmri-qa-phantom`). Calculation reads no files, which is what lets it run in
 the browser. `uv sync --all-packages` sets up the development environment and
 `make check` runs the tests.
 [For developers](https://jstorrs.github.io/fmri-qa/user-guide/developers.html)

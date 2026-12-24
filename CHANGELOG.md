@@ -8,6 +8,11 @@ versioning when the first stable public interface is released.
 
 ### Added
 
+- **`fmri-qa-phantom` simulates FBIRN protocol scans of the FBIRN phantom.** It
+  writes NIfTI with sidecars for either published protocol, including the
+  77/10 degree pair `fmri-qa-hilo` reads, with a chosen SNR, instability, drift,
+  ghost, coil shading, shift and spikes. `ground-truth.json` records the settings
+  and the readings to expect. It is a new package, installed separately.
 - **The browser page opens NIfTI images** (`.nii`, `.nii.gz`) with their JSON
   sidecars, and analyzes them without conversion.
 - **An image viewer in the browser page** shows a series in axial, coronal and

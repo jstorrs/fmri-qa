@@ -157,6 +157,21 @@ jobs:
           .venv-launcher-smoke/bin/python -c "from importlib.resources import files; assert files('fmriqa_launcher').joinpath('py.typed').is_file()"
           .venv-launcher-smoke/bin/python -c "from importlib.metadata import distribution; text = distribution('fmri-qa-launcher').read_text('licenses/LICENSE'); assert text and 'MIT License' in text, 'the launcher wheel ships no license text'"
 
+      - name: Smoke-test the phantom wheel on its own
+        run: |
+          phantom_kit=(dist/mr_qa_phantom_kit-*.whl)
+          scan_kit=(dist/mr_qa_scan_kit-*.whl)
+          phantom=(dist/fmri_qa_phantom-*.whl)
+          test -f "${phantom[0]}"
+          uv venv --python 3.13 .venv-phantom-smoke
+          uv pip install --python .venv-phantom-smoke/bin/python "${phantom_kit[0]}" "${scan_kit[0]}" "${phantom[0]}"
+          .venv-phantom-smoke/bin/fmri-qa-phantom --version
+          .venv-phantom-smoke/bin/fmri-qa-phantom "$RUNNER_TEMP/phantom" --volumes 4
+          .venv-phantom-smoke/bin/python -c "from importlib.resources import files; assert files('fmriqa_phantom').joinpath('py.typed').is_file()"
+          # The simulator shares no code with the analysis it checks.
+          .venv-phantom-smoke/bin/python -c "import importlib.util as u; assert u.find_spec('fmriqa') is None, 'the phantom wheel pulled in fmri-qa-core'"
+          .venv-phantom-smoke/bin/python -c "from importlib.metadata import distribution; text = distribution('fmri-qa-phantom').read_text('licenses/LICENSE'); assert text and 'MIT License' in text, 'the phantom wheel ships no license text'"
+
       - name: Smoke-test the web wheel on Python 3.14 against the core, io and report wheels
         run: |
           phantom_kit=(dist/mr_qa_phantom_kit-*.whl)

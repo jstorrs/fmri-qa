@@ -1,0 +1,49 @@
+[project]
+name = "fmri-qa-phantom"
+version = "0.1.0"
+description = "Simulated FBIRN protocol scans of the FBIRN stability phantom"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+# A per-package copy of the root LICENSE. A path outside the package
+# (../../LICENSE) is not portable: hatchling drops it from the wheel and writes
+# an unusable `../../` member into the sdist. `make check` verifies the copy is
+# byte-identical to the root LICENSE.
+license-files = ["LICENSE"]
+authors = [
+    { name = "Judd Storrs", email = "jstorrs@gmail.com" },
+]
+keywords = ["fMRI", "MRI", "FBIRN", "phantom", "simulation", "quality assurance"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Healthcare Industry",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+# None of the QA packages: the simulator must not share code with the analysis
+# it is there to check.
+dependencies = [
+    "nibabel>=5.3.2",
+    "numpy>=2.3.4",
+    # The analytic shapes and k-space sampling shared with acr-mr-qa.
+    "mr-qa-phantom-kit==0.1.0",
+    # Error base class and atomic writes.
+    "mr-qa-scan-kit==0.2.0",
+]
+
+[project.scripts]
+fmri-qa-phantom = "fmriqa_phantom.cli:main"
+
+[tool.uv.sources]
+mr-qa-phantom-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-phantom-kit-0.1.0/mr_qa_phantom_kit-0.1.0-py3-none-any.whl" }
+mr-qa-scan-kit = { url = "https://github.com/jstorrs/mr-qa-common/releases/download/mr-qa-scan-kit-0.2.0/mr_qa_scan_kit-0.2.0-py3-none-any.whl" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fmriqa_phantom"]
