@@ -33,6 +33,25 @@
         "fmri-qa-report",
         "fmri-qa-web"
       ]
+    },
+    {
+      "name": "phantom",
+      "input": "phantom.html",
+      "output": "fmri-qa-phantom.html",
+      "budgetMB": 45,
+      "roots": [
+        "numpy",
+        "scipy",
+        "packaging"
+      ],
+      "locked": [
+        "mr-qa-phantom-kit",
+        "mr-qa-scan-kit",
+        "nibabel"
+      ],
+      "workspace": [
+        "fmri-qa-phantom"
+      ]
     }
   ]
 }

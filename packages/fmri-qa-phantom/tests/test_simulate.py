@@ -15,6 +15,7 @@ from fmriqa_phantom import (
     Scanner,
     simulate,
 )
+from fmriqa_phantom.simulate import spiked_volumes
 
 IDEAL = Scanner(
     snr=1e6, instability_pct=0.0, drift_pct=0.0, ghost_pct=0.0, shading_pct=0.0
@@ -124,6 +125,8 @@ def test_spikes_hit_the_middle_slice_only() -> None:
     spiked = simulate(protocol, scanner=Scanner(spikes=2))
     changed = np.abs(spiked - clean).max(axis=(0, 1)) > 0
     assert changed.sum(axis=1).tolist() == [0, 2, 0]
+    volumes = spiked_volumes(20, 2, run_index=0, seed=0)
+    assert np.flatnonzero(changed[1]).tolist() == volumes
 
 
 @pytest.mark.parametrize(

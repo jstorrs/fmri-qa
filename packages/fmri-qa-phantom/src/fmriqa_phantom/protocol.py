@@ -152,6 +152,3 @@ PROTOCOLS: dict[str, Protocol] = {
     "fbirn": Protocol("fbirn", (Run(77.0), Run(10.0)), slices=30),
     "first-birn": Protocol("first-birn", (Run(90.0),), slices=27),
 }
-
-#: The first-birn echo time at 1.5 T. Later scanners all use 30 ms.
-FIRST_BIRN_TE_1P5T_MS = 40.0

@@ -267,13 +267,13 @@ jobs:
       - name: Run the end-to-end tests
         run: E2E_BROWSERS=chrome,firefox npm --prefix web run e2e
 
-      # The page the e2e tests just passed, for the `pages` job to publish.
-      - name: Keep the page for Pages
+      # The pages the e2e tests just passed, for the `pages` job to publish.
+      - name: Keep the pages for Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7
         with:
           name: page
-          path: web/dist/fmri-qa.html
+          path: web/dist/*.html
           if-no-files-found: error
           retention-days: 1
 
@@ -285,8 +285,16 @@ jobs:
           path: web/dist/fmri-qa.html
           if-no-files-found: error
 
+      - name: Keep the simulator page from a tag
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@v7
+        with:
+          name: fmri-qa-phantom.html
+          path: web/dist/fmri-qa-phantom.html
+          if-no-files-found: error
+
   # https://jstorrs.github.io/fmri-qa/ from every push to main, once both jobs pass: the documentation at the root and
-  # the page under app/ (scripts/pages_site.py, web/README.md "Publishing"). It publishes what those jobs built and
+  # the pages under app/ (scripts/pages_site.py, web/README.md "Publishing"). It publishes what those jobs built and
   # tested, rather than building again.
   pages:
     needs: [check, web]
@@ -308,7 +316,7 @@ jobs:
           name: docs-site
           path: build/site
 
-      - name: Fetch the page
+      - name: Fetch the pages
         uses: actions/download-artifact@v8
         with:
           name: page
@@ -322,7 +330,7 @@ jobs:
 
       - name: Put the site together
         run: |
-          python3 scripts/pages_site.py build/site web/dist/fmri-qa.html build/pages
+          python3 scripts/pages_site.py build/site web/dist build/pages
           uv run --locked --only-group web-build python -m mrqa_web_build links build/pages
 
       - uses: actions/configure-pages@v6

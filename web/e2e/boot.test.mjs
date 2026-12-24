@@ -19,13 +19,17 @@ const BOOT_TIMEOUT_MS = 180_000;
 const STEM = 'phantom';
 
 describe('build output', () => {
-  test('dist holds only fmri-qa.html', () => {
-    assert.deepEqual(fs.readdirSync(`${WEB}dist`), ['fmri-qa.html']);
+  test('dist holds only the two pages', () => {
+    assert.deepEqual(fs.readdirSync(`${WEB}dist`).sort(), ['fmri-qa-phantom.html', 'fmri-qa.html']);
   });
 
-  test('every manifest asset is embedded once', () => {
-    const html = fs.readFileSync(PAGE, 'latin1');
-    for (const { name } of MANIFEST.assets) assert.equal(html.split(`data-name="${name}"`).length - 1, 1, name);
+  test('every asset of a page is embedded once, and no other', () => {
+    for (const [page, file] of [['qa', PAGE], ['phantom', `${WEB}dist/fmri-qa-phantom.html`]]) {
+      const html = fs.readFileSync(file, 'latin1');
+      for (const { name, pages } of MANIFEST.assets) {
+        assert.equal(html.split(`data-name="${name}"`).length - 1, pages.includes(page) ? 1 : 0, `${name} in ${file}`);
+      }
+    }
   });
 });
 

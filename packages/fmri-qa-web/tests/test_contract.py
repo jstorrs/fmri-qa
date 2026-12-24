@@ -1,8 +1,8 @@
-"""The committed `web/src/generated/contract.json` matches Python's contract."""
+"""The committed files in `web/src/generated/` match what Python generates."""
 
 import json
 
-from web_contract import OUTPUT, render
+from web_contract import OUTPUT, PHANTOM, phantom, render
 
 from fmriqa_web import contract
 
@@ -10,6 +10,13 @@ from fmriqa_web import contract
 def test_the_committed_contract_is_current() -> None:
     assert OUTPUT.read_text(encoding="utf-8") == render(), (
         "web/src/generated/contract.json is stale; regenerate it with "
+        "`uv run python scripts/web_contract.py`"
+    )
+
+
+def test_the_committed_simulator_form_is_current() -> None:
+    assert PHANTOM.read_text(encoding="utf-8") == phantom(), (
+        "web/src/generated/phantom.json is stale; regenerate it with "
         "`uv run python scripts/web_contract.py`"
     )
 

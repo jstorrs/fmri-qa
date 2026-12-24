@@ -98,7 +98,7 @@ from a synthetic phantom.
 | [`fmri-qa`](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa.html) | analyze NIfTI scans into a table, JSON, or analysis files |
 | [`fmri-qa-hilo`](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa.html#thermal-and-instability-noise-fmri-qa-hilo) | thermal versus instability noise from a flip-angle pair |
 | [`fmri-qa-report`](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa-report.html) | render an analysis file as a report |
-| [`fmri-qa-phantom`](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa-phantom.html) | simulate FBIRN protocol scans of the FBIRN phantom, with faults you choose (installed separately) |
+| [`fmri-qa-phantom`](https://jstorrs.github.io/fmri-qa/user-guide/fmri-qa-phantom.html) | simulate FBIRN protocol scans of the FBIRN phantom, with faults you choose (installed separately), or [in the browser](https://jstorrs.github.io/fmri-qa/app/fmri-qa-phantom.html) |
 
 Each takes `--help` and `--version`.
 

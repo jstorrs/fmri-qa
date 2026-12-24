@@ -13,6 +13,9 @@ versioning when the first stable public interface is released.
   77/10 degree pair `fmri-qa-hilo` reads, with a chosen SNR, instability, drift,
   ghost, coil shading, shift and spikes. `ground-truth.json` records the settings
   and the readings to expect. It is a new package, installed separately.
+- **The simulator also runs in the browser**, on a page of its own. It shows the
+  images and the signal over each run, and saves a ZIP that the QA page opens as
+  it is.
 - **The browser page opens NIfTI images** (`.nii`, `.nii.gz`) with their JSON
   sidecars, and analyzes them without conversion.
 - **An image viewer in the browser page** shows a series in axial, coronal and
