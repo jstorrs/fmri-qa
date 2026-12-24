@@ -199,10 +199,18 @@ def test_a_millisecond_header_tr_is_converted_to_seconds() -> None:
     assert scan_from_bytes(nifti, b"{}").tr == pytest.approx(2.5)
 
 
-# Code 20 (msec + spatial 4) must give TR 2.0, not 0.002; code 57 (meter + time
-# 56) must give voxel_mm (3.0, 3.0, 3.0), not 3000: the whole field falls back.
-@pytest.mark.parametrize("code", [7, 20, 57, 58])
-def test_a_unit_code_outside_the_nifti_table_is_assumed_millimeters_and_seconds(
+@pytest.mark.parametrize("code", [4, 7, 20])
+def test_a_spatial_unit_outside_the_nifti_table_is_refused(code: int) -> None:
+    img = _image()
+    img.header["xyzt_units"] = code
+    with pytest.raises(q.InvalidScanError, match=r"spatial unit.*odd\.nii"):
+        scan_from_bytes(img.to_bytes(), b"{}", name="odd.nii")
+
+
+# Code 57 (meter + time 56) must give voxel_mm (3.0, 3.0, 3.0), not 3000: the
+# whole field falls back.
+@pytest.mark.parametrize("code", [57, 58])
+def test_a_time_code_outside_the_nifti_table_is_assumed_millimeters_and_seconds(
     code: int,
 ) -> None:
     img = _image()

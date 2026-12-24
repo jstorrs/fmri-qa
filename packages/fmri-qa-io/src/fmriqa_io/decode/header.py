@@ -3,6 +3,8 @@
 import nibabel as nib
 from mrqa_scan_kit.warn import warn
 
+from fmriqa.exceptions import InvalidScanError
+
 __all__ = [
     "TIME_UNIT_SECONDS",
     "header_units",
@@ -21,6 +23,9 @@ _SPATIAL_UNIT_MM: dict[str, float] = {
     "micron": 0.001,
     "unknown": 1.0,
 }
+# The spatial unit is the low three bits of `xyzt_units`. Codes 4-7 are undefined.
+_SPATIAL_UNIT_MASK = 0x07
+_LAST_SPATIAL_CODE = 3
 
 
 def pe_axis_from_header(header: nib.Nifti1Header) -> int | None:
@@ -43,10 +48,10 @@ def header_units(header: nib.Nifti1Header, *, name: str) -> tuple[float, float]:
     affine by these factors.
 
     An unknown spatial unit is assumed to be millimeters, with a warning naming
-    the scan. If either code is outside the NIfTI table, the whole field is
-    disregarded, even a valid half: millimeters and seconds are assumed, with
-    one warning naming the scan. An unknown time unit (and Hz, ppm and rad/s)
-    is read as seconds without a warning.
+    the scan. If the time code is outside the NIfTI table, the whole field is
+    disregarded, even the spatial half: millimeters and seconds are assumed,
+    with one warning naming the scan. An unknown time unit (and Hz, ppm and
+    rad/s) is read as seconds without a warning.
 
     Parameters
     ----------
@@ -60,12 +65,24 @@ def header_units(header: nib.Nifti1Header, *, name: str) -> tuple[float, float]:
     tuple[float, float]
         Millimeters per spatial unit, for voxel sizes and the affine, and
         seconds per time unit, for pixdim[4].
+
+    Raises
+    ------
+    InvalidScanError
+        If the spatial unit is not a NIfTI code (0 unknown, 1 m, 2 mm, 3 µm).
     """
+    code = int(header["xyzt_units"]) & _SPATIAL_UNIT_MASK
+    if code > _LAST_SPATIAL_CODE:
+        raise InvalidScanError(
+            "NIfTI spatial unit",
+            code,
+            f"{name}: not a NIfTI spatial unit code (0 unknown, 1 m, 2 mm, 3 µm)",
+        )
     try:
         spatial, time = header.get_xyzt_units()
     except KeyError:
         warn(
-            f"{name}: NIfTI xyzt_units holds a unit code outside the NIfTI "
+            f"{name}: NIfTI xyzt_units holds a time code outside the NIfTI "
             "table; assuming millimeters and seconds",
         )
         return 1.0, 1.0
