@@ -5,6 +5,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from mrqa_phantom_kit.coil import HEAD_COILS
 from mrqa_scan_kit.versions import installed_version
 
 from .files import session_names, write_session
@@ -28,9 +29,9 @@ _NUMBERS = (
     ("--drift", "drift_pct", "signal drift over a run, percent"),
     ("--ghost", "ghost_pct", "N/2 ghost, percent of signal"),
     (
-        "--shading",
-        "shading_pct",
-        "extra coil sensitivity at the phantom's edge, percent",
+        "--coil-correction",
+        "coil_correction_pct",
+        "how much of the coil's shading the scanner corrects, percent",
     ),
     ("--shift", "shift_mm", "movement along the phase-encode axis over a run, mm"),
     (
@@ -67,6 +68,12 @@ def _parser() -> argparse.ArgumentParser:
         choices=FIELD_STRENGTHS_T,
         default=defaults.field_t,
         help="field strength in tesla; first-birn uses TE 40 ms at 1.5",
+    )
+    parser.add_argument(
+        "--coil",
+        choices=HEAD_COILS,
+        default=defaults.coil,
+        help="receive coil; more channels are brighter near the edge",
     )
     for option, name, text in _NUMBERS:
         default = getattr(defaults, name)

@@ -55,7 +55,8 @@ The defaults represent a healthy 3 T scanner.
 | `--instability` | 0.075 % | standard deviation of the volume-to-volume gain; the average Greve et al. measured in agar |
 | `--drift` | 0.3 % | linear signal drift over a run |
 | `--ghost` | 1 % | N/2 ghost along the phase-encode axis, relative to the signal |
-| `--shading` | 10 % | how much brighter the coil makes the signal 87.5 mm from the center |
+| `--coil` | `uniform` | receive coil: `uniform`, `8-channel`, `32-channel` or `64-channel`; see [Head coils](#head-coils) |
+| `--coil-correction` | 0 % | how much of the coil's shading the scanner's intensity correction removes |
 | `--shift` | 0 mm | movement along the phase-encode axis over a run, as a center-frequency drift causes |
 | `--spikes` | 0 | volumes per run with an RF spike in the middle slice, the one `fmri-qa` analyzes by default |
 | `--diameter` | 175 mm | phantom diameter |
@@ -88,8 +89,33 @@ Two properties of the phantom are not settled by the FBIRN publications:
   them.
 
 The simulator does not model the plastic shell, susceptibility distortion and
-dropout, parallel imaging, the separate channels of an array coil, or the change
-of SNR and relaxation times with field strength.
+dropout, parallel imaging, the noise of an array coil's separate channels, or the
+change of SNR and relaxation times with field strength.
+
+## Head coils
+
+An array coil is brightest near its elements, and more and smaller elements make
+the shading steeper. The signal at the edge of the default phantom, relative to
+its center, is:
+
+| `--coil` | `uniform` | `8-channel` | `32-channel` | `64-channel` |
+| --- | --- | --- | --- | --- |
+| Edge / center | 1 | 2.1 | 3.2 | 3.9 |
+
+The shading is computed from the magnetic field of the coil's loops, combined by
+root sum of squares. The loop sizes of the 32 and 64 channel coils follow two
+published research arrays (Wiggins et al., 2006; Keil et al., 2013) and those of
+the 8 channel coil are assumed, so no coil matches a particular product. The 32
+and 64 channel coils are closed at the top of the head, so the superior slices
+are brighter too.
+
+`--coil-correction` evens out the image as Prescan Normalize, PURE or CLEAR does
+on a scanner. It scales the noise with the signal, so a fully corrected image has
+even signal and is noisiest in the middle.
+
+`--snr` is the SNR at the phantom's center. With an array coil it rises toward
+the edge, so the SNR and SFNR that `fmri-qa` averages over its central region
+come out higher, by about 15% with 64 channels.
 
 ## Errors and exit status
 
@@ -99,6 +125,13 @@ written. The message on stderr begins with `ERROR:`.
 
 ## References
 
+- Keil B, Blau JN, Biber S, et al. A 64-channel 3T array coil for accelerated
+  brain MRI. *Magn Reson Med* 2013;70:248–258.
+  [doi:10.1002/mrm.24427](https://doi.org/10.1002/mrm.24427)
+- Wiggins GC, Triantafyllou C, Potthast A, et al. 32-channel 3 Tesla receive-only
+  phased-array head coil with soccer-ball element geometry. *Magn Reson Med*
+  2006;56:216–223.
+  [doi:10.1002/mrm.20925](https://doi.org/10.1002/mrm.20925)
 - Friedman L, Glover GH. Report on a multicenter fMRI quality assurance
   protocol. *J Magn Reson Imaging* 2006;23:827–839.
   [doi:10.1002/jmri.20583](https://doi.org/10.1002/jmri.20583)

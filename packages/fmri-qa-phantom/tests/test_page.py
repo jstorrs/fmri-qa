@@ -59,6 +59,7 @@ def test_a_generated_session_is_what_it_saves() -> None:
         ('{"volumes": 2.5}', "volumes must be a whole number"),
         ('{"protocol": 1}', "protocol must be text"),
         ('{"protocol": "abcd"}', "protocol must be fbirn or first-birn"),
+        ('{"coil": "birdcage"}', "coil must be uniform or 8-channel or"),
         ('{"field_t": 7}', "field_t must be 1.5 or 3"),
         ('{"drift_pct": 21}', "drift_pct must be from -20 to 20"),
         ('{"volumes": 4, "spikes": 5}', "at most the 4 volumes"),
@@ -71,7 +72,7 @@ def test_bad_settings_are_refused(text: str, message: str) -> None:
 
 def test_every_number_has_limits() -> None:
     settings = asdict(SessionSettings())
-    assert set(settings) == {"protocol", "field_t", *LIMITS}
+    assert set(settings) == {"protocol", "field_t", "coil", *LIMITS}
 
 
 def test_presets_are_valid_and_distinct() -> None:

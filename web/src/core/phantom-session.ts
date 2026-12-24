@@ -41,7 +41,17 @@ export const GROUPS: readonly FieldGroup[] = [
       number('instability_pct', 'Instability', '%', 0.025, 'Random gain change from volume to volume.'),
       number('drift_pct', 'Signal drift', '%', 0.1, 'First volume to last.'),
       number('ghost_pct', 'Ghost brightness', '%', 0.5),
-      number('shading_pct', 'Coil shading', '%', 1, "How much brighter the phantom's edge is than its center."),
+      {
+        kind: 'choice', name: 'coil', label: 'Head coil', wide: true,
+        options: [
+          ['uniform', 'Uniform, no shading'],
+          ['8-channel', '8-channel array'],
+          ['32-channel', '32-channel array'],
+          ['64-channel', '64-channel array'],
+        ],
+        help: 'Array coils are brightest near the edge, more so with more channels.',
+      },
+      number('coil_correction_pct', 'Coil correction', '%', 5, 'How much of the coil shading the scanner evens out.'),
       number('shift_mm', 'Shift', 'mm', 0.5, 'Along phase encoding, first volume to last.'),
       number('spikes', 'RF spikes', '', 1, 'Volumes hit in each run, in the middle slice.', true),
     ],
@@ -100,7 +110,15 @@ export const WINDOWS = {
 } as const;
 export type WindowName = keyof typeof WINDOWS;
 
-export const windowOf = (name: WindowName, signal: number): DisplayWindow => ({ low: WINDOWS[name].low * signal, high: WINDOWS[name].high * signal });
+/** `peak`: the run's brightest voxel. The full range reaches it, as an array coil makes the edge several times brighter. */
+export const windowOf = (name: WindowName, signal: number, peak: number): DisplayWindow => {
+  const { low, high } = WINDOWS[name];
+  return { low: low * signal, high: name === 'full' ? Math.max(high * signal, peak) : high * signal };
+};
+
+/** The highest value in a run's last volume, when the magnetization has settled. */
+export const settledPeak = (images: readonly Uint16Array[], slices: number): number =>
+  images.slice(-slices).reduce((high, image) => image.reduce((a, b) => Math.max(a, b), high), 0);
 
 /** The side of the region the QA averages over, in voxels. */
 const ROI = 21;

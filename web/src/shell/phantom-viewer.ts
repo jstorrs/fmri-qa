@@ -3,7 +3,7 @@ import { splitPixels } from '@mr-qa/web-kit/core/generator';
 import { byId } from '@mr-qa/web-kit/shell/generator-page';
 import { mountSliceViewer } from '@mr-qa/web-kit/shell/slice-viewer';
 import { h } from '@mr-qa/web-kit/shell/ui/h';
-import { centerSignal, runLabel, WINDOWS, windowOf, type SessionSummary, type WindowName } from '../core/phantom-session';
+import { centerSignal, runLabel, settledPeak, WINDOWS, windowOf, type SessionSummary, type WindowName } from '../core/phantom-session';
 import { mountTimeCourse } from './phantom-chart';
 
 export interface SessionViewer {
@@ -39,7 +39,7 @@ export const mountViewer = (): SessionViewer => {
         rows: info.matrix, columns: info.matrix,
         slices: images.slice(v * info.slices, (v + 1) * info.slices),
       },
-      windowOf(window.value as WindowName, signal),
+      windowOf(window.value as WindowName, signal, settledPeak(images, info.slices)),
     );
     chart.mark(v);
   };

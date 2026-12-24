@@ -4,7 +4,8 @@ The phantom is a sphere of agar. Each slice is the sphere's exact k-space,
 integrated across the slice thickness, weighted by the coil and the EPI readout.
 Every volume then scales it by the approach to steady state, the drift and the
 scanner's instability, moves it by the frequency drift, adds thermal noise, and
-is reconstructed to a magnitude image.
+is reconstructed to a magnitude image, from which the coil's shading may be
+corrected.
 
 The signal is that of a spoiled gradient echo,
 
@@ -14,7 +15,8 @@ The signal is that of a spoiled gradient echo,
     M_z^{ss} = \frac{1 - E_1}{1 - E_1 \cos\alpha}, \quad E_1 = e^{-TR/T_1}.
 
 Not modeled: the plastic shell, susceptibility distortion and dropout, slice
-cross-talk, parallel imaging, and the separate channels of an array coil.
+cross-talk, parallel imaging, and the noise of an array coil's separate
+channels. `mrqa_phantom_kit.coil` says how the coils are modeled.
 """
 
 import math
@@ -23,6 +25,12 @@ from dataclasses import dataclass, fields
 
 import numpy as np
 import numpy.typing as npt
+from mrqa_phantom_kit.coil import (
+    HEAD_COILS,
+    HeadCoil,
+    correction_gain,
+    receive_sensitivity,
+)
 from mrqa_phantom_kit.kspace import (
     Component,
     Disk,
@@ -98,7 +106,8 @@ class Scanner:
     ----------
     snr : float
         Steady-state signal at the phantom's center in the protocol's first run,
-        over the thermal noise std. The noise is the same in every run.
+        over the thermal noise std. The noise is the same in every run, and
+        everywhere in the image unless the coil's shading is corrected.
     instability_pct : float
         Std of the volume-to-volume gain fluctuation, in percent of the signal.
         The default is the average that Greve et al. measured in agar (a signal
@@ -107,9 +116,13 @@ class Scanner:
         Linear signal drift from the first volume to the last, in percent.
     ghost_pct : float
         N/2 ghost along the phase-encode axis, in percent of the signal.
-    shading_pct : float
-        How much brighter the coil makes the signal 87.5 mm from the center
-        along either image axis, in percent.
+    coil : str
+        The receive coil, one of `mrqa_phantom_kit.coil.HEAD_COILS`, centered on
+        the phantom. An array coil is brightest near its elements, more so with
+        more channels. ``uniform`` has no shading.
+    coil_correction_pct : float
+        How much of the coil's shading the scanner's intensity correction
+        removes, in percent. It scales the noise too.
     shift_mm : float
         Movement along the phase-encode axis from the first volume to the last,
         as a drift of the center frequency causes.
@@ -126,7 +139,8 @@ class Scanner:
     instability_pct: float = 0.075
     drift_pct: float = 0.3
     ghost_pct: float = 1.0
-    shading_pct: float = 10.0
+    coil: HeadCoil = "uniform"
+    coil_correction_pct: float = 0.0
     shift_mm: float = 0.0
     spikes: int = 0
 
@@ -136,7 +150,9 @@ class Scanner:
         check_range("instability_pct", self.instability_pct, 0.0, 20.0)
         check_range("drift_pct", self.drift_pct, -50.0, 50.0)
         check_range("ghost_pct", self.ghost_pct, 0.0, 50.0)
-        check_range("shading_pct", self.shading_pct, 0.0, 50.0)
+        if self.coil not in HEAD_COILS:
+            raise InvalidSettingError("coil", self.coil, " or ".join(HEAD_COILS))
+        check_range("coil_correction_pct", self.coil_correction_pct, 0.0, 100.0)
         check_range("shift_mm", self.shift_mm, -50.0, 50.0)
         check_range("spikes", self.spikes, 0, 10_000)
 
@@ -190,21 +206,30 @@ def _sphere_slab(
     ]
 
 
-#: Where `Scanner.shading_pct` is stated: the default phantom's edge.
-_SHADING_RADIUS_MM = 87.5
-
-
-def _coil(grid: Grid, shading_pct: float) -> Sensitivity:
-    """Return a coil of unit sensitivity at the center, brighter toward the rim.
-
-    ``S = 1 + a (2 - cos(pi y/FOV) - cos(pi x/FOV))``.
-    """
-    fov = grid.fov_mm[0]
-    a = shading_pct / 100 / (1 - math.cos(math.pi * _SHADING_RADIUS_MM / fov))
-    coefficients = np.zeros((3, 3), dtype=np.complex128)
-    coefficients[1, 1] = 1 + 2 * a
-    coefficients[[0, 2, 1, 1], [1, 1, 0, 2]] = -a / 2
-    return Sensitivity(grid, coefficients)
+def _coil(
+    grid: Grid, scanner: Scanner, slab: list[Component], center_mm: float
+) -> tuple[Sensitivity, _FloatArray]:
+    """Return the coil's sensitivity across a slice, and the correction's gain."""
+    region = max(
+        (c.shape for c in slab if isinstance(c.shape, Disk)),
+        key=lambda disk: disk.radius_mm,
+        default=None,
+    )
+    if region is None:  # the slice misses the phantom
+        return Sensitivity.uniform(grid), np.ones(grid.matrix)
+    # The image axes run to the patient's right and anterior, the kit's to the
+    # left and posterior.
+    sensitivity = receive_sensitivity(
+        scanner.coil,
+        grid,
+        region,
+        origin_mm=(0.0, 0.0, center_mm),
+        down=(0.0, -1.0, 0.0),
+        right=(-1.0, 0.0, 0.0),
+    )
+    return sensitivity, correction_gain(
+        sensitivity, region, scanner.coil_correction_pct
+    )
 
 
 def _readout(protocol: Protocol, phantom: Phantom, ghost_pct: float) -> _ComplexArray:
@@ -320,13 +345,15 @@ def simulate(
     n, pixel = protocol.matrix, protocol.pixel_mm
     grid = Grid((n, n), (pixel, pixel))
     ky, _ = grid.k()
-    coil = _coil(grid, scanner.shading_pct)
     readout = _readout(protocol, phantom, scanner.ghost_pct)[:, None]
     signal = steady_signal(protocol, run, phantom) * readout
-    slices = [
-        signal * measure(_sphere_slab(phantom, z, protocol.thickness_mm), coil)
-        for z in protocol.slice_centers_mm()
-    ]
+    slices: list[_ComplexArray] = []
+    corrections: list[_FloatArray] = []
+    for z_mm in protocol.slice_centers_mm():
+        slab = _sphere_slab(phantom, z_mm, protocol.thickness_mm)
+        sensitivity, correction = _coil(grid, scanner, slab, z_mm)
+        slices.append(signal * measure(slab, sensitivity))
+        corrections.append(correction)
     gains = _gains(protocol, run, phantom, scanner, streams)
     shifts = scanner.shift_mm * np.arange(run.volumes) / (run.volumes - 1)
     moves = np.exp(-2j * np.pi * np.outer(shifts, ky))[:, :, None]
@@ -341,7 +368,7 @@ def simulate(
             kspace = gains[t] * clean * moves[t] + kspace_noise(grid, noise, rng)
             if z == middle and t in spikes:
                 kspace = kspace + spikes[t]
-            out[:, :, z, t] = np.abs(reconstruct(kspace, grid)).T
+            out[:, :, z, t] = (np.abs(reconstruct(kspace, grid)) * corrections[z]).T
         if on_volume:
             on_volume(t + 1)
     return out

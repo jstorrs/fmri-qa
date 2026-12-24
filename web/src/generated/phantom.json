@@ -1,5 +1,7 @@
 {
   "defaults": {
+    "coil": "uniform",
+    "coil_correction_pct": 0.0,
     "diameter_mm": 175.0,
     "drift_pct": 0.3,
     "field_t": 3.0,
@@ -7,7 +9,6 @@
     "instability_pct": 0.075,
     "protocol": "fbirn",
     "seed": 0,
-    "shading_pct": 10.0,
     "shift_mm": 0.0,
     "snr": 450.0,
     "spikes": 0,
@@ -16,6 +17,10 @@
     "volumes": 200
   },
   "limits": {
+    "coil_correction_pct": [
+      0.0,
+      100.0
+    ],
     "diameter_mm": [
       50.0,
       215.0
@@ -35,10 +40,6 @@
     "seed": [
       0,
       2147483647
-    ],
-    "shading_pct": [
-      0.0,
-      50.0
     ],
     "shift_mm": [
       -20.0,
@@ -94,6 +95,23 @@
       "note": "The signal rises by 3% over each run.",
       "settings": {
         "drift_pct": 3.0
+      }
+    },
+    {
+      "key": "array",
+      "label": "32-channel coil, uncorrected",
+      "note": "The edge of the phantom is three times as bright as the middle.",
+      "settings": {
+        "coil": "32-channel"
+      }
+    },
+    {
+      "key": "array-corrected",
+      "label": "32-channel coil, corrected",
+      "note": "The scanner evens out the signal, so the noise is strongest in the middle.",
+      "settings": {
+        "coil": "32-channel",
+        "coil_correction_pct": 100.0
       }
     },
     {
