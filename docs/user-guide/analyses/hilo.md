@@ -75,9 +75,9 @@ so that acquisitions sampled differently are never pooled by array index. The
 loader converts voxel sizes and the world coordinates of the affine, translation
 included, to millimeters, so that scans recorded in meters, millimeters, and
 microns can be paired. An unknown spatial unit is assumed to be millimeters. A
-unit field holding a code outside the NIfTI table is read as millimeters and
-seconds, even where one of its two codes is valid. Either case issues one
-warning for each scan loaded. A caller that constructs a `QAScan` directly must
+unit field whose time code is outside the NIfTI table is read as millimeters
+and seconds. Either case issues one warning for each scan loaded. A spatial code
+outside the table is an error, and the scan is not analyzed. A caller that constructs a `QAScan` directly must
 supply its affine in millimeters.
 
 The high-flip scan is given first. A warning is issued if the recorded flip
