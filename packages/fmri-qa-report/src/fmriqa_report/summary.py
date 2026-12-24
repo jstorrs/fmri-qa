@@ -61,15 +61,6 @@ def acquisition_notes(analysis: QAAnalysis) -> str:
     )
 
 
-def is_simulated(prov: Provenance) -> bool:
-    """Whether the scan was made by a phantom simulator.
-
-    The simulators of this project and of acr-mr-qa name the manufacturer
-    "Synthetic". Anyone can edit a header, so a False is no proof of a real scan.
-    """
-    return prov.manufacturer == "Synthetic"
-
-
 def _localization_note(analysis: QAAnalysis) -> str:
     """Build the phantom/ROI localization warning for the notes; empty if fine.
 

@@ -39,6 +39,10 @@ from .values import (
 _PSF_SAMPLES = 100
 
 
+#: The manufacturer that the simulators of this project and of acr-mr-qa name.
+SIMULATED_MANUFACTURER = "Synthetic"
+
+
 def analyze(
     scan: QAScan,
     settings: AnalysisSettings | None = None,
@@ -85,6 +89,7 @@ def _provenance(result: QAResult, *, name: str, source: str) -> Provenance:
         n_trimmed=int(result.images.n_trimmed),
         slice_index=result.images.slice_index,
         n_slices=result.images.n_slices,
+        simulated=result.images.mark is not None,
     )
     if meta is None:
         return base
@@ -108,6 +113,7 @@ def _provenance(result: QAResult, *, name: str, source: str) -> Provenance:
         software=meta.software,
         datetime=meta.datetime,
         series=meta.series,
+        simulated=base.simulated or meta.manufacturer == SIMULATED_MANUFACTURER,
     )
 
 
@@ -309,7 +315,7 @@ def _images(result: QAResult) -> SummaryImages:
     )
     rows, cols = roi.index
     return SummaryImages(
-        signal=images.mean_image,
+        signal=images.shown,
         sfnr=np.asarray(sfnr, dtype=np.float64),
         fluctuation_noise=fluctuation_noise,
         static_noise=images.static_noise,

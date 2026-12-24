@@ -11,6 +11,7 @@ import nibabel as nib
 import numpy as np
 import numpy.typing as npt
 from mrqa_phantom_kit.files import stored
+from mrqa_scan_kit.marks import burn_in
 from mrqa_scan_kit.rename import atomic_file
 from mrqa_scan_kit.versions import installed_version
 
@@ -170,6 +171,9 @@ def simulate_session(
 ) -> Iterator[SimulatedRun]:
     """Simulate each run of a session in turn.
 
+    Every image has the mark of `mrqa_scan_kit.marks` burned in, so that it
+    cannot pass for a scan. There is no setting to leave it out.
+
     `on_progress` is called with the fraction of the session's volumes done.
     """
     protocol = settings.acquisition()
@@ -191,6 +195,8 @@ def simulate_session(
             on_volume=on_volume,
         )
         images = stored(series)
+        # As displayed: (volume, slice, row, column), with +y, anterior, at the top.
+        burn_in(images.transpose(3, 2, 1, 0)[:, :, ::-1, :])
         yield SimulatedRun(
             stem=_stem(protocol, run),
             images=images,

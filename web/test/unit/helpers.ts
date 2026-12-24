@@ -8,7 +8,7 @@ export const record = (stem: string, changes: Record<string, unknown> = {}): Rec
   ({ ...expected['packages/fmri-qa-io/tests/fixtures/dicom-qa'][0]!.record, scan: `${stem}.nii.gz`, ...changes });
 
 export const documentText = (stem: string, changes: Record<string, unknown> = {}): string =>
-  `${JSON.stringify({ schema_version: 6, config: {}, requested: [`${stem}.nii.gz`], scans: [record(stem, changes)], errors: [] }, null, 2)}\n`
+  `${JSON.stringify({ schema_version: 7, config: {}, requested: [`${stem}.nii.gz`], scans: [record(stem, changes)], errors: [] }, null, 2)}\n`
     .replace('"tr": 2,', '"tr": 2.0,'); // Python keeps the ".0"
 
 export const report = (stem: string, changes: Record<string, unknown> = {}, warnings: readonly string[] = []): Report =>

@@ -96,7 +96,7 @@ $ fmri-qa --json data/*_fMRI_*.nii.gz > qa.json
 ```
 
 The document has the form
-`{"schema_version": 6, "config": {...}, "requested": [...], "scans": [...], "errors": [...]}`:
+`{"schema_version": 7, "config": {...}, "requested": [...], "scans": [...], "errors": [...]}`:
 
 - `scans` holds one record per scan, with the columns of the table as raw
   numbers. A value that could not be computed (for example, a ghost ratio with

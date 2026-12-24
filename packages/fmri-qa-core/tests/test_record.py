@@ -81,7 +81,7 @@ def test_record_document_has_the_published_envelope(analysis) -> None:
     requested = ("dir/scan.nii.gz", "dir/bad.nii.gz")
     doc = record_document(settings, requested, scans, errors)
     assert list(doc) == ["schema_version", "config", "requested", "scans", "errors"]
-    assert doc["schema_version"] == JSON_SCHEMA_VERSION == 6
+    assert doc["schema_version"] == JSON_SCHEMA_VERSION == 7
     assert doc["config"] == config_record(settings)
     assert doc["requested"] == ["dir/scan.nii.gz", "dir/bad.nii.gz"]
     assert doc["scans"] == scans

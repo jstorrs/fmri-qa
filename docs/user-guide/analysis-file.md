@@ -168,6 +168,7 @@ unless `--pe-axis` was passed) has no attribute, by the same rule that governs a
 | `provenance.software` | text | scanner software version |
 | `provenance.datetime` | text | acquisition date and time |
 | `provenance.series` | text | series description |
+| `provenance.simulated` | ubyte | 1 if a phantom simulator made the scan, by the mark in its images or its sidecar |
 
 The fields from `voxel_mm` onward are acquisition metadata copied from the BIDS
 sidecar and the NIfTI header. All of them are optional, and a scan without a

@@ -30,7 +30,7 @@ from ..types import BoolArray, FloatArray, LengthUnit, PeAxis, PeLabel
 
 #: On-disk schema version of the analysis file. Bumped on every incompatible layout
 #: change. A reader refuses any other version.
-ANALYSIS_SCHEMA_VERSION = 7
+ANALYSIS_SCHEMA_VERSION = 8
 
 
 def _require(condition: bool, message: str) -> None:
@@ -56,7 +56,9 @@ class Provenance:
     saying which plane of a volume they are. `scan`,
     `source`, `created`, `core_version`, `tr` and `n_frames` are required. The
     rest is acquisition metadata from the BIDS sidecar and NIfTI header, all
-    optional because a scan without a sidecar still analyzes.
+    optional because a scan without a sidecar still analyzes. `simulated` says
+    that a phantom simulator made the scan, by the mark in its images or its
+    sidecar. Both can be removed, so False does not prove that a scan is real.
 
     The constructor raises `ValueError` for a series with no frames, a
     non-positive TR, a slice index outside the volume, or a voxel with no size.
@@ -85,6 +87,7 @@ class Provenance:
     software: str | None = None
     datetime: str | None = None
     series: str | None = None
+    simulated: bool = False
 
     def __post_init__(self) -> None:
         """Refuse a provenance record with out-of-range or inconsistent fields."""

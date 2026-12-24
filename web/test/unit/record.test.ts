@@ -15,9 +15,9 @@ describe('parseSavedReport', () => {
 
   test.each([
     ['another scan', documentText('other'), 'does not match scan'],
-    ['a newer schema', documentText('scan').replace('"schema_version": 6', `"schema_version": ${contract.json_schema_version + 1}`), 'supported QA document'],
+    ['a newer schema', documentText('scan').replace('"schema_version": 7', `"schema_version": ${contract.json_schema_version + 1}`), 'supported QA document'],
     ['a text metric', documentText('scan', { snr: 'high' }), 'Invalid saved QA scan record'],
-    ['no scan', '{"schema_version": 6, "scans": []}', 'exactly one scan'],
+    ['no scan', '{"schema_version": 7, "scans": []}', 'exactly one scan'],
   ])('refuses %s', (_, text, reason) => {
     expect(() => parseSavedReport('scan', text, '', [])).toThrow(reason);
   });

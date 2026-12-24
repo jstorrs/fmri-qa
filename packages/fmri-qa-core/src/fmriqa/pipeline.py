@@ -12,6 +12,7 @@ without loading this module.
 
 from dataclasses import dataclass, replace
 
+import numpy as np
 from mrqa_scan_kit.warn import warn
 from skimage.morphology import isotropic_dilation
 
@@ -45,6 +46,7 @@ from .prep.geometry import (
 )
 from .prep.images import QAImages
 from .prep.imaging import select_slice, trim_count, trim_initial
+from .prep.marks import simulation_mark
 from .prep.scale import UNKNOWN_VOXEL_SIZE, VoxelSize
 from .settings import AnalysisSettings
 from .types import PeAxis, RoiCenter
@@ -129,11 +131,20 @@ def preprocess(scan: QAScan, settings: AnalysisSettings | None = None) -> QAImag
     `center`. `center="image"` picks the middle slice (Glover), and
     `center="phantom"` picks the largest phantom cross-section. It takes the
     whole record because that is the one definition of every analysis default.
+
+    A simulated scan's mark is nulled in the slice and kept in `QAImages.mark`,
+    so that no statistic reads it.
     """
     settings = AnalysisSettings() if settings is None else settings
     data = trim_initial(scan.data, tr=scan.tr, trim_sec=settings.trim_sec)
-    z = select_slice(data, settings.center)
+    marked = simulation_mark(data)
+    z = select_slice(data, settings.center, marked)
     center_slice = data[:, :, z, :]
+    mark = None
+    if marked is not None:
+        mark = np.where(marked, center_slice.mean(axis=-1), np.nan)
+        center_slice = center_slice.copy()
+        center_slice[marked] = scan.inter
     detrender = Detrender.for_series(center_slice, scan.tr, settings.detrend)
     fluctuations = detrender(center_slice)
     return QAImages(
@@ -151,6 +162,7 @@ def preprocess(scan: QAScan, settings: AnalysisSettings | None = None) -> QAImag
         # Which plane this is, for the same reason as the trim.
         slice_index=z,
         n_slices=int(data.shape[2]),
+        mark=mark,
     )
 
 
