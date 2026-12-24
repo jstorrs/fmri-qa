@@ -8,11 +8,10 @@ versioning when the first stable public interface is released.
 
 ### Changed
 
-- **Simulated images are marked.** Every one has a checkerboard frame and an
-  AprilTag in each corner, so that it cannot pass for a scan. The analysis finds
-  the mark in the pixels, leaves it out of the measurements, and says that the
-  scan is simulated even when its sidecar does not. The JSON record is version 7
-  and the analysis file version 8: both gain `simulated`.
+- **Simulated images are marked.** Every one has an AprilTag in two opposite
+  corners, so that it cannot pass for a scan. The analysis finds the mark in
+  the pixels, leaves it out of the measurements, and says that the scan is
+  simulated even when its sidecar does not. The JSON record is version 7 and the analysis file version 8: both gain `simulated`.
 
 ### Added
 

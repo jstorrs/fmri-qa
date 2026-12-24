@@ -54,7 +54,7 @@ def test_the_mark_is_found_without_the_sidecar_and_left_out(session: Path) -> No
 def test_the_tags_read_the_right_way_round_as_displayed(session: Path) -> None:
     volume = load_scan(session / "fbirn_flip77.nii.gz").data[..., 0]
     tags = find_marks(volume.transpose(2, 1, 0)[:, ::-1]).tags
-    assert [tag.id for tag in tags] == [583, 584, 585, 586]
+    assert [tag.id for tag in tags] == [583, 586]
 
 
 def test_hilo_separates_the_noise(session: Path) -> None:
